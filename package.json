@@ -30,7 +30,9 @@
   "activationEvents": [
     "onLanguage:markdown",
     "onLanguage:sysml",
+    "onLanguage:kerml",
     "workspaceContains:**/*.sysml",
+    "workspaceContains:**/*.kerml",
     "onMcpServerDefinitionProvider:sysml-v2-mcp",
     "onCommand:sysml.showVisualizer",
     "onCommand:sysml.showModelExplorer",
@@ -66,7 +68,17 @@
           "sysml"
         ],
         "extensions": [
-          ".sysml",
+          ".sysml"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "kerml",
+        "aliases": [
+          "KerML",
+          "kerml"
+        ],
+        "extensions": [
           ".kerml"
         ],
         "configuration": "./language-configuration.json"
@@ -77,6 +89,11 @@
         "language": "sysml",
         "scopeName": "source.sysml",
         "path": "./syntaxes/sysml.tmLanguage.json"
+      },
+      {
+        "language": "kerml",
+        "scopeName": "source.kerml",
+        "path": "./syntaxes/kerml.tmLanguage.json"
       }
     ],
     "snippets": [
@@ -249,17 +266,17 @@
       "editor/context": [
         {
           "command": "sysml.showArchitectureExplorer",
-          "when": "resourceLangId == sysml",
+          "when": "resourceLangId == sysml || resourceLangId == kerml",
           "group": "sysml@4"
         },
         {
           "command": "sysml.showModelWorkbench",
-          "when": "resourceLangId == sysml",
+          "when": "resourceLangId == sysml || resourceLangId == kerml",
           "group": "sysml@2"
         },
         {
           "command": "sysml.showFeatureInspector",
-          "when": "resourceLangId == sysml",
+          "when": "resourceLangId == sysml || resourceLangId == kerml",
           "group": "sysml@1"
         }
       ],
@@ -298,7 +315,7 @@
       "editor/title": [
         {
           "command": "sysml.showVisualizer",
-          "when": "resourceLangId == sysml",
+          "when": "resourceLangId == sysml || resourceLangId == kerml",
           "group": "navigation@2",
           "icon": "$(preview)"
         }
@@ -335,30 +352,30 @@
         },
         {
           "command": "sysml.formatDocument",
-          "when": "resourceLangId == sysml"
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
         },
         {
           "command": "sysml.validateModel",
-          "when": "resourceLangId == sysml"
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
         },
         {
           "command": "sysml.changeVisualizerView"
         },
         {
           "command": "sysml.showTypeHierarchy",
-          "when": "resourceLangId == sysml"
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
         },
         {
           "command": "sysml.showCallHierarchy",
-          "when": "resourceLangId == sysml"
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
         },
         {
           "command": "sysml.showFeatureInspector",
-          "when": "resourceLangId == sysml"
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
         },
         {
           "command": "sysml.showModelDashboard",
-          "when": "resourceLangId == sysml"
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
         },
         {
           "command": "sysml.showSysRunner",
@@ -383,7 +400,7 @@
         },
         {
           "command": "sysml.visualizeFolder",
-          "when": "resourceExtname == .sysml",
+          "when": "resourceExtname == .sysml || resourceExtname == .kerml",
           "group": "sysml@1"
         },
         {
@@ -393,12 +410,12 @@
         },
         {
           "command": "sysml.visualizeFolderWithView",
-          "when": "resourceExtname == .sysml",
+          "when": "resourceExtname == .sysml || resourceExtname == .kerml",
           "group": "sysml@2"
         },
         {
           "command": "sysml.showModelDashboard",
-          "when": "resourceExtname == .sysml",
+          "when": "resourceExtname == .sysml || resourceExtname == .kerml",
           "group": "sysml@3"
         }
       ]
@@ -653,7 +670,7 @@
   "dependencies": {
     "markdown-it": "^15.0.3",
     "papaparse": "^5.7.1",
-    "sysml-v2-lsp": "0.48.0",
+    "sysml-v2-lsp": "0.50.0",
     "vscode-languageclient": "^11.0.0",
     "yaml": "^2.9.1"
   },

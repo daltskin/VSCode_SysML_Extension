@@ -12,6 +12,7 @@
  */
 
 import * as vscode from 'vscode';
+import { isModelDocument } from '../modelLanguage';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import type { ResolvedTypeDTO } from '../providers/sysmlModelTypes';
 import { checkCancelled, checkFileBudgets, withModelProgress } from '../resourceLimits';
@@ -256,7 +257,7 @@ export class ModelDashboardPanel {
         let diagnosticUri: vscode.Uri;
         let documentVersion = -1; // eslint-disable-line no-useless-assignment -- default for fallthrough
 
-        if (editor && editor.document.languageId === 'sysml') {
+        if (editor && isModelDocument(editor.document)) {
             uri = editor.document.uri.toString();
             fileName = editor.document.fileName.split('/').pop() ?? 'unknown';
             diagnosticUri = editor.document.uri;
@@ -368,7 +369,8 @@ export class ModelDashboardPanel {
             return;
         }
 
-        const files = await vscode.workspace.findFiles('**/*.sysml', '**/node_modules/**', undefined, token);
+        const files = await vscode.workspace.findFiles(
+            '**/*.{sysml,kerml}', '**/node_modules/**', undefined, token);
         await checkFileBudgets(files, token);
         const fileOptions: DashboardTargetOption[] = [];
         const packageSources = new Map<string, string[]>();
@@ -572,7 +574,7 @@ export class ModelDashboardPanel {
         }
 
         const editor = vscode.window.activeTextEditor;
-        return !!editor && editor.document.languageId === 'sysml' && editor.document.uri.toString() === target;
+        return !!editor && isModelDocument(editor.document) && editor.document.uri.toString() === target;
     }
 
     private _countDiagnostics(uri: vscode.Uri): { diagnosticErrors: number; diagnosticWarnings: number } {

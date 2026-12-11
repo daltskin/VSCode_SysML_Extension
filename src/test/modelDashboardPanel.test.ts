@@ -105,6 +105,16 @@ suite('ModelDashboardPanel', () => {
 
     // ── Singleton lifecycle ──────────────────────────────────────
 
+    test('command palette inspects the active KerML document', async () => {
+        const document = { ...createFakeSysmlDocument('file:///kernel.kerml'), languageId: 'kerml' };
+        setActiveTextEditor({ document });
+        const panel = await ModelDashboardPanel.createOrShow(
+            vscode.Uri.parse('file:///ext'), createMockLspProvider());
+        const html = (panel as any)._panel.webview.html as string;
+        assert.ok(html.includes('kernel.kerml'));
+        assert.ok(!html.includes('Open a SysML file'));
+    });
+
     test('opens only the selected document before requesting its complexity data', async function() {
         if ((vscode as any)._isMock !== true) return this.skip();
         const originalOpen = vscode.workspace.openTextDocument;

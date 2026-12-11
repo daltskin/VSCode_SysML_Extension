@@ -18,7 +18,8 @@ import { convertModelElements } from '../visualization/core/modelSnapshot';
 interface ViewElement {
     name: string;
     type: string;
-    declaredName?: string;
+    declaredName?: string | null;
+    language?: 'kerml' | 'sysml';
     shortName?: string;
     children?: ViewElement[];
 }
@@ -363,6 +364,24 @@ suite('View Filter Contract Test Suite', () => {
     // ── filterElementsByMetaclass ─────────────────────────────
 
     suite('filterElementsByMetaclass', () => {
+        test('released KerML and SysML kinds filter without conflating the two flow languages', () => {
+            const input: ViewElement[] = [
+                { name: 'kernelFlow', type: 'flow', language: 'kerml' },
+                { name: 'sysmlFlow', type: 'flow', language: 'sysml' },
+                { name: 'event', type: 'event occurrence', language: 'sysml' },
+                { name: 'case', type: 'case', language: 'sysml' },
+                { name: 'render', type: 'rendering', language: 'sysml' },
+                { name: 'class', type: 'class', language: 'kerml' },
+            ];
+            for (const [filter, name] of [
+                ['@KerML::Flow', 'kernelFlow'], ['@SysML::FlowUsage', 'sysmlFlow'],
+                ['@SysML::EventOccurrenceUsage', 'event'], ['@SysML::CaseUsage', 'case'],
+                ['@SysML::RenderingUsage', 'render'], ['@KerML::Class', 'class'],
+            ]) {
+                assert.deepStrictEqual(Array.from(filterElementsByMetaclass(input, [filter]),
+                    e => e.name), [name]);
+            }
+        });
         test('keeps nested matches once, prunes nonmatches and leaves input unchanged (#140)', () => {
             const input = [makePart('system', { children: [
                 makePart('subsystem', { children: [

@@ -10,6 +10,7 @@ import {
   type ArchitectureGraph
 } from '../architecture/architectureGraph';
 import { DiagramCache } from '../markdown/diagramCache';
+import { isModelDocument } from '../modelLanguage';
 import { parsePaste } from '../modelEditing/modelEdits';
 import { ArchitectureExplorerPanel } from '../panels/architectureExplorerPanel';
 import { LspModelProvider } from '../providers/lspModelProvider';
@@ -202,7 +203,7 @@ suite('Shared resource controls', () => {
     test('duplicate filesystem events share one log and notification; non-edits do not parse', () => {
         const source = fs.readFileSync(path.join(__dirname, '../../src/extension.ts'), 'utf8');
         const start = source.indexOf('    const pendingFileNotifications =');
-        const end = source.indexOf('\n    context.subscriptions.push(\n        vscode.workspace.onDidChangeWorkspaceFolders', start);
+        const end = source.indexOf('\n    context.subscriptions.push(\n        vscode.workspace.onDidOpenTextDocument', start);
         assert.ok(start >= 0 && end > start);
         const timers = new Map<number, () => void>();
         const logs: string[] = [];
@@ -224,7 +225,7 @@ suite('Shared resource controls', () => {
             outputChannel: { appendLine: (message: string) => logs.push(message) },
             VisualizationPanel: { currentPanel: { notifyFileChanged: () => notifications++ } },
             ModelDashboardPanel: {},
-            parseSysMLDocument: () => parses++,
+            isModelDocument, parseSysMLDocument: () => parses++,
             invalidateWorkspaceModel: () => invalidations++,
         });
         vm.runInContext(ts.transpile(source.slice(start, end), { target: ts.ScriptTarget.ES2022 }), context);
@@ -245,7 +246,7 @@ suite('Shared resource controls', () => {
         vm.runInContext(ts.transpile(source.slice(handlerStart, handlerEnd + 11), {
             target: ts.ScriptTarget.ES2022,
         }), context);
-        const document = { uri, languageId: 'sysml' };
+        const document = { uri, languageId: 'kerml' };
         changeHandler({ document, contentChanges: [] });
         assert.strictEqual(parses, 0);
         assert.strictEqual(invalidations, 0);
@@ -269,7 +270,7 @@ suite('Shared resource controls', () => {
         let loaded = false;
         let unavailableLoads = 0;
         let unavailable = false;
-        const scope = { load: undefined as ((force?: boolean) => Promise<void>) | undefined,
+        const scope = { isModelDocument, load: undefined as ((force?: boolean) => Promise<void>) | undefined,
             invalidate: undefined as (() => void) | undefined,
             vscode: { workspace: { getConfiguration: () => ({ get: () => 'always' }) },
                 CancellationError: vscode.CancellationError,
@@ -346,6 +347,7 @@ suite('Shared resource controls', () => {
             `onDid${event}`, (handler: (uri: vscode.Uri) => void) => handlers.set(event, handler),
         ]));
         const scope = {
+            isModelDocument,
             vscode: { workspace: { createFileSystemWatcher: () => watcher } },
             context: { subscriptions: [] }, lspModelProvider: provider,
             invalidateWorkspaceModel: () => {}, scheduleFileNotification: () => {},
@@ -402,6 +404,7 @@ suite('Shared resource controls', () => {
                     editorHandler = handler;
                 } } },
             context: { subscriptions: [] }, outputChannel: { appendLine: () => {} },
+            isModelDocument, lspModelProvider: { invalidateCache: () => {} },
             modelExplorerProvider: { clear: () => clears++ }, featureExplorerProvider: undefined,
             hideModelMetrics: () => {}, loadWorkspaceSysMLFiles: () => loads++,
             deleteCachedMetrics: () => {}, parseOrchestrator: { cancelAll: () => {} },
@@ -411,12 +414,36 @@ suite('Shared resource controls', () => {
             target: ts.ScriptTarget.ES2022,
         }), scope);
         editorHandler(undefined);
-        closeHandler({ languageId: 'sysml', fileName: 'closed.sysml', uri: vscode.Uri.parse('file:///closed.sysml') });
+        closeHandler({ languageId: 'kerml', fileName: 'closed.kerml', uri: vscode.Uri.parse('file:///closed.kerml') });
         assert.strictEqual(loads, 2);
         assert.strictEqual(clears, 0);
         scope.vscode.workspace.workspaceFolders = [];
         closeHandler({ languageId: 'sysml', fileName: 'closed.sysml', uri: vscode.Uri.parse('file:///closed.sysml') });
         assert.strictEqual(clears, 1);
+    });
+    test('model selections forward KerML classifiers/features and SysML definitions to shared details', async () => {
+        const source = fs.readFileSync(path.resolve(__dirname, '../../src/extension.ts'), 'utf8');
+        const start = source.indexOf('    // Master-detail:');
+        const end = source.indexOf('    // \u2500\u2500\u2500 Commands', start);
+        assert.ok(start >= 0 && end > start);
+        let select!: (event: { selection: object[] }) => Promise<void>;
+        const selected: string[] = [];
+        vm.runInNewContext(ts.transpile(source.slice(start, end), {
+            target: ts.ScriptTarget.ES2022,
+        }), {
+            context: { subscriptions: [] },
+            modelExplorerTreeView: { onDidChangeSelection: (handler: typeof select) => { select = handler; } },
+            modelExplorerProvider: { getAllElements: () => [] },
+            featureExplorerProvider: { selectElement: async (element: { type: string }) => {
+                selected.push(element.type);
+            } },
+        });
+        const supported = ['class', 'classifier', 'feature', 'part def', 'event occurrence',
+            'occurrence', 'occurrence def', 'case', 'case def', 'rendering'];
+        for (const type of [...supported, 'comment']) {
+            await select({ selection: [{ itemType: 'sysml-element', element: { type } }] });
+        }
+        assert.deepStrictEqual(selected, supported);
     });
     test('validates settings, honors zero, and measures UTF-8 bytes', async () => {
         await withSettings({ 'modelLoading.budgetMiB': 2, 'limits.maxFiles': 1,
@@ -684,6 +711,25 @@ suite('Architecture Explorer evidence queries', () => {
             relationships: [...document.relationships, { type: 'dependency', source: 'sensor', target: 'sibling' }] }]);
         assert.ok(graph.unresolved > 0);
         assert.ok(graph.nodes.some(node => node.symbolId === 'anonymous-constraint'));
+    });
+
+    test('resolved target identity overrides an ambiguous effective name without guessing stale IDs', () => {
+        const source = { ...element('consumer'), symbolId: 'consumer' };
+        const first = { ...element('Shared', 'class'), symbolId: 'first' };
+        const second = { ...element('Shared', 'class'), symbolId: 'second' };
+        const relationship = {
+            type: 'specializes', source: 'consumer', sourceId: 'consumer',
+            target: 'Shared', targetId: 'second',
+        };
+        const document = { ...fixture(), elements: [source, first, second] };
+        const graph = buildArchitectureGraph([{ ...document, relationships: [relationship] }]);
+        assert.equal(graph.unresolved, 0);
+        assert.equal(graph.edges.length, 1);
+        assert.equal(graph.edges[0].target, graph.nodes.find(n => n.symbolId === 'second')?.id);
+        const stale = buildArchitectureGraph([{ ...document,
+            relationships: [{ ...relationship, targetId: 'missing' }] }]);
+        assert.equal(stale.edges.length, 0);
+        assert.equal(stale.unresolved, 1);
     });
 
     test('standalone source-backed dependencies fill LSP omissions without inventing edges', () => {

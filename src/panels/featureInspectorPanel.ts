@@ -15,6 +15,7 @@
  */
 
 import * as vscode from 'vscode';
+import { isModelDocument } from '../modelLanguage';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import type { ResolvedFeatureDTO, ResolvedTypeDTO } from '../providers/sysmlModelTypes';
 
@@ -54,7 +55,7 @@ export class FeatureInspectorPanel {
         // rebuilding the webview on every cursor movement)
         this._disposables.push(
             vscode.window.onDidChangeTextEditorSelection(e => {
-                if (e.textEditor.document.languageId === 'sysml') {
+                if (isModelDocument(e.textEditor.document)) {
                     if (this._cursorDebounceTimer) {
                         clearTimeout(this._cursorDebounceTimer);
                     }
@@ -69,9 +70,9 @@ export class FeatureInspectorPanel {
         // Listen for active editor changes
         this._disposables.push(
             vscode.window.onDidChangeActiveTextEditor(editor => {
-                if (editor && editor.document.languageId === 'sysml') {
+                if (editor && isModelDocument(editor.document)) {
                     this._onCursorMove(editor);
-                } else if (!editor || editor.document.languageId !== 'sysml') {
+                } else {
                     this._showTypeIndex();
                 }
             }),
@@ -102,7 +103,7 @@ export class FeatureInspectorPanel {
 
         // Kick off initial inspection if editor is already open
         const editor = vscode.window.activeTextEditor;
-        if (editor && editor.document.languageId === 'sysml') {
+        if (editor && isModelDocument(editor.document)) {
             FeatureInspectorPanel.currentPanel._onCursorMove(editor);
         }
 
@@ -123,7 +124,7 @@ export class FeatureInspectorPanel {
         this._lastDocUri = docUri;
         // Re-render for current cursor position
         const editor = vscode.window.activeTextEditor;
-        if (editor && editor.document.languageId === 'sysml') {
+        if (editor && isModelDocument(editor.document)) {
             this._renderForPosition(editor);
         }
     }

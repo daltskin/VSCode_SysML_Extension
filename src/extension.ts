@@ -4,6 +4,7 @@ import { ModelExplorerProvider, ModelTreeItem } from './explorer/modelExplorerPr
 import { SysRunnerPanel } from './game/sysRunnerPanel';
 import { getLanguageClient, startLanguageClient, stopLanguageClient } from './lsp/client';
 import { registerMarkdownPreview } from './markdown/markdownPreview';
+import { isModelDocument } from './modelLanguage';
 import { ArchitectureExplorerPanel } from './panels/architectureExplorerPanel';
 import { FeatureInspectorPanel } from './panels/featureInspectorPanel';
 import { ModelDashboardPanel } from './panels/modelDashboardPanel';
@@ -154,15 +155,13 @@ export function activate(context: vscode.ExtensionContext) {
             getChildren: () => { initialize(); return []; },
         }));
     }
-    const isSysML = (document: vscode.TextDocument): boolean =>
-        document.languageId === 'sysml' || document.languageId === 'kerml';
     context.subscriptions.push(...placeholders,
-        vscode.workspace.onDidOpenTextDocument(document => { if (isSysML(document)) initialize(); }),
+        vscode.workspace.onDidOpenTextDocument(document => { if (isModelDocument(document)) initialize(); }),
         vscode.window.onDidChangeActiveTextEditor(editor => {
-            if (editor && isSysML(editor.document)) initialize();
+            if (editor && isModelDocument(editor.document)) initialize();
         }),
     );
-    if (vscode.workspace.textDocuments.some(isSysML)) initialize();
+    if (vscode.workspace.textDocuments.some(isModelDocument)) initialize();
     else if (vscode.workspace.workspaceFolders?.length) {
         let disposed = false;
         context.subscriptions.push(new vscode.Disposable(() => { disposed = true; }));
@@ -245,11 +244,11 @@ function initializeSysML(context: vscode.ExtensionContext): void {
         {
             getVisibleSysMLEditors: () =>
                 vscode.window.visibleTextEditors
-                    .filter(e => e.document.languageId === 'sysml' && !e.document.isClosed)
+                    .filter(e => isModelDocument(e.document) && !e.document.isClosed)
                     .map(e => ({ uri: e.document.uri.toString(), document: e.document })),
             getActiveSysMLEditor: () => {
                 const e = vscode.window.activeTextEditor;
-                if (e && e.document.languageId === 'sysml' && !e.document.isClosed) {
+                if (e && isModelDocument(e.document) && !e.document.isClosed) {
                     return { uri: e.document.uri.toString(), document: e.document };
                 }
                 return undefined;
@@ -272,6 +271,12 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                     'use case def', 'enum def', 'datatype', 'package',
                     'part', 'port', 'action', 'state', 'attribute',
                     'item', 'reference', 'connection', 'interface',
+                    'type', 'classifier', 'class', 'struct', 'assoc', 'assoc struct',
+                    'behavior', 'function', 'predicate', 'interaction', 'metaclass',
+                    'feature', 'step', 'expr', 'bool', 'inv',
+                    'event occurrence', 'occurrence', 'occurrence def',
+                    'case', 'case def', 'analysis case', 'analysis case def',
+                    'verification case', 'verification case def', 'rendering', 'rendering def',
                 ]);
                 if (defTypes.has(el.type)) {
                     // Collect all known elements for where-used lookup
@@ -289,7 +294,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     context.subscriptions.push(
         vscode.commands.registerCommand('sysml.formatDocument', async () => {
             const editor = vscode.window.activeTextEditor;
-            if (editor && editor.document.languageId === 'sysml') {
+            if (editor && isModelDocument(editor.document)) {
                 await vscode.commands.executeCommand('editor.action.formatDocument');
             }
         })
@@ -298,7 +303,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     context.subscriptions.push(
         vscode.commands.registerCommand('sysml.validateModel', async () => {
             const editor = vscode.window.activeTextEditor;
-            if (editor && editor.document.languageId === 'sysml') {
+            if (editor && isModelDocument(editor.document)) {
                 // Diagnostics are provided by the LSP server.
                 const diagnostics = vscode.languages.getDiagnostics(editor.document.uri);
                 vscode.window.showInformationMessage(
@@ -313,9 +318,9 @@ function initializeSysML(context: vscode.ExtensionContext): void {
             // Prefer the active editor, but fall back to any visible
             // SysML editor (e.g. when focus is in the Output panel).
             let editor = vscode.window.activeTextEditor;
-            if (!editor || editor.document.languageId !== 'sysml') {
+            if (!editor || !isModelDocument(editor.document)) {
                 editor = vscode.window.visibleTextEditors.find(
-                    e => e.document.languageId === 'sysml' && !e.document.isClosed,
+                    e => isModelDocument(e.document) && !e.document.isClosed,
                 );
             }
             if (editor) {
@@ -374,7 +379,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                     const combinedDocumentProxy = {
                         getText: () => combinedContent,
                         uri: firstDoc.uri,
-                        languageId: 'sysml',
+                        languageId: firstDoc.languageId,
                         version: firstDoc.version,
                         lineCount: combinedContent.split('\n').length,
                         lineAt: (line: number) => firstDoc.lineAt(Math.min(line, firstDoc.lineCount - 1)),
@@ -469,7 +474,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
 
             // Re-parse the active SysML file so the UI refreshes immediately
             const editor = vscode.window.activeTextEditor;
-            if (editor && editor.document.languageId === 'sysml') {
+            if (editor && isModelDocument(editor.document)) {
                 parseSysMLDocument(editor.document);
             }
         })
@@ -484,7 +489,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
 
             // If there's an active SysML document, load it into the explorer
             const editor = vscode.window.activeTextEditor;
-            if (editor && editor.document.languageId === 'sysml') {
+            if (editor && isModelDocument(editor.document)) {
                 modelExplorerProvider.loadDocument(editor.document);
             }
         })
@@ -496,7 +501,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 // Get the document from the current panel
                 const currentDocument = VisualizationPanel.currentPanel.getDocument();
 
-                if (currentDocument && currentDocument.languageId === 'sysml') {
+                if (currentDocument && isModelDocument(currentDocument)) {
                     VisualizationPanel.currentPanel.dispose();
                     VisualizationPanel.createOrShow(context.extensionUri, currentDocument, undefined, lspModelProvider);
                 }
@@ -531,7 +536,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                     return;
                 }
 
-                // Collect all .sysml files from all selected folders/files
+                // Collect both model languages from all selected folders/files
                 const allSysmlFiles: vscode.Uri[] = [];
                 const folderNames: string[] = [];
 
@@ -539,17 +544,17 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                     const stat = await vscode.workspace.fs.stat(targetUri);
 
                     if (stat.type === vscode.FileType.Directory) {
-                        // Handle folder - find all .sysml files recursively
+                        // Handle folder - find model files recursively
                         const folderName = targetUri.fsPath.substring(targetUri.fsPath.lastIndexOf('/') + 1);
                         folderNames.push(folderName);
 
                         const sysmlFiles = await vscode.workspace.findFiles(
-                            new vscode.RelativePattern(targetUri, '**/*.sysml'),
+                            new vscode.RelativePattern(targetUri, '**/*.{sysml,kerml}'),
                             '**/node_modules/**', undefined, token
                         );
                         allSysmlFiles.push(...sysmlFiles);
-                    } else if (targetUri.fsPath.endsWith('.sysml')) {
-                        // Handle single .sysml file
+                    } else if (/\.(sysml|kerml)$/i.test(targetUri.path)) {
+                        // Handle a single model file
                         allSysmlFiles.push(targetUri);
                     }
                 }
@@ -599,7 +604,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 const combinedDocumentProxy = {
                     getText: () => combinedContent,
                     uri: firstFileDocument.uri,
-                    languageId: 'sysml',
+                    languageId: firstFileDocument.languageId,
                     version: firstFileDocument.version,
                     lineCount: combinedContent.split('\n').length,
                     lineAt: (line: number) => firstFileDocument.lineAt(Math.min(line, firstFileDocument.lineCount - 1)),
@@ -752,7 +757,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     context.subscriptions.push(
         vscode.commands.registerCommand('sysml.showTypeHierarchy', () => {
             const editor = vscode.window.activeTextEditor;
-            if (editor && editor.document.languageId === 'sysml') {
+            if (editor && isModelDocument(editor.document)) {
                 vscode.commands.executeCommand('editor.showTypeHierarchy');
             }
         })
@@ -761,7 +766,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     context.subscriptions.push(
         vscode.commands.registerCommand('sysml.showCallHierarchy', () => {
             const editor = vscode.window.activeTextEditor;
-            if (editor && editor.document.languageId === 'sysml') {
+            if (editor && isModelDocument(editor.document)) {
                 vscode.commands.executeCommand('editor.showCallHierarchy');
             }
         })
@@ -829,7 +834,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
 
             if (!targetUri) {
                 const editor = vscode.window.activeTextEditor;
-                if (editor && editor.document.languageId === 'sysml') {
+                if (editor && isModelDocument(editor.document)) {
                     targetUri = editor.document.uri;
                 }
             }
@@ -913,7 +918,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     // *change*.  We therefore retry with increasing delays.
     function tryParseActiveEditor(): boolean {
         const editor = vscode.window.activeTextEditor;
-        if (editor && editor.document.languageId === 'sysml') {
+        if (editor && isModelDocument(editor.document)) {
             outputChannel.appendLine(`Parsing active SysML editor: ${editor.document.fileName}`);
             vscode.commands.executeCommand('setContext', 'sysml.modelLoaded', true);
             showMetricsLoading(editor.document);
@@ -996,13 +1001,13 @@ function initializeSysML(context: vscode.ExtensionContext): void {
         // even when no SysML file is focused.
         const wsStats = modelExplorerProvider.getLastStats();
         const editor = vscode.window.activeTextEditor;
-        const metricsUri = editor?.document.languageId === 'sysml'
+        const metricsUri = editor && isModelDocument(editor.document)
             ? editor.document.uri
             : undefined;
         if (wsStats) {
             updateModelMetrics(wsStats, metricsUri);
         }
-        if (editor && editor.document.languageId === 'sysml') {
+        if (editor && isModelDocument(editor.document)) {
             await modelExplorerProvider.revealActiveDocument(editor.document.uri);
         }
         }).catch(error => {
@@ -1043,7 +1048,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
 
     context.subscriptions.push(
         vscode.window.onDidChangeActiveTextEditor(editor => {
-            if (editor && editor.document.languageId === 'sysml') {
+            if (editor && isModelDocument(editor.document)) {
                 vscode.commands.executeCommand('setContext', 'sysml.modelLoaded', true);
 
                 // Show status bar immediately — use cached metrics if
@@ -1071,7 +1076,8 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     // Also clear Model Explorer if no SysML files remain open
     context.subscriptions.push(
         vscode.workspace.onDidCloseTextDocument(document => {
-            if (document.languageId === 'sysml') {
+            if (isModelDocument(document)) {
+                lspModelProvider.invalidateCache(document.uri.toString());
                 // Evict from per-file metrics cache
                 deleteCachedMetrics(document.uri.toString());
 
@@ -1085,7 +1091,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
 
                 // Check if any SysML files remain open
                 const remainingSysmlEditors = vscode.window.visibleTextEditors.filter(
-                    e => e.document.languageId === 'sysml' && !e.document.isClosed && e.document !== document
+                    e => isModelDocument(e.document) && !e.document.isClosed && e.document !== document
                 );
                 if (remainingSysmlEditors.length === 0) {
                     // Hide the metrics status bar — no SysML file is active
@@ -1137,6 +1143,14 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     }
 
     context.subscriptions.push(
+        vscode.workspace.onDidOpenTextDocument(document => {
+            if (isModelDocument(document)) {
+                lspModelProvider.invalidateCache(document.uri.toString());
+                if (vscode.window.activeTextEditor?.document.uri.toString() === document.uri.toString()) {
+                    parseSysMLDocument(document);
+                }
+            }
+        }),
         vscode.workspace.onDidChangeWorkspaceFolders(() => invalidateWorkspaceModel()),
         vscode.workspace.onDidChangeConfiguration(event => {
             if (event.affectsConfiguration('sysml.workspace')
@@ -1145,7 +1159,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 || event.affectsConfiguration('sysml.library')) invalidateWorkspaceModel();
         }),
         vscode.workspace.onDidChangeTextDocument(event => {
-            if (event.document.languageId === 'sysml' && event.contentChanges.length > 0) {
+            if (isModelDocument(event.document) && event.contentChanges.length > 0) {
                 invalidateWorkspaceModel();
                 // Re-parse for model explorer / visualization only.
                 // Language features are handled by the LSP server.
@@ -1176,7 +1190,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     // On save — coalesced via scheduleFileNotification
     context.subscriptions.push(
         vscode.workspace.onDidSaveTextDocument(document => {
-            if (document.languageId === 'sysml') {
+            if (isModelDocument(document)) {
                 scheduleFileNotification(document.uri);
             }
         })

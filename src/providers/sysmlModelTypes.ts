@@ -99,10 +99,15 @@ export interface RangeDTO {
 
 export interface SysMLElementDTO {
     type: string;
+    /** Language defining the kind; distinguishes KerML flow from SysML flow usage. */
+    language?: 'kerml' | 'sysml';
     /** Empty for an anonymous element (sysml-v2-lsp 0.33+); show `displayName` instead. */
     name: string;
     /** Declared short name, without angle brackets (KerML 7.2.2.2). */
     shortName?: string;
+    /** Own declaration names; null when the effective name comes from a naming feature. */
+    declaredName?: string | null;
+    declaredShortName?: string | null;
     /** Text to show: the name, or for an anonymous element e.g. `: Engine[2]` or `a.p→b.p` (sysml-v2-lsp 0.33+). */
     displayName?: string;
     /** Unique, reload-stable identifier (sysml-v2-lsp 0.33+); changes on rename. */
@@ -120,6 +125,7 @@ export interface SysMLElementDTO {
 
 export interface RelationshipDTO {
     type: string;
+    language?: 'kerml' | 'sysml';
     /** Empty for an anonymous source, or absent for shorthand satisfy/verify (sysml-v2-lsp 0.33+); see `sourceId`. */
     source?: string;
     /** `symbolId` of the source element when it declares the relationship (sysml-v2-lsp 0.33+). */
@@ -127,6 +133,8 @@ export interface RelationshipDTO {
     /** `symbolId` of the element that is the relationship itself, e.g. a connection (sysml-v2-lsp 0.33+). */
     symbolId?: string;
     target: string;
+    /** Resolved specialization target identity; absent for unresolved or library targets. */
+    targetId?: string;
     name?: string;
 }
 

@@ -19,6 +19,11 @@ Open a SysML file, click **Show Model Visualizer** in the editor toolbar, then c
 
 All language features are provided by the [sysml-v2-lsp](https://www.npmjs.com/package/sysml-v2-lsp) language server.
 
+`.sysml` files use the **SysML** language mode; `.kerml` files use **KerML**.
+Both modes share highlighting, editor configuration and model tooling. The selected
+language mode is sent unchanged to the language server, including manual language-mode
+overrides and untitled documents. SysML-specific snippets remain in SysML mode.
+
 | Feature                 | Description                                                                                                                                                                      |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Syntax Highlighting** | Full support for SysML v2.0 keywords, operators, and constructs via TextMate grammar and semantic tokens                                                                         |

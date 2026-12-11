@@ -22,9 +22,11 @@ export function convertModelElements(
             : relationships.filter(value => value.type === 'typing').map(value => value.target);
         return {
             name,
-            declaredName: element.name,
+            declaredName: element.declaredName === undefined ? element.name : element.declaredName,
+            declaredShortName: element.declaredShortName,
             shortName: element.shortName,
             type: element.type,
+            language: element.language,
             id: element.symbolId && isAnonymousElement(element) ? element.symbolId : name,
             symbolId: element.symbolId,
             attributes,
@@ -33,9 +35,8 @@ export function convertModelElements(
             typings,
             children: convertModelElements(element.children ?? [], element.name, displayNames),
             relationships: relationships.map(value => ({
-                type: value.type,
+                ...value,
                 source: relationshipSource(value, displayNames),
-                target: value.target,
             })),
         };
     });

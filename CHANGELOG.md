@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Update `sysml-v2-lsp` from 0.48.0 to the published npm package 0.50.0,
+  including grammar v2026.09.3 and the upstream KerML/model compatibility fixes.
+
+### Security
+
+- Refresh locked `cross-spawn`, `glob` and `minimatch` versions within existing
+  compatible ranges to resolve dependency audit findings.
+
+### Fixed
+
+- Register `.kerml` documents as KerML and enable shared language/model tooling in
+  both language modes, preserving explicit language-mode overrides.
+- Preserve language, declared-name and resolved relationship identity metadata
+  through model conversion; include event, occurrence, case and rendering
+  elements in shared feature inspection.
+
 ## [0.63.0]
 
 ### Changed

@@ -11,7 +11,10 @@ import * as vscode from 'vscode';
 
 export interface SysMLElement {
     type: string;
+    language?: 'kerml' | 'sysml';
     name: string;
+    declaredName?: string | null;
+    declaredShortName?: string | null;
     /** Unique identifier from sysml-v2-lsp 0.33+, used to tell anonymous elements apart. */
     symbolId?: string;
     range: vscode.Range;
@@ -23,8 +26,12 @@ export interface SysMLElement {
 
 export interface Relationship {
     type: string;
+    language?: 'kerml' | 'sysml';
     target: string;
     source: string;
+    sourceId?: string;
+    targetId?: string;
+    symbolId?: string;
     name?: string;
 }
 
