@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.64.0]
+
 ### Changed
 
 - Update `sysml-v2-lsp` from 0.48.0 to the published npm package 0.50.0,
