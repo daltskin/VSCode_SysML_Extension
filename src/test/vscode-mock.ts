@@ -504,6 +504,8 @@ export const window = {
     }),
     withProgress: async (_options: any, task: any) => task({ report: () => {} }),
     activeTextEditor: undefined as any,
+    onDidChangeActiveTextEditor: () => ({ dispose: () => {} }),
+    onDidChangeTextEditorSelection: () => ({ dispose: () => {} }),
     showTextDocument: async () => undefined,
     createWebviewPanel: (_viewType: string, _title: string, _showOptions: any, _options?: any) => {
         let html = '';
@@ -567,7 +569,7 @@ export const commands = {
 
 export const languages = {
     getDiagnostics: (_uri?: any) => [] as Diagnostic[],
-    getLanguages: async () => ['sysml'] as string[],
+    getLanguages: async () => ['sysml', 'kerml'] as string[],
     registerCodeActionsProvider: () => ({ dispose: () => {} }),
     createDiagnosticCollection: (_name?: string) => ({
         set: () => {},

@@ -97,4 +97,38 @@ suite('SysML Web Extension', () => {
         assert.ok(Array.isArray(hovers) && hovers.length > 0,
             'expected the browser LSP worker to return a hover');
     });
+
+    test('KerML association, edits and explicit mode overrides reach the browser worker', async () => {
+        let doc = await vscode.workspace.openTextDocument(
+            vscode.Uri.parse('untitled:/browser-routing.kerml'));
+        assert.strictEqual(doc.languageId, 'kerml');
+        await vscode.window.showTextDocument(doc);
+        const replace = async (text: string): Promise<void> => {
+            const edit = new vscode.WorkspaceEdit();
+            edit.replace(doc.uri, new vscode.Range(doc.positionAt(0),
+                doc.positionAt(doc.getText().length)), text);
+            assert.ok(await vscode.workspace.applyEdit(edit));
+        };
+        const names = async (): Promise<string> => {
+            const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
+                'vscode.executeDocumentSymbolProvider', doc.uri);
+            const flatten = (items: vscode.DocumentSymbol[]): string[] =>
+                items.flatMap(item => [item.name, ...flatten(item.children ?? [])]);
+            return flatten(symbols ?? []).join(', ');
+        };
+        await replace('package K { class BrowserClass; feature x[0..*] : BrowserClass; }');
+        assert.ok(await waitFor(async () => (await names()).includes('BrowserClass')),
+            'expected KerML class from browser worker');
+        await replace('package K { class ChangedClass; }');
+        assert.ok(await waitFor(async () => (await names()).includes('ChangedClass')),
+            'expected edited KerML class');
+        doc = await vscode.languages.setTextDocumentLanguage(doc, 'sysml');
+        await replace('package P { part def ExplicitSysML; }');
+        assert.ok(await waitFor(async () => (await names()).includes('ExplicitSysML')),
+            'explicit SysML mode must override .kerml');
+        doc = await vscode.languages.setTextDocumentLanguage(doc, 'kerml');
+        await replace('package K { class BackToKerML; }');
+        assert.ok(await waitFor(async () => (await names()).includes('BackToKerML')),
+            'changing mode back must refresh the browser parser');
+    });
 });

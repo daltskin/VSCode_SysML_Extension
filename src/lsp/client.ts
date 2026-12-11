@@ -39,10 +39,11 @@ export function startLanguageClient(
 ): BaseLanguageClient {
     const clientOptions: LanguageClientOptions = {
         documentSelector: [
-            // Match the SysML language regardless of URI scheme so the
+            // Match both language modes regardless of URI scheme so the
             // client works for local files (desktop) and virtual file
             // systems on the web (e.g. vscode-vfs:// on vscode.dev).
             { language: 'sysml' },
+            { language: 'kerml' },
         ],
         synchronize: {
             fileEvents: vscode.workspace.createFileSystemWatcher('**/*.{sysml,kerml}'),

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Register `.kerml` documents as KerML and enable shared language/model tooling in
+  both language modes, preserving explicit language-mode overrides.
+
 ## [0.63.0]
 
 ### Changed

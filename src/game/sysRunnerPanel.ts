@@ -7,6 +7,7 @@
  */
 
 import * as vscode from 'vscode';
+import { isModelDocument } from '../modelLanguage';
 
 export class SysRunnerPanel {
     public static currentPanel: SysRunnerPanel | undefined;
@@ -81,7 +82,7 @@ export class SysRunnerPanel {
      */
     private _sendDocumentWords(): void {
         const editor = vscode.window.visibleTextEditors.find(
-            (e) => e.document.languageId === 'sysml',
+            (e) => isModelDocument(e.document),
         );
         if (!editor) { return; }
 

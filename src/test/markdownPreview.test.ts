@@ -10,6 +10,7 @@ import { DiagramCache } from '../markdown/diagramCache';
 import { findExportFences, replaceExportFences } from '../markdown/exportDiagrams';
 import { escapeHtml, parseFence, resolveModelUri } from '../markdown/fenceParser';
 import { installMarkdownPlugin } from '../markdown/markdownItPlugin';
+import { isModelDocument } from '../modelLanguage';
 import { assertSafeOutputPath, openPreviewModel } from '../markdown/modelAccess';
 import { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
 import { modelSnapshot } from '../visualization/core/modelSnapshot';
@@ -78,6 +79,7 @@ suite('Markdown diagram fences', () => {
         };
         const disposable = { dispose: () => undefined };
         const scope = {
+            isModelDocument,
             exports: {} as { activate: (context: unknown) => { ready: () => Promise<void> } },
             vscode: { commands: registrations, env: { uiKind: 1 }, UIKind: { Desktop: 1 },
                 workspace: { textDocuments: [{ languageId: 'markdown' }], onDidOpenTextDocument: () => disposable },
