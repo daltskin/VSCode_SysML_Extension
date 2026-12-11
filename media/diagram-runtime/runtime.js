@@ -4355,6 +4355,36 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
             'ViewDefinition': ['view def'],
             'EnumerationDefinition': ['enum def'],
             'EnumerationUsage': ['enum'],
+            'EventOccurrenceUsage': ['event occurrence'],
+            'OccurrenceUsage': ['occurrence'],
+            'OccurrenceDefinition': ['occurrence def'],
+            'CaseUsage': ['case'],
+            'CaseDefinition': ['case def'],
+            'AnalysisCaseUsage': ['analysis case'],
+            'AnalysisCaseDefinition': ['analysis case def'],
+            'VerificationCaseUsage': ['verification case'],
+            'VerificationCaseDefinition': ['verification case def'],
+            'RenderingUsage': ['rendering'],
+            'RenderingDefinition': ['rendering def'],
+            'FlowUsage': ['flow'],
+            'SuccessionFlowUsage': ['succession flow'],
+            'Classifier': ['classifier'],
+            'Class': ['class'],
+            'DataType': ['datatype'],
+            'Structure': ['struct'],
+            'Association': ['assoc'],
+            'AssociationStructure': ['assoc struct'],
+            'Behavior': ['behavior'],
+            'Function': ['function'],
+            'Predicate': ['predicate'],
+            'Interaction': ['interaction'],
+            'Metaclass': ['metaclass'],
+            'Feature': ['feature'],
+            'Connector': ['connector'],
+            'BindingConnector': ['binding'],
+            'Succession': ['succession'],
+            'Flow': ['flow'],
+            'SuccessionFlow': ['succession flow'],
             'Package': ['package'],
         };
 
@@ -4403,6 +4433,11 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
             const metaclassTypes = resolveMetaclassFilter(token);
             if (metaclassTypes) {
                 const typeLower = (el.type || '').toLowerCase();
+                const metaclass = cleaned.split('::').pop();
+                if (el.language && ['Flow', 'SuccessionFlow'].includes(metaclass)
+                    && el.language !== 'kerml') return false;
+                if (el.language && ['FlowUsage', 'SuccessionFlowUsage'].includes(metaclass)
+                    && el.language !== 'sysml') return false;
                 return metaclassTypes.includes(typeLower);
             }
             // Check metadata annotation match

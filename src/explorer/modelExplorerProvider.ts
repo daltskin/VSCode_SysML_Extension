@@ -29,16 +29,17 @@ export function dtosToSysMLElements(dtos: readonly SysMLElementDTO[]): SysMLElem
         }
         return {
             type: dto.type,
+            language: dto.language,
             name: displayNameOf(dto),
+            declaredName: dto.declaredName,
+            declaredShortName: dto.declaredShortName,
             symbolId: dto.symbolId,
             range: toVscodeRange(dto.range),
             children: (dto.children ?? []).map(convert),
             attributes: attrs,
             relationships: (dto.relationships ?? []).map(r => ({
-                type: r.type,
+                ...r,
                 source: relationshipSource(r, displayNames),
-                target: r.target,
-                name: r.name,
             })),
             errors: dto.errors,
         };

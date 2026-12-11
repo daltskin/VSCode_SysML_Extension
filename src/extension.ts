@@ -274,6 +274,9 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                     'type', 'classifier', 'class', 'struct', 'assoc', 'assoc struct',
                     'behavior', 'function', 'predicate', 'interaction', 'metaclass',
                     'feature', 'step', 'expr', 'bool', 'inv',
+                    'event occurrence', 'occurrence', 'occurrence def',
+                    'case', 'case def', 'analysis case', 'analysis case def',
+                    'verification case', 'verification case def', 'rendering', 'rendering def',
                 ]);
                 if (defTypes.has(el.type)) {
                     // Collect all known elements for where-used lookup

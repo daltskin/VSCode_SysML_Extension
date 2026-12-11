@@ -9,10 +9,11 @@ import {
     createMessageConnection, IPCMessageReader, IPCMessageWriter, MessageConnection,
 } from 'vscode-jsonrpc/node';
 import type { BaseLanguageClient } from 'vscode-languageclient';
-import { ModelExplorerProvider } from '../explorer/modelExplorerProvider';
+import { dtosToSysMLElements, ModelExplorerProvider, ModelTreeItem } from '../explorer/modelExplorerProvider';
 import { FeatureInspectorPanel } from '../panels/featureInspectorPanel';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import type { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
+import { convertModelElements } from '../visualization/core/modelSnapshot';
 
 const kermlText = 'package K { class T; feature x[0..*] : T; }';
 const sysmlText = 'package P { part def T; part def Owner { alias Local for P::T; '
@@ -138,6 +139,98 @@ suite('Installed LSP model language compatibility', function () {
         assert.ok(elements.some(e => e.name === 'Local' && e.type === 'alias'));
         assert.ok(!elements.some(e => e.name === 'cross'));
         assert.ok(elements.every(e => Reflect.get(e, 'vscodeRange') instanceof vscode.Range));
+    });
+
+    function checkConsumers(elements: SysMLElementDTO[], uri: string): void {
+        const source = flatten(elements);
+        const explorer = flatten(dtosToSysMLElements(elements));
+        const renderer = flatten(convertModelElements(elements) as SysMLElementDTO[]);
+        assert.strictEqual(explorer.length, source.length);
+        assert.strictEqual(renderer.length, source.length);
+        for (let index = 0; index < source.length; index++) {
+            const dto = source[index];
+            assert.strictEqual(explorer[index].type, dto.type);
+            assert.strictEqual(explorer[index].language, dto.language);
+            assert.strictEqual(explorer[index].declaredName, dto.declaredName);
+            assert.deepStrictEqual(Object.fromEntries(explorer[index].attributes), dto.attributes);
+            assert.ok(new ModelTreeItem(explorer[index], vscode.Uri.parse(uri)).label);
+            assert.strictEqual(renderer[index].type, dto.type);
+            assert.strictEqual(renderer[index].language, dto.language);
+            assert.strictEqual(renderer[index].declaredName, dto.declaredName);
+            assert.deepStrictEqual(renderer[index].attributes, dto.attributes);
+            assert.strictEqual(renderer[index].relationships.length, dto.relationships.length);
+            for (let edge = 0; edge < dto.relationships.length; edge++) {
+                for (const key of ['language', 'sourceId', 'targetId', 'symbolId', 'target', 'name'] as const) {
+                    assert.strictEqual(explorer[index].relationships[edge][key], dto.relationships[edge][key]);
+                    assert.strictEqual(renderer[index].relationships[edge][key], dto.relationships[edge][key]);
+                }
+            }
+        }
+    }
+
+    test('released KerML prefixes, end/flow data and identities reach both consumers intact', async () => {
+        const uri = 'file:///released-features.kerml';
+        await open(uri, 'kerml', `package K {
+            abstract class A { feature e1; feature e2; }
+            class B specializes A;
+            class S {
+                in derived feature x : A [0..*] ordered nonunique;
+                feature a : A; feature b : A;
+                connector link from a to b;
+                binding bound of a = b;
+                succession order first a then b;
+                flow transfer : A of payload : A from a.e1 to b.e2;
+                out succession flow next from a.e2 to b.e1;
+            }
+            assoc Ends { const end feature own : A [1]; end feature other : A; }
+        }`);
+        const model = await provider.getModel(uri, ['elements', 'relationships']);
+        const elements = flatten(model.elements ?? []);
+        const x = elements.find(e => e.name === 'x');
+        assert.strictEqual(x?.attributes.direction, 'in');
+        assert.strictEqual(x?.attributes.modifier, 'derived');
+        assert.strictEqual(x?.attributes.multiplicity, '0..*');
+        assert.strictEqual(x?.attributes.ordered, true);
+        assert.strictEqual(x?.attributes.nonunique, true);
+        assert.strictEqual(elements.find(e => e.name === 'own')?.attributes.modifier, 'const, end');
+        const flow = elements.find(e => e.name === 'transfer');
+        assert.strictEqual(flow?.attributes.flowType, 'A');
+        assert.strictEqual(flow?.attributes.flowSource, 'a.e1');
+        assert.strictEqual(flow?.attributes.flowTarget, 'b.e2');
+        assert.ok(elements.find(e => e.name === 'B')?.relationships.some(e => e.targetId));
+        for (const type of ['connection', 'binding', 'succession', 'flow']) {
+            assert.ok(model.relationships?.some(e => e.type === type && e.language === 'kerml'), type);
+        }
+        checkConsumers(model.elements ?? [], uri);
+    });
+
+    test('released event, individual, case and rendering kinds retain names, children and references', async () => {
+        const uri = 'file:///released-features.sysml';
+        await open(uri, 'sysml', `package P {
+            occurrence def O;
+            individual def I :> O { attribute owned; }
+            individual inst : I;
+            part source { event occurrence sent; }
+            event occurrence references source.sent;
+            case def C { attribute member; }
+            case c : C;
+            rendering def R;
+            rendering r : R;
+            view def V { render r; }
+        }`);
+        const model = await provider.getModel(uri, ['elements', 'relationships']);
+        const elements = flatten(model.elements ?? []);
+        for (const [name, type] of [
+            ['I', 'occurrence def'], ['inst', 'occurrence'], ['C', 'case def'],
+            ['c', 'case'], ['r', 'rendering'], ['sent', 'event occurrence'],
+        ]) assert.ok(elements.some(e => e.name === name && e.type === type), `${name}: ${type}`);
+        assert.ok(elements.find(e => e.name === 'I')?.children.some(e => e.name === 'owned'));
+        assert.ok(elements.find(e => e.name === 'C')?.children.some(e => e.name === 'member'));
+        assert.ok(elements.some(e => e.type === 'event occurrence'
+            && e.relationships.some(r => r.type === 'referenceSubsetting' && r.target === 'source.sent')));
+        assert.ok(elements.find(e => e.name === 'V')?.children.some(e =>
+            e.type === 'rendering' && e.declaredName === null));
+        checkConsumers(model.elements ?? [], uri);
     });
 });
 

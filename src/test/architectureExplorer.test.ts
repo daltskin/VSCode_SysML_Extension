@@ -438,10 +438,12 @@ suite('Shared resource controls', () => {
                 selected.push(element.type);
             } },
         });
-        for (const type of ['class', 'classifier', 'feature', 'part def', 'comment']) {
+        const supported = ['class', 'classifier', 'feature', 'part def', 'event occurrence',
+            'occurrence', 'occurrence def', 'case', 'case def', 'rendering'];
+        for (const type of [...supported, 'comment']) {
             await select({ selection: [{ itemType: 'sysml-element', element: { type } }] });
         }
-        assert.deepStrictEqual(selected, ['class', 'classifier', 'feature', 'part def']);
+        assert.deepStrictEqual(selected, supported);
     });
     test('validates settings, honors zero, and measures UTF-8 bytes', async () => {
         await withSettings({ 'modelLoading.budgetMiB': 2, 'limits.maxFiles': 1,
@@ -709,6 +711,25 @@ suite('Architecture Explorer evidence queries', () => {
             relationships: [...document.relationships, { type: 'dependency', source: 'sensor', target: 'sibling' }] }]);
         assert.ok(graph.unresolved > 0);
         assert.ok(graph.nodes.some(node => node.symbolId === 'anonymous-constraint'));
+    });
+
+    test('resolved target identity overrides an ambiguous effective name without guessing stale IDs', () => {
+        const source = { ...element('consumer'), symbolId: 'consumer' };
+        const first = { ...element('Shared', 'class'), symbolId: 'first' };
+        const second = { ...element('Shared', 'class'), symbolId: 'second' };
+        const relationship = {
+            type: 'specializes', source: 'consumer', sourceId: 'consumer',
+            target: 'Shared', targetId: 'second',
+        };
+        const document = { ...fixture(), elements: [source, first, second] };
+        const graph = buildArchitectureGraph([{ ...document, relationships: [relationship] }]);
+        assert.equal(graph.unresolved, 0);
+        assert.equal(graph.edges.length, 1);
+        assert.equal(graph.edges[0].target, graph.nodes.find(n => n.symbolId === 'second')?.id);
+        const stale = buildArchitectureGraph([{ ...document,
+            relationships: [{ ...relationship, targetId: 'missing' }] }]);
+        assert.equal(stale.edges.length, 0);
+        assert.equal(stale.unresolved, 1);
     });
 
     test('standalone source-backed dependencies fill LSP omissions without inventing edges', () => {

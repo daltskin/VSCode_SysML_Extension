@@ -112,7 +112,9 @@ export function buildArchitectureGraph(documents: readonly ArchitectureDocument[
         const source = relationship.sourceId
             ? unique(bySymbol.get(relationship.sourceId) ?? [])
             : resolve(relationship.source ?? '', owner ?? evidence);
-        const target = resolve(relationship.target, owner ?? evidence ?? source);
+        const target = relationship.targetId
+            ? unique(bySymbol.get(relationship.targetId) ?? [])
+            : resolve(relationship.target, owner ?? evidence ?? source);
         if (!source || !target) { unresolved++; return; }
         const kind = relationship.type.toLowerCase();
         const signature = `${kind}|${source.id}|${target.id}|${evidence?.id ?? source.id}`;
