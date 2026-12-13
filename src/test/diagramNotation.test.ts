@@ -18,6 +18,15 @@ suite('Diagram notation conformance: Table 4 (Definition and Usage)', () => {
         assert.deepStrictEqual(texts(r.node('PartDef2').header), ['«part def»', '<PD2> PartDef2']);
     });
 
+    test('Name Compartment - Definition (specialization), p. 34', async () => {
+        // The row also lists aliases («alias» P::PartDefAlias1, …); the language
+        // server does not report an alias's target, so they cannot be shown yet.
+        const r = await renderFixture('t04-name-definition-specialized');
+        const def1 = r.node('PartDef1');
+        assert.deepStrictEqual(texts(def1.header), ['«part def»', 'PartDef1 :> PartDef0']);
+        assert.deepStrictEqual(keywords(def1.header[1]), [':>']);
+    });
+
     test('Name Compartment - Definition (qualified name), p. 34', async () => {
         const r = await renderFixture('t04-name-definition-qualified');
         assert.deepStrictEqual(texts(r.node('PartDef3').header), ['«part def»', 'Package1::Package2::PartDef3']);
@@ -134,6 +143,20 @@ suite('Diagram notation conformance: Table 4 (Definition and Usage)', () => {
         assert.deepStrictEqual(texts(part2.header), ['«ref part»', 'part2 : Part2 [0..*]']);
     });
 
+    test('Variants Compartment, p. 39', async () => {
+        const r = await renderFixture('t04-variants-compartment');
+        const choice = r.node('itemChoice');
+        assert.deepStrictEqual(texts(choice.header), ['«variation item»', 'itemChoice : ItemDef']);
+        assert.deepStrictEqual(compartment(choice, 'variants'), ['part1', 'item1']);
+    });
+
+    test('Variant Parts Compartment, p. 39', async () => {
+        const r = await renderFixture('t04-variant-parts-compartment');
+        const choice = r.node('partChoice');
+        assert.deepStrictEqual(texts(choice.header), ['«variation part»', 'partChoice : PartDef']);
+        assert.deepStrictEqual(compartment(choice, 'variant parts'), ['part1 : PartDef1', 'part2 : PartDef2']);
+    });
+
     test('Variant Membership, p. 38', async () => {
         const r = await renderFixture('t04-variant-membership');
         assert.deepStrictEqual(texts(r.node('part1').header), ['«variation part»', 'part1 : Part1']);
@@ -196,7 +219,77 @@ suite('Diagram notation conformance: Table 9 (Parts)', () => {
     });
 });
 
+suite('Diagram notation conformance: Table 11 (Connections)', () => {
+    test('Connection, p. 66', async () => {
+        const r = await renderFixture('t11-connection');
+        const edge = r.edge('connection-graphical', 'part1', 'part2');
+        assert.strictEqual(edge.line, 'solid');
+        assert.strictEqual(edge.sourceMarker, 'none');
+        assert.strictEqual(edge.targetMarker, 'none');
+        assert.deepStrictEqual(edge.labels, ['«connection» connection1 : ConnectionDef1']);
+        assert.ok(!r.scene.nodes.some(node => node.id.endsWith('::connection1')), 'the connection is an edge, not a node');
+        assert.deepStrictEqual(texts(r.node('part1').header), ['«part»', 'part1 : Part1'], 'members of an exposed namespace are not qualified');
+        assert.deepStrictEqual(texts(r.node('part2').header), ['«part»', 'part2 : Part2']);
+    });
+});
+
 suite('Diagram notation conformance: Table 25 (Diagrams)', () => {
+    test('General View: views nested in a view, p. 155', async () => {
+        const r = await renderFixture('t25-general-view');
+        assert.strictEqual(r.scene.frame.tab, '«view» view1 : ViewDef1');
+        const view11 = r.node('view1_1');
+        const view12 = r.node('view1_2');
+        for (const [view, title] of [[view11, '«view» view1_1'], [view12, '«view» view1_2']] as const) {
+            assert.strictEqual(view.production, 'framed-view');
+            assert.deepStrictEqual(texts(view.header), [title]);
+            assert.strictEqual(view.parentId, undefined);
+        }
+        assert.strictEqual(r.node('Part1').parentId, view11.id, 'Part1 is drawn inside view1_1');
+        assert.strictEqual(r.node('part1').parentId, view12.id, 'part1 is drawn inside view1_2');
+        assert.deepStrictEqual(texts(r.node('part1').header), ['«part»', 'part1 : Part1']);
+        assert.strictEqual(r.node('Action1').parentId, undefined);
+        assert.strictEqual(r.edge('definition', 'action1', 'Action1').targetMarker, 'triangle-hollow-dots2');
+        assert.ok(!r.scene.edges.some(edge => edge.production === 'definition' && edge.source.endsWith('::part1')),
+            'relationships between elements of different views are not drawn');
+    });
+
+    test('Tree View, p. 155', async () => {
+        const r = await renderFixture('t25-tree-view');
+        assert.strictEqual(r.graph.layout, 'tree');
+        assert.strictEqual(r.scene.frame.tab, '«view» vehiclePartsTree : PartsTree');
+        assert.strictEqual(r.scene.nodes.length, 7, 'vehicle_b::** exposes vehicle_b and all its parts');
+        assert.deepStrictEqual(texts(r.node('vehicle_b').header), ['«part»', 'vehicle_b : Vehicle']);
+        assert.deepStrictEqual(texts(r.node('frontWheel').header), ['«part»', 'frontWheel : Wheel [2]']);
+        for (const [owner, part] of [['vehicle_b', 'frontAxleAssembly'], ['vehicle_b', 'rearAxleAssembly'],
+            ['frontAxleAssembly', 'frontAxle'], ['frontAxleAssembly', 'frontWheel'], ['rearAxleAssembly', 'rearAxle'], ['rearAxleAssembly', 'rearWheel']]) {
+            const edge = r.edge('composite-feature-membership', owner, part);
+            assert.strictEqual(edge.sourceMarker, 'diamond-filled', `◆ at ${owner}`);
+            assert.ok(r.node(owner).box.y + r.node(owner).box.height <= r.node(part).box.y, `${owner} is above ${part}`);
+        }
+        for (const node of r.scene.nodes) assert.deepStrictEqual(node.compartments, [], `${node.id}: parts drawn as nodes are not listed`);
+    });
+
+    test('Nested View, p. 156', async () => {
+        const r = await renderFixture('t25-nested-view');
+        assert.strictEqual(r.graph.layout, 'nested');
+        assert.strictEqual(r.scene.frame.tab, '«view» vehiclePartsInterconnection : PartsInterconnection');
+        assert.deepStrictEqual(r.scene.frame.infoTopRight, ['expose vehicle_b::**', 'filter @SysML::PartUsage or @SysML::ConnectionUsage']);
+        const vehicle = r.node('vehicle_b');
+        const front = r.node('frontAxleAssembly');
+        const rear = r.node('rearAxleAssembly');
+        assert.strictEqual(vehicle.parentId, undefined);
+        assert.strictEqual(front.parentId, vehicle.id);
+        assert.strictEqual(rear.parentId, vehicle.id);
+        assert.strictEqual(r.node('frontAxle').parentId, front.id);
+        assert.strictEqual(r.node('rearWheel').parentId, rear.id);
+        assert.deepStrictEqual(vehicle.compartments, [], 'the filter hides the attribute; the graphical compartment shows the parts');
+        assert.ok(!r.scene.nodes.some(node => node.id.endsWith('::mass')), 'attributes do not pass the filter');
+        assert.ok(!r.scene.edges.some(edge => edge.production.endsWith('feature-membership')), 'nesting shows membership');
+        assert.deepStrictEqual(r.edge('connection-graphical', 'frontAxle', 'frontWheel').labels, []);
+        r.edge('connection-graphical', 'rearAxle', 'rearWheel');
+        assert.ok(Math.abs(front.box.y - rear.box.y) < 1, 'the assemblies sit side by side, as in the figure');
+    });
+
     test('a diagram is a framed view whose tab is the view name compartment', async () => {
         const r = await renderFixture('t04-defined-by');
         assert.strictEqual(r.scene.frame.tab, '«view» fig : GeneralView');

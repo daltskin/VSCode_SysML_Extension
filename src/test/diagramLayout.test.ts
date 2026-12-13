@@ -48,6 +48,13 @@ suite('Diagram layout: properties over all notation fixtures', () => {
                     && node.box.y + node.box.height <= frame.box.y + frame.box.height;
                 assert.ok(inside, `${node.id} lies inside the view frame`);
             }
+            for (const node of nodes.filter(n => n.parentId)) {
+                const parent = nodes.find(n => n.id === node.parentId);
+                assert.ok(parent, `${node.id} has its parent drawn`);
+                const inside = node.box.x >= parent.box.x && node.box.x + node.box.width <= parent.box.x + parent.box.width
+                    && node.box.y >= parent.box.y && node.box.y + node.box.height <= parent.box.y + parent.box.height;
+                assert.ok(inside, `${node.id} lies inside ${parent.id}`);
+            }
             const boxOf = (id: string): Box | undefined =>
                 nodes.find(n => n.id === id)?.box ?? r.scene.ports.find(p => p.id === id)?.box;
             for (const edge of r.scene.edges) {

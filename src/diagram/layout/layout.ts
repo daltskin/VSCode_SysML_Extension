@@ -12,6 +12,10 @@ import type { ElkExtendedEdge, ElkLabel, ElkNode, ElkPort } from 'elkjs/lib/elk-
 import { type TextLine, type TextMeasurer } from '../notation/text';
 import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode, GraphPort, PortSide } from '../views/graph';
 import { findLineJumps, type LineJump } from './lineJumps';
+import { routeOverlayEdge } from './overlayRouter';
+
+/** Room an end marker takes on an edge before its first bend. */
+const MARKER_CLEARANCE = 16;
 import { blockHeight, blockWidth, measureLines, measureNode, type MeasuredLine, type NodeMeasure } from './measure';
 import type { LayoutMetrics } from './metrics';
 
@@ -83,7 +87,20 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
     const portLabels = new Map<string, MeasuredLine[]>();
     const edgeLabels = new Map<string, MeasuredLine[][]>();
 
-    const direction = graph.layout === 'tree' ? 'DOWN' : 'RIGHT';
+    // General views (tree and nested, Table 25) grow downwards; flows and interconnections to the right.
+    const direction = graph.layout === 'tree' || graph.layout === 'nested' ? 'DOWN' : 'RIGHT';
+
+    // Edges that share a target group meet at one hidden port on the target node.
+    const groupPorts = new Map<string, { nodeId: string; side: string }>();
+    const groupCounts = new Map<string, number>();
+    for (const edge of graph.edges) if (edge.targetGroup) groupCounts.set(edge.targetGroup, (groupCounts.get(edge.targetGroup) ?? 0) + 1);
+    for (const edge of graph.edges) {
+        if (!edge.targetGroup || (groupCounts.get(edge.targetGroup) ?? 0) < 2 || groupPorts.has(edge.targetGroup)) continue;
+        // The port faces the edges: the side they leave from (reversed) or arrive at.
+        const side = edge.layoutReversed ? (direction === 'DOWN' ? 'SOUTH' : 'EAST') : (direction === 'DOWN' ? 'NORTH' : 'WEST');
+        groupPorts.set(edge.targetGroup, { nodeId: edge.target, side });
+    }
+    const groupPortId = (group: string): string => `${group}#anchor`;
     const root: ElkNode = {
         id: '__root__',
         layoutOptions: {
@@ -96,20 +113,21 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
             'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
             'elk.layered.crossingMinimization.forceNodeModelOrder': 'false',
             'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
-            'elk.layered.mergeEdges': graph.layout === 'tree' ? 'true' : 'false',
+            'elk.layered.mergeEdges': 'false',
             'elk.spacing.nodeNode': String(metrics.nodeSpacing),
             'elk.layered.spacing.nodeNodeBetweenLayers': String(metrics.layerSpacing),
             'elk.spacing.edgeEdge': String(metrics.edgeSpacing),
             'elk.layered.spacing.edgeEdgeBetweenLayers': String(metrics.edgeSpacing),
             'elk.spacing.edgeNode': String(metrics.edgeNodeSpacing),
-            'elk.layered.spacing.edgeNodeBetweenLayers': String(metrics.edgeNodeSpacing),
+            // Bends keep clear of end markers too (diamond 16, triangle with dots up to 22).
+            'elk.layered.spacing.edgeNodeBetweenLayers': String(metrics.edgeNodeSpacing + MARKER_CLEARANCE),
             'elk.spacing.edgeLabel': '4',
             'elk.spacing.labelNode': '6',
             'elk.spacing.portPort': String(metrics.portSize),
             'elk.padding': '[top=0,left=0,bottom=0,right=0]',
         },
         children: graph.nodes.map(toElkNode),
-        edges: graph.edges.map(toElkEdge),
+        edges: graph.edges.filter(edge => !edge.overlay).map(toElkEdge),
     };
 
     function toElkNode(node: GraphNode): ElkNode {
@@ -123,13 +141,21 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
                 'elk.portLabels.placement': node.ports.some(p => p.labelInside) ? 'INSIDE' : 'OUTSIDE',
                 'elk.nodeSize.constraints': compound ? 'MINIMUM_SIZE PORTS' : 'MINIMUM_SIZE PORTS',
                 'elk.nodeSize.minimum': `(${measure.width},${measure.height})`,
+                // Nodes of one layer line up at the side facing the previous layer.
+                'elk.alignment': direction === 'DOWN' ? 'TOP' : 'LEFT',
                 ...(compound ? {
                     'elk.padding': `[top=${measure.height + metrics.nestedPadding / 2},left=${metrics.nestedPadding},bottom=${metrics.nestedPadding},right=${metrics.nestedPadding}]`,
                 } : {}),
             },
             width: measure.width,
             height: measure.height,
-            ports: node.ports.map(toElkPort),
+            ports: [
+                ...node.ports.map(toElkPort),
+                ...[...groupPorts].filter(([, port]) => port.nodeId === node.id).map(([group, port]): ElkPort => ({
+                    id: groupPortId(group), width: 0, height: 0,
+                    layoutOptions: { 'elk.port.side': port.side, 'elk.port.borderOffset': '0' },
+                })),
+            ],
             children: node.children.map(toElkNode),
         };
         return elk;
@@ -153,7 +179,8 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
     function toElkEdge(edge: GraphEdge): ElkExtendedEdge {
         const measured = edge.labels.map(label => measureLines(measurer, label.lines));
         edgeLabels.set(edge.id, measured);
-        const [source, target] = edge.layoutReversed ? [edge.target, edge.source] : [edge.source, edge.target];
+        const targetEnd = edge.targetGroup && groupPorts.has(edge.targetGroup) ? groupPortId(edge.targetGroup) : edge.target;
+        const [source, target] = edge.layoutReversed ? [targetEnd, edge.source] : [edge.source, targetEnd];
         return {
             id: edge.id,
             sources: [source],
@@ -172,6 +199,62 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
     }
 
     const result = await options.elk.layout(root);
+    const elkById = new Map<string, ElkNode>();
+    const elkEdges = new Map<string, ElkExtendedEdge>();
+    const index = (node: ElkNode): void => {
+        elkById.set(node.id, node);
+        for (const edge of node.edges ?? []) elkEdges.set(edge.id, edge);
+        for (const child of node.children ?? []) index(child);
+    };
+    index(result);
+
+    // Overlay edges, routed into the finished layout (in ELK coordinates).
+    const parentOf = new Map<string, string>();
+    const collectParents = (node: GraphNode): void => node.children.forEach(child => {
+        parentOf.set(child.id, node.id);
+        collectParents(child);
+    });
+    graph.nodes.forEach(collectParents);
+    const elkBox = (id: string): Box | undefined => {
+        const elk = elkById.get(id);
+        return elk ? { x: elk.x ?? 0, y: elk.y ?? 0, width: elk.width ?? 0, height: elk.height ?? 0 } : undefined;
+    };
+    const ancestors = (id: string): Set<string> => {
+        const result = new Set<string>([id]);
+        for (let current = parentOf.get(id); current; current = parentOf.get(current)) result.add(current);
+        return result;
+    };
+    const overlayRoutes = new Map<string, { points: Point[]; labels: { box: Box; lines: MeasuredLine[] }[] }>();
+    const placedLabels: Box[] = [];
+    graph.edges.filter(edge => edge.overlay).forEach((edge, slot) => {
+        const source = elkBox(edge.source);
+        const target = elkBox(edge.target);
+        if (!source || !target) return;
+        const ends = new Set([...ancestors(edge.source), ...ancestors(edge.target)]);
+        const obstacles = [...elkById.keys()].filter(id => id !== '__root__' && !ends.has(id)).map(elkBox).filter((b): b is Box => !!b);
+        const measured = edge.labels.map(label => measureLines(measurer, label.lines));
+        const route = routeOverlayEdge(source, target, {
+            obstacles, slot, spacing: metrics.edgeNodeSpacing, labelObstacles: placedLabels,
+            labels: measured.map(lines => ({ width: Math.ceil(blockWidth(lines)) + 4, height: blockHeight(lines) })),
+        });
+        placedLabels.push(...route.labels);
+        overlayRoutes.set(edge.id, { points: route.points, labels: measured.map((lines, i) => ({ box: route.labels[i], lines })) });
+    });
+    // Content bounds, including overlay routes that leave the laid-out area.
+    let minX = 0;
+    let minY = 0;
+    let maxX = result.width ?? 0;
+    let maxY = result.height ?? 0;
+    for (const route of overlayRoutes.values()) {
+        for (const p of route.points) {
+            minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+            maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+        }
+        for (const { box } of route.labels) {
+            minX = Math.min(minX, box.x); minY = Math.min(minY, box.y);
+            maxX = Math.max(maxX, box.x + box.width); maxY = Math.max(maxY, box.y + box.height);
+        }
+    }
 
     // Content offset inside the view frame: frame padding plus the name tab.
     const tabLines = measureLines(measurer, graph.frame.tab, metrics.frameTabPaddingY);
@@ -190,16 +273,10 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         height: Math.ceil(blockHeight(infoBottomLines) + 2 * metrics.frameTabPaddingY),
     } : undefined;
     // Content starts below the name tab and the top-right info compartment.
-    const offsetX = metrics.framePadding;
-    const offsetY = Math.max(tabBox.height, infoTopBox?.height ?? 0) + metrics.framePadding;
+    const offsetX = metrics.framePadding - minX;
+    const offsetY = Math.max(tabBox.height, infoTopBox?.height ?? 0) + metrics.framePadding - minY;
     const shift = (p: { x?: number; y?: number }): Point => ({ x: (p.x ?? 0) + offsetX, y: (p.y ?? 0) + offsetY });
 
-    const elkById = new Map<string, ElkNode>();
-    const index = (node: ElkNode): void => {
-        elkById.set(node.id, node);
-        for (const child of node.children ?? []) index(child);
-    };
-    index(result);
 
     const laidOutNode = (node: GraphNode): LaidOutNode => {
         const elk = elkById.get(node.id);
@@ -224,7 +301,16 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
     const nodes = graph.nodes.map(laidOutNode);
 
     const edges: LaidOutEdge[] = graph.edges.map(edge => {
-        const elk = (result.edges ?? []).find(e => e.id === edge.id) as ElkExtendedEdge | undefined;
+        const overlay = overlayRoutes.get(edge.id);
+        if (overlay) {
+            return {
+                edge,
+                points: overlay.points.map(shift),
+                labels: edge.labels.map((label, i) => ({ label, box: { ...overlay.labels[i].box, ...shift(overlay.labels[i].box) }, lines: overlay.labels[i].lines })),
+                jumps: [],
+            };
+        }
+        const elk = elkEdges.get(edge.id);
         const section = elk?.sections?.[0];
         let points: Point[] = section
             ? [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map(shift)
@@ -251,8 +337,8 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         })();
 
     // Frame around the content, wide enough for the tab and the info compartments.
-    const contentWidth = (result.width ?? 0);
-    const contentHeight = (result.height ?? 0);
+    const contentWidth = maxX - minX;
+    const contentHeight = maxY - minY;
     const frameWidth = Math.ceil(Math.max(
         contentWidth + 2 * metrics.framePadding,
         tabBox.width + (infoTopBox ? infoTopBox.width + metrics.framePadding : 0),

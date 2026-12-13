@@ -55,6 +55,18 @@ export function blockHeight(lines: readonly MeasuredLine[]): number {
 }
 
 export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: LayoutMetrics): NodeMeasure {
+    if (node.production === 'framed-view') {
+        // A view nested in a view: its name compartment is the frame's tab (Table 25).
+        const tab = measureLines(measurer, node.header, metrics.frameTabPaddingY);
+        const tabHeight = Math.ceil(blockHeight(tab) + 2 * metrics.frameTabPaddingY);
+        return {
+            width: Math.max(Math.ceil(blockWidth(tab) + 2 * metrics.frameTabPaddingX) + metrics.nestedPadding, metrics.minNodeWidth),
+            height: tabHeight,
+            headerHeight: tabHeight,
+            header: tab,
+            compartments: [],
+        };
+    }
     const header = measureLines(measurer, node.header, metrics.nodePaddingY);
     const headerHeight = Math.max(blockHeight(header) + 2 * metrics.nodePaddingY, node.compartments.length ? 0 : metrics.minNodeHeight);
     let width = blockWidth(header);
