@@ -54,6 +54,15 @@
 .sysml-diagram .sysml-line--compartment-title { font-style: italic; font-size: var(--sysml-small-font-size); }
 .sysml-diagram .sysml-text-kw { font-weight: 700; }
 
+/* Control nodes and pseudo-states (Table 15, Table 17): monochrome as in the specification */
+.sysml-diagram .sysml-symbol--filled { fill: var(--sysml-line); stroke: var(--sysml-line); }
+.sysml-diagram .sysml-symbol--hollow { fill: var(--sysml-node-fill); stroke: var(--sysml-line); }
+.sysml-diagram .sysml-symbol-cross { fill: none; stroke: var(--sysml-line); stroke-width: var(--sysml-node-stroke-width); }
+.sysml-diagram .sysml-symbol .sysml-line--name { font-size: var(--sysml-small-font-size); }
+
+/* Swimlanes (Table 15) and parallel regions (Table 17) */
+.sysml-diagram .sysml-swimlane > .sysml-node-shape { fill: none; }
+
 /* Ports */
 .sysml-diagram .sysml-port-shape { fill: var(--sysml-node-fill); stroke: var(--sysml-line); stroke-width: var(--sysml-node-stroke-width); }
 .sysml-diagram .sysml-proxy { fill: var(--sysml-line); }

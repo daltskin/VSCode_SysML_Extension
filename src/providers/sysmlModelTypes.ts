@@ -148,6 +148,8 @@ export interface RelationshipDTO {
     trigger?: string;
     guard?: string;
     effect?: string;
+    /** A succession written `else x;` after a decision (anwestm/sysml-v2-lsp). */
+    isElse?: boolean;
     /** Multiplicities a connection's ends declare, as written (anwestm/sysml-v2-lsp). */
     sourceMultiplicity?: string;
     targetMultiplicity?: string;

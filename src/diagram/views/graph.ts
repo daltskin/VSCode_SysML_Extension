@@ -43,6 +43,16 @@ export interface GraphNode {
     readonly ports: readonly GraphPort[];
     /** Semantic CSS classes, e.g. sysml-kind-part, sysml-meta-Safety. */
     readonly classes: readonly string[];
+    /**
+     * The children are concurrent regions, side by side across the flow with
+     * no edges between them (a parallel state, Table 17).
+     */
+    readonly regions?: boolean;
+    /**
+     * The children are swimlanes: columns side by side, edge to edge, with the
+     * flow running down through them (laneLayout.ts, Table 15).
+     */
+    readonly lanes?: boolean;
 }
 
 export interface GraphCompartment {
