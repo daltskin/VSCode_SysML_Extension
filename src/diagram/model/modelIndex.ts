@@ -10,6 +10,7 @@
  */
 
 import type { RangeDTO, RelationshipDTO, SysMLElementDTO, SysMLModelResult } from '../../providers/sysmlModelTypes';
+import { bindingsInBody } from './sourceBindings';
 
 export type Direction = 'in' | 'out' | 'inout';
 
@@ -101,20 +102,30 @@ export class ModelIndex {
     private readonly flowEnds = new Map<string, { source: string; target: string; itemType?: string }>();
     private containmentOnly = false;
     private currentUri: string | undefined;
+    private currentSnapshot = -1;
+    private readonly snapshotOf = new Map<string, number>();
 
     /**
      * @param model one snapshot, or one per document (merged; namespaces declared
      *              in several documents are combined)
      * @param uris  document URI of each snapshot, for navigation to the source
+     * @param texts source text of each snapshot, for what the server does not
+     *              report (binding connectors, see sourceBindings.ts)
      */
-    constructor(model: SysMLModelResult | readonly SysMLModelResult[], uris: readonly (string | undefined)[] = []) {
+    constructor(
+        model: SysMLModelResult | readonly SysMLModelResult[],
+        uris: readonly (string | undefined)[] = [],
+        texts: readonly (string | undefined)[] = [],
+    ) {
         const snapshots = Array.isArray(model) ? model : [model as SysMLModelResult];
         const pending: { element: Mutable<ModelElement>; dto: SysMLElementDTO }[] = [];
         snapshots.forEach((snapshot, i) => {
             this.currentUri = uris[i];
+            this.currentSnapshot = i;
             for (const dto of snapshot.elements ?? []) this.add(dto, undefined, false, pending);
         });
         this.currentUri = undefined;
+        this.currentSnapshot = -1;
         // Two passes: containment-only name lookup first, then again with
         // inherited features for the references that are still unresolved.
         this.containmentOnly = true;
@@ -127,6 +138,7 @@ export class ModelIndex {
             for (const relationship of snapshot.relationships ?? []) this.addConnection(relationship);
         }
         this.collectFlows();
+        this.collectSourceBindings(texts);
     }
 
     /** Top-level elements in model order. */
@@ -334,6 +346,7 @@ export class ModelIndex {
             } : undefined,
         };
         this.elements.set(id, element);
+        if (this.currentSnapshot >= 0) this.snapshotOf.set(id, this.currentSnapshot);
         if (dto.symbolId) this.bySymbol.set(dto.symbolId, id);
         if (owner) (owner.childIds as string[]).push(id);
         else this.rootIds.push(id);
@@ -399,6 +412,31 @@ export class ModelIndex {
             kind, elementId: element?.id, contextId, name: relationship.name ?? element?.name ?? '',
             source: relationship.source, target: relationship.target,
         });
+    }
+
+    /**
+     * `bind a = b;` statements, which the server does not report: read from
+     * each element's body in the source text, unless already reported.
+     */
+    private collectSourceBindings(texts: readonly (string | undefined)[]): void {
+        if (!texts.some(Boolean)) return;
+        const reported = new Set(this.connectionList.filter(c => c.kind === 'binding').map(c => `${c.contextId}|${c.source}|${c.target}`));
+        for (const element of this.elements.values()) {
+            const text = texts[this.snapshotOf.get(element.id) ?? -1];
+            if (!text || !element.range || !text.includes('bind') || element.kind === 'view') continue;
+            const children = element.childIds.map(id => this.require(id));
+            // A named binding may be reported as a child of kind `binding`: its statement stays in view.
+            const excluded = children.filter(child => child.kind !== 'binding' && child.range).map(child => child.range as RangeDTO);
+            for (const binding of bindingsInBody(text, element.range, excluded)) {
+                if (reported.has(`${element.id}|${binding.source}|${binding.target}`)) continue;
+                const owned = children.find(child => child.kind === 'binding' && child.range
+                    && child.range.start.line <= binding.line && binding.line <= child.range.end.line);
+                this.connectionList.push({
+                    kind: 'binding', elementId: owned?.id, contextId: element.id,
+                    name: binding.name ?? owned?.name ?? '', source: binding.source, target: binding.target,
+                });
+            }
+        }
     }
 
     /** Flow usages carry their ends as attributes rather than relationships. */

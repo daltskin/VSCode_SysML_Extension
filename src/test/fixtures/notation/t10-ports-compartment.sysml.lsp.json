@@ -1,0 +1,789 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 22,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "port def",
+     "language": "sysml",
+     "name": "PortDef1",
+     "declaredName": "PortDef1",
+     "declaredShortName": null,
+     "displayName": "PortDef1",
+     "symbolId": "0e959e10-c8f0-5d63-b3fe-8960830e4f47",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 2,
+       "character": 22
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "port def",
+     "language": "sysml",
+     "name": "PortDef2",
+     "declaredName": "PortDef2",
+     "declaredShortName": null,
+     "displayName": "PortDef2",
+     "symbolId": "fabc855f-db7c-58ec-81d0-8accc9834704",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 22
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "port def",
+     "language": "sysml",
+     "name": "PortDef3",
+     "declaredName": "PortDef3",
+     "declaredShortName": null,
+     "displayName": "PortDef3",
+     "symbolId": "fa141334-097a-5bb1-a360-0ff4d1267898",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 22
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "port def",
+     "language": "sysml",
+     "name": "PortDef3R",
+     "declaredName": "PortDef3R",
+     "declaredShortName": null,
+     "displayName": "PortDef3R",
+     "symbolId": "c3389866-21c7-5fc1-a40a-f939f96ff916",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 5,
+       "character": 23
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "port def",
+     "language": "sysml",
+     "name": "PortDef9",
+     "declaredName": "PortDef9",
+     "declaredShortName": null,
+     "displayName": "PortDef9",
+     "symbolId": "9315faae-61f5-585c-a178-ea4d19afb3b9",
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 4
+      },
+      "end": {
+       "line": 6,
+       "character": 22
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "port def",
+     "language": "sysml",
+     "name": "PortDef11",
+     "declaredName": "PortDef11",
+     "declaredShortName": null,
+     "displayName": "PortDef11",
+     "symbolId": "a9a6b418-e031-5ec3-86b0-ec2cd088165a",
+     "range": {
+      "start": {
+       "line": 7,
+       "character": 4
+      },
+      "end": {
+       "line": 7,
+       "character": 23
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Base",
+     "declaredName": "Base",
+     "declaredShortName": null,
+     "displayName": "Base",
+     "symbolId": "43dc80fa-a071-5a0e-a7f3-73b19b31ad0d",
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 4
+      },
+      "end": {
+       "line": 11,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "port2",
+       "declaredName": "port2",
+       "declaredShortName": null,
+       "displayName": "port2",
+       "symbolId": "d6bed944-9fdc-5f9d-b502-6038a5532b30",
+       "range": {
+        "start": {
+         "line": 9,
+         "character": 8
+        },
+        "end": {
+         "line": 9,
+         "character": 30
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "PortDef2"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "port2",
+         "sourceId": "d6bed944-9fdc-5f9d-b502-6038a5532b30",
+         "target": "PortDef2",
+         "targetId": "fabc855f-db7c-58ec-81d0-8accc9834704"
+        }
+       ]
+      },
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "port3",
+       "declaredName": "port3",
+       "declaredShortName": null,
+       "displayName": "port3",
+       "symbolId": "f8292bba-b706-5726-91e7-69922dedcfcf",
+       "range": {
+        "start": {
+         "line": 10,
+         "character": 8
+        },
+        "end": {
+         "line": 10,
+         "character": 30
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "PortDef3"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "port3",
+         "sourceId": "f8292bba-b706-5726-91e7-69922dedcfcf",
+         "target": "PortDef3",
+         "targetId": "fa141334-097a-5bb1-a360-0ff4d1267898"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Container",
+     "declaredName": "Container",
+     "declaredShortName": null,
+     "displayName": "Container",
+     "symbolId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
+     "range": {
+      "start": {
+       "line": 12,
+       "character": 4
+      },
+      "end": {
+       "line": 18,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "port1",
+       "declaredName": "port1",
+       "declaredShortName": null,
+       "displayName": "port1",
+       "symbolId": "f5ef78b0-435d-5248-bb3a-1fb6aa3e16f4",
+       "range": {
+        "start": {
+         "line": 13,
+         "character": 8
+        },
+        "end": {
+         "line": 13,
+         "character": 55
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "PortDef1",
+        "multiplicity": "1..*",
+        "ordered": true,
+        "nonunique": true
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "port1",
+         "sourceId": "f5ef78b0-435d-5248-bb3a-1fb6aa3e16f4",
+         "target": "PortDef1",
+         "targetId": "0e959e10-c8f0-5d63-b3fe-8960830e4f47"
+        }
+       ]
+      },
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "port3R",
+       "declaredName": "port3R",
+       "declaredShortName": null,
+       "displayName": "port3R",
+       "symbolId": "22f434e3-522f-5ca0-98bf-8da963f0ecc5",
+       "range": {
+        "start": {
+         "line": 14,
+         "character": 8
+        },
+        "end": {
+         "line": 14,
+         "character": 48
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "PortDef3R"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "port3R",
+         "sourceId": "22f434e3-522f-5ca0-98bf-8da963f0ecc5",
+         "target": "PortDef3R",
+         "targetId": "c3389866-21c7-5fc1-a40a-f939f96ff916"
+        },
+        {
+         "type": "redefinition",
+         "language": "kerml",
+         "source": "port3R",
+         "sourceId": "22f434e3-522f-5ca0-98bf-8da963f0ecc5",
+         "target": "port3",
+         "targetId": "f8292bba-b706-5726-91e7-69922dedcfcf",
+         "notation": "redefines"
+        }
+       ]
+      },
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "port9",
+       "declaredName": "port9",
+       "declaredShortName": null,
+       "displayName": "port9",
+       "symbolId": "380f8016-464a-5096-84ba-57751185d652",
+       "range": {
+        "start": {
+         "line": 15,
+         "character": 8
+        },
+        "end": {
+         "line": 15,
+         "character": 34
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "PortDef9",
+        "modifier": "ref"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "port9",
+         "sourceId": "380f8016-464a-5096-84ba-57751185d652",
+         "target": "PortDef9",
+         "targetId": "9315faae-61f5-585c-a178-ea4d19afb3b9"
+        }
+       ]
+      },
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "port10",
+       "declaredName": "port10",
+       "declaredShortName": null,
+       "displayName": "port10",
+       "symbolId": "7f5a0500-33f2-567c-a3db-d5e9df35969c",
+       "range": {
+        "start": {
+         "line": 16,
+         "character": 8
+        },
+        "end": {
+         "line": 16,
+         "character": 20
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "port11",
+       "declaredName": "port11",
+       "declaredShortName": null,
+       "displayName": "port11",
+       "symbolId": "05b7c0d0-7ea4-513b-9a39-d2f3584fb997",
+       "range": {
+        "start": {
+         "line": 17,
+         "character": 8
+        },
+        "end": {
+         "line": 17,
+         "character": 33
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "PortDef11"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "sysml",
+         "source": "port11",
+         "sourceId": "05b7c0d0-7ea4-513b-9a39-d2f3584fb997",
+         "target": "~PortDef11"
+        }
+       ]
+      }
+     ],
+     "attributes": {
+      "partType": "Base"
+     },
+     "relationships": [
+      {
+       "type": "specializes",
+       "language": "kerml",
+       "source": "Container",
+       "sourceId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
+       "target": "Base",
+       "targetId": "43dc80fa-a071-5a0e-a7f3-73b19b31ad0d",
+       "notation": ":>"
+      }
+     ]
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 19,
+       "character": 4
+      },
+      "end": {
+       "line": 21,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::GeneralView",
+      "exposeTargets": "Container"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::GeneralView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "port2",
+   "sourceId": "d6bed944-9fdc-5f9d-b502-6038a5532b30",
+   "target": "PortDef2",
+   "targetId": "fabc855f-db7c-58ec-81d0-8accc9834704"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "port3",
+   "sourceId": "f8292bba-b706-5726-91e7-69922dedcfcf",
+   "target": "PortDef3",
+   "targetId": "fa141334-097a-5bb1-a360-0ff4d1267898"
+  },
+  {
+   "type": "specializes",
+   "language": "kerml",
+   "source": "Container",
+   "sourceId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
+   "target": "Base",
+   "targetId": "43dc80fa-a071-5a0e-a7f3-73b19b31ad0d",
+   "notation": ":>"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "port1",
+   "sourceId": "f5ef78b0-435d-5248-bb3a-1fb6aa3e16f4",
+   "target": "PortDef1",
+   "targetId": "0e959e10-c8f0-5d63-b3fe-8960830e4f47"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "port3R",
+   "sourceId": "22f434e3-522f-5ca0-98bf-8da963f0ecc5",
+   "target": "PortDef3R",
+   "targetId": "c3389866-21c7-5fc1-a40a-f939f96ff916"
+  },
+  {
+   "type": "redefinition",
+   "language": "kerml",
+   "source": "port3R",
+   "sourceId": "22f434e3-522f-5ca0-98bf-8da963f0ecc5",
+   "target": "port3",
+   "targetId": "f8292bba-b706-5726-91e7-69922dedcfcf",
+   "notation": "redefines"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "port9",
+   "sourceId": "380f8016-464a-5096-84ba-57751185d652",
+   "target": "PortDef9",
+   "targetId": "9315faae-61f5-585c-a178-ea4d19afb3b9"
+  },
+  {
+   "type": "typing",
+   "language": "sysml",
+   "source": "port11",
+   "sourceId": "05b7c0d0-7ea4-513b-9a39-d2f3584fb997",
+   "target": "~PortDef11"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::GeneralView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::PortDef1": {
+   "qualifiedName": "Fixture::PortDef1",
+   "simpleName": "PortDef1",
+   "kind": "port def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::PortDef2": {
+   "qualifiedName": "Fixture::PortDef2",
+   "simpleName": "PortDef2",
+   "kind": "port def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::PortDef3": {
+   "qualifiedName": "Fixture::PortDef3",
+   "simpleName": "PortDef3",
+   "kind": "port def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::PortDef3R": {
+   "qualifiedName": "Fixture::PortDef3R",
+   "simpleName": "PortDef3R",
+   "kind": "port def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::PortDef9": {
+   "qualifiedName": "Fixture::PortDef9",
+   "simpleName": "PortDef9",
+   "kind": "port def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::PortDef11": {
+   "qualifiedName": "Fixture::PortDef11",
+   "simpleName": "PortDef11",
+   "kind": "port def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Base": {
+   "qualifiedName": "Fixture::Base",
+   "simpleName": "Base",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "port2",
+     "kind": "PortUsage",
+     "type": "PortDef2",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "port3",
+     "kind": "PortUsage",
+     "type": "PortDef3",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::Base::port2": {
+   "qualifiedName": "Fixture::Base::port2",
+   "simpleName": "port2",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "PortDef2"
+   ],
+   "specializes": [
+    "PortDef2"
+   ],
+   "features": []
+  },
+  "Fixture::Base::port3": {
+   "qualifiedName": "Fixture::Base::port3",
+   "simpleName": "port3",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "PortDef3"
+   ],
+   "specializes": [
+    "PortDef3"
+   ],
+   "features": []
+  },
+  "Fixture::Container": {
+   "qualifiedName": "Fixture::Container",
+   "simpleName": "Container",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Base"
+   ],
+   "specializes": [
+    "Base"
+   ],
+   "features": [
+    {
+     "name": "port1",
+     "kind": "PortUsage",
+     "type": "PortDef1",
+     "multiplicity": "1..*",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "port3R",
+     "kind": "PortUsage",
+     "type": "PortDef3R",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "port9",
+     "kind": "PortUsage",
+     "type": "PortDef9",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "port10",
+     "kind": "PortUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "port11",
+     "kind": "PortUsage",
+     "type": "PortDef11",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::Container::port1": {
+   "qualifiedName": "Fixture::Container::port1",
+   "simpleName": "port1",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "PortDef1"
+   ],
+   "specializes": [
+    "PortDef1"
+   ],
+   "features": []
+  },
+  "Fixture::Container::port3R": {
+   "qualifiedName": "Fixture::Container::port3R",
+   "simpleName": "port3R",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "PortDef3R",
+    "port3"
+   ],
+   "specializes": [
+    "PortDef3R",
+    "port3"
+   ],
+   "features": []
+  },
+  "Fixture::Container::port9": {
+   "qualifiedName": "Fixture::Container::port9",
+   "simpleName": "port9",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "PortDef9"
+   ],
+   "specializes": [
+    "PortDef9"
+   ],
+   "features": []
+  },
+  "Fixture::Container::port11": {
+   "qualifiedName": "Fixture::Container::port11",
+   "simpleName": "port11",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "~PortDef11"
+   ],
+   "specializes": [
+    "~PortDef11"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

@@ -101,6 +101,10 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         groupPorts.set(edge.targetGroup, { nodeId: edge.target, side });
     }
     const groupPortId = (group: string): string => `${group}#anchor`;
+    const endpoints = new Set(graph.edges.flatMap(edge => [edge.source, edge.target]));
+    const portLabelHeight = Math.ceil(measurer.lineHeight('port-label'));
+    /** Width of the bar of a port with nested ports (Table 9 "Part with Ports"): room for its vertical label. */
+    const barWidth = Math.max(metrics.portSize, portLabelHeight + 6);
     const root: ElkNode = {
         id: '__root__',
         layoutOptions: {
@@ -134,23 +138,45 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         const measure = measureNode(node, measurer, metrics);
         measures.set(node.id, measure);
         const compound = node.children.length > 0;
+        // Labels inside the node sit below their port (Table 9): room beside and below the ports.
+        const inside = node.ports.filter(port => port.labelInside && !port.ports.length);
+        const insideWidth = (side: PortSide): number => Math.max(0, ...inside.filter(port => port.side === side)
+            .map(port => Math.ceil(blockWidth(measureLines(measurer, port.label)))));
+        const left = insideWidth('left');
+        const right = insideWidth('right');
+        const minWidth = Math.max(measure.width, compound ? 0 : left + right + 3 * metrics.portSize);
+        const fixedOrder = node.ports.some(port => port.ports.length > 0);
+        // A bar is as long as its name written along it.
+        const barLength = Math.max(0, ...node.ports.filter(port => port.ports.length && (port.side === 'left' || port.side === 'right'))
+            .map(port => Math.ceil(blockWidth(measureLines(measurer, port.label))) + 2 * metrics.portSize));
+        // Ports with their labels below them fit under the name compartment.
+        const perSide = Math.max(0, ...(['left', 'right'] as const).map(side => inside.filter(port => port.side === side).length));
+        const insideHeight = perSide ? measure.headerHeight + perSide * (metrics.portSize + portLabelHeight + 4) + 4 : 0;
+        const minHeight = Math.max(measure.height, insideHeight, barLength ? measure.headerHeight / 2 + barLength + metrics.portSize : 0);
         const elk: ElkNode = {
             id: node.id,
             layoutOptions: {
-                'elk.portConstraints': 'FIXED_SIDE',
-                'elk.portLabels.placement': node.ports.some(p => p.labelInside) ? 'INSIDE' : 'OUTSIDE',
-                'elk.nodeSize.constraints': compound ? 'MINIMUM_SIZE PORTS' : 'MINIMUM_SIZE PORTS',
-                'elk.nodeSize.minimum': `(${measure.width},${measure.height})`,
+                'elk.portConstraints': fixedOrder ? 'FIXED_ORDER' : 'FIXED_SIDE',
+                'elk.portLabels.placement': 'OUTSIDE',
+                // Only declared ports size a node: ELK would grow it for the implicit
+                // ports of edges drawn to the node itself.
+                'elk.nodeSize.constraints': node.ports.length ? 'MINIMUM_SIZE PORTS' : 'MINIMUM_SIZE',
+                'elk.nodeSize.minimum': `(${minWidth},${minHeight})`,
                 // Nodes of one layer line up at the side facing the previous layer.
                 'elk.alignment': direction === 'DOWN' ? 'TOP' : 'LEFT',
+                ...(node.ports.length ? {
+                    // Ports stay clear of the name compartment, and of each other's labels.
+                    'elk.spacing.portsSurrounding': `[top=${measure.headerHeight},left=${metrics.portSize},bottom=${inside.length ? portLabelHeight + 4 : 4},right=${metrics.portSize}]`,
+                    'elk.spacing.portPort': String(portSpacing(node, inside.length > 0)),
+                } : {}),
                 ...(compound ? {
-                    'elk.padding': `[top=${measure.height + metrics.nestedPadding / 2},left=${metrics.nestedPadding},bottom=${metrics.nestedPadding},right=${metrics.nestedPadding}]`,
+                    'elk.padding': `[top=${measure.height + metrics.nestedPadding / 2},left=${Math.max(metrics.nestedPadding, left + metrics.portSize)},bottom=${metrics.nestedPadding},right=${Math.max(metrics.nestedPadding, right + metrics.portSize)}]`,
                 } : {}),
             },
-            width: measure.width,
-            height: measure.height,
+            width: minWidth,
+            height: minHeight,
             ports: [
-                ...node.ports.map(toElkPort),
+                ...elkPortsOf(node, fixedOrder),
                 ...[...groupPorts].filter(([, port]) => port.nodeId === node.id).map(([group, port]): ElkPort => ({
                     id: groupPortId(group), width: 0, height: 0,
                     layoutOptions: { 'elk.port.side': port.side, 'elk.port.borderOffset': '0' },
@@ -161,18 +187,67 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         return elk;
     }
 
-    function toElkPort(port: GraphPort): ElkPort {
+    /**
+     * ELK ports of a node. A port with nested ports becomes its nested ports,
+     * kept together in a fixed order (clockwise: top, right, bottom, left)
+     * and set out on the bar's outer edge, plus an anchor for edges to the
+     * port itself.
+     */
+    function elkPortsOf(node: GraphNode, fixedOrder: boolean): ElkPort[] {
+        const order: Record<PortSide, number> = { top: 0, right: 1, bottom: 2, left: 3 };
+        const clockwise = (ports: readonly GraphPort[]): GraphPort[] => {
+            const sorted = [...ports].sort((a, b) => order[a.side] - order[b.side]);
+            return [...sorted.filter(p => p.side === 'top' || p.side === 'right'),
+                ...sorted.filter(p => p.side === 'bottom' || p.side === 'left').reverse()];
+        };
+        const result: ElkPort[] = [];
+        for (const port of fixedOrder ? clockwise(node.ports) : node.ports) {
+            if (!port.ports.length) {
+                result.push(toElkPort(port, port.labelInside ? undefined : -sizeOf(port) / 2, !port.labelInside, result.length));
+                continue;
+            }
+            portLabels.set(port.id, measureLines(measurer, port.label));
+            const nested = port.side === 'bottom' || port.side === 'left' ? [...port.ports].reverse() : port.ports;
+            const offset = barWidth / 2 - metrics.portSize / 2;
+            nested.forEach((child, i) => {
+                if (i === Math.floor(nested.length / 2) && endpoints.has(port.id)) {
+                    result.push({ id: port.id, width: 0, height: 0, layoutOptions: { 'elk.port.side': SIDES[port.side], 'elk.port.borderOffset': String(barWidth / 2), 'elk.port.index': String(result.length) } });
+                }
+                result.push(toElkPort(child, offset, true, result.length));
+            });
+        }
+        return result;
+    }
+
+    /** Room between ports: for labels below them, and for a bar's name along its nested ports. */
+    function portSpacing(node: GraphNode, labelsBelow: boolean): number {
+        let spacing = labelsBelow ? metrics.portSize + portLabelHeight : metrics.portSize;
+        for (const bar of node.ports.filter(port => port.ports.length > 1)) {
+            const label = Math.ceil(blockWidth(measureLines(measurer, bar.label))) + 12;
+            const n = bar.ports.length;
+            spacing = Math.max(spacing, Math.ceil((label - n * metrics.portSize) / (n - 1)));
+        }
+        return spacing;
+    }
+
+    function sizeOf(port: GraphPort): number {
+        return port.production.startsWith('proxy') ? Math.round(metrics.portSize * 0.7) : metrics.portSize;
+    }
+
+    function toElkPort(port: GraphPort, borderOffset: number | undefined, elkLabel: boolean, index: number): ElkPort {
         const lines = measureLines(measurer, port.label);
         portLabels.set(port.id, lines);
+        const size = sizeOf(port);
         return {
             id: port.id,
-            width: metrics.portSize,
-            height: metrics.portSize,
+            width: size,
+            height: size,
             layoutOptions: {
                 'elk.port.side': SIDES[port.side],
-                'elk.port.borderOffset': String(-metrics.portSize / 2),
+                'elk.port.borderOffset': String(borderOffset ?? -size / 2),
+                'elk.port.index': String(index),
             },
-            labels: lines.length ? [{ text: lines.map(l => l.line.segments.map(s => s.text).join('')).join('\n'), width: blockWidth(lines), height: blockHeight(lines) }] : [],
+            labels: elkLabel && lines.length ? [{ text: lines.map(l => l.line.segments.map(s => s.text).join('')).join('\n'), width: blockWidth(lines), height: blockHeight(lines) }] : [],
         };
     }
 
@@ -282,21 +357,52 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         const elk = elkById.get(node.id);
         const origin = shift(elk ?? {});
         const box = { x: origin.x, y: origin.y, width: elk?.width ?? 0, height: elk?.height ?? 0 };
-        const ports = node.ports.map(port => laidOutPort(port, elk?.ports?.find(p => p.id === port.id)));
+        const elkPort = (id: string): ElkPort | undefined => elk?.ports?.find(p => p.id === id);
+        const ports = node.ports.map(port => laidOutPort(port, elkPort, box));
         const measure = measures.get(node.id) ?? measureNode(node, measurer, metrics);
         return { node, box, measure, children: node.children.map(laidOutNode), ports };
     };
-    const laidOutPort = (port: GraphPort, elk: ElkPort | undefined): LaidOutPort => {
+    const laidOutPort = (port: GraphPort, elkPort: (id: string) => ElkPort | undefined, node: Box): LaidOutPort => {
+        const lines = portLabels.get(port.id) ?? [];
+        if (port.ports.length) {
+            // The bar straddles the boundary; its nested ports sit on its outer edge.
+            const nested = port.ports.map(child => laidOutPort(child, elkPort, node));
+            const vertical = port.side === 'left' || port.side === 'right';
+            const pad = 4;
+            const from = Math.min(...nested.map(n => vertical ? n.box.y : n.box.x)) - pad;
+            const to = Math.max(...nested.map(n => vertical ? n.box.y + n.box.height : n.box.x + n.box.width)) + pad;
+            const across = port.side === 'left' ? node.x : port.side === 'right' ? node.x + node.width : port.side === 'top' ? node.y : node.y + node.height;
+            const box = vertical
+                ? { x: across - barWidth / 2, y: from, width: barWidth, height: to - from }
+                : { x: from, y: across - barWidth / 2, width: to - from, height: barWidth };
+            return { port, box, side: port.side, label: lines.length ? { box, lines } : undefined, ports: nested };
+        }
+        const elk = elkPort(port.id);
         const origin = shift(elk ?? {});
         const box = { x: origin.x, y: origin.y, width: elk?.width ?? metrics.portSize, height: elk?.height ?? metrics.portSize };
-        const lines = portLabels.get(port.id) ?? [];
-        const elkLabel = elk?.labels?.[0];
-        // Port label coordinates are relative to the port.
-        const label = lines.length && elkLabel ? {
-            box: { x: box.x + (elkLabel.x ?? 0), y: box.y + (elkLabel.y ?? 0), width: elkLabel.width ?? 0, height: elkLabel.height ?? 0 },
-            lines,
-        } : undefined;
-        return { port, box, side: port.side, label, ports: [] };
+        if (port.labelInside && lines.length) {
+            // Below the port, inside the node (Table 9, "Part with Graphical Compartment").
+            const width = Math.ceil(blockWidth(lines));
+            const height = blockHeight(lines);
+            const gap = 3;
+            const labelBox = port.side === 'left' ? { x: node.x + box.width / 2 + gap, y: box.y + box.height + 1, width, height }
+                : port.side === 'right' ? { x: node.x + node.width - box.width / 2 - gap - width, y: box.y + box.height + 1, width, height }
+                    : port.side === 'top' ? { x: box.x + box.width + gap, y: node.y + box.height / 2 + 1, width, height }
+                        : { x: box.x + box.width + gap, y: node.y + node.height - box.height / 2 - 1 - height, width, height };
+            return { port, box, side: port.side, label: { box: labelBox, lines }, ports: [] };
+        }
+        if (!lines.length) return { port, box, side: port.side, label: undefined, ports: [] };
+        // Outside the node, beside the port and above its centre line, clear of
+        // an edge leaving the port (ELK reserved the room).
+        const width = Math.ceil(blockWidth(lines));
+        const height = blockHeight(lines);
+        const gap = 3;
+        const cy = box.y + box.height / 2 - height - 1;
+        const labelBox = port.side === 'left' ? { x: box.x - gap - width, y: cy, width, height }
+            : port.side === 'right' ? { x: box.x + box.width + gap, y: cy, width, height }
+                : port.side === 'top' ? { x: box.x + box.width + gap, y: box.y - height, width, height }
+                    : { x: box.x + box.width + gap, y: box.y + box.height, width, height };
+        return { port, box, side: port.side, label: { box: labelBox, lines }, ports: [] };
     };
     const nodes = graph.nodes.map(laidOutNode);
 

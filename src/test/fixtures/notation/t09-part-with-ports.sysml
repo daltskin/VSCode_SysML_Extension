@@ -15,7 +15,7 @@ package Fixture {
         port p4 : PortDef4;
         port p5 : PortDef5;
     }
-    view fig : StandardViewDefinitions::GeneralView {
+    view fig : StandardViewDefinitions::InterconnectionView {
         expose part1;
     }
 }

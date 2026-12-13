@@ -394,7 +394,7 @@
      },
      "children": [],
      "attributes": {
-      "partType": "StandardViewDefinitions::GeneralView",
+      "partType": "StandardViewDefinitions::InterconnectionView",
       "exposeTargets": "part1"
      },
      "relationships": [
@@ -403,7 +403,7 @@
        "language": "kerml",
        "source": "fig",
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
-       "target": "StandardViewDefinitions::GeneralView"
+       "target": "StandardViewDefinitions::InterconnectionView"
       }
      ]
     }
@@ -466,7 +466,7 @@
    "language": "kerml",
    "source": "fig",
    "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
-   "target": "StandardViewDefinitions::GeneralView"
+   "target": "StandardViewDefinitions::InterconnectionView"
   }
  ],
  "sequenceDiagrams": [],
@@ -635,10 +635,10 @@
    "kind": "view",
    "isLibraryType": false,
    "specializationChain": [
-    "StandardViewDefinitions::GeneralView"
+    "StandardViewDefinitions::InterconnectionView"
    ],
    "specializes": [
-    "StandardViewDefinitions::GeneralView"
+    "StandardViewDefinitions::InterconnectionView"
    ],
    "features": []
   }

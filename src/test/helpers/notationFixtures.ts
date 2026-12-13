@@ -11,7 +11,7 @@ import { DEFAULT_METRICS } from '../../diagram/layout/metrics';
 import { FixedWidthMeasurer, lineText, type TextLine } from '../../diagram/notation/text';
 import type { SceneEdgeInfo, SceneNodeInfo, ScenePortInfo } from '../../diagram/notation/scene';
 import { buildDiagramGraph, renderDiagram, type RenderResult } from '../../diagram/pipeline';
-import type { NodeOptions } from '../../diagram/views/common';
+import type { GraphOptions } from '../../diagram/pipeline';
 import { DEFAULT_NODE_OPTIONS } from '../../diagram/views/common';
 import type { DiagramGraph } from '../../diagram/views/graph';
 import { declaredViews, type ViewSpec } from '../../diagram/views/viewSpec';
@@ -31,6 +31,8 @@ export interface Fixture {
     readonly rows: readonly SpecRow[];
     readonly index: ModelIndex;
     readonly view: ViewSpec;
+    /** Graph options from a `// view-options: {…}` line (e.g. a nesting depth). */
+    readonly options: Partial<GraphOptions>;
 }
 
 export function fixtureNames(): string[] {
@@ -44,10 +46,11 @@ export function loadFixture(name: string): Fixture {
         .map(text => /^\/\/ spec: (Table \d+) \| (.*) \| (p\. \d+)\s*$/.exec(text))
         .filter((match): match is RegExpExecArray => match !== null)
         .map(match => ({ table: match[1], row: match[2], page: match[3] }));
-    const index = new ModelIndex(model);
+    const index = new ModelIndex(model, [undefined], [source]);
     const [view] = declaredViews(index);
     if (!view) throw new Error(`Fixture ${name} declares no view`);
-    return { name, rows, index, view };
+    const options = JSON.parse(/^\/\/ view-options: (.*)$/m.exec(source)?.[1] ?? '{}') as Partial<GraphOptions>;
+    return { name, rows, index, view, options };
 }
 
 export interface Rendered extends RenderResult {
@@ -60,9 +63,9 @@ export interface Rendered extends RenderResult {
 
 const elk = new ELK();
 
-export async function renderFixture(name: string, options: NodeOptions = DEFAULT_NODE_OPTIONS): Promise<Rendered> {
+export async function renderFixture(name: string, options: Partial<GraphOptions> = {}): Promise<Rendered> {
     const fixture = loadFixture(name);
-    const graph = buildDiagramGraph(fixture.index, fixture.view, options);
+    const graph = buildDiagramGraph(fixture.index, fixture.view, { ...DEFAULT_NODE_OPTIONS, ...fixture.options, ...options });
     const result = await renderDiagram(graph, { elk, measurer: new FixedWidthMeasurer(12), metrics: DEFAULT_METRICS });
     const byName = (id: string, name: string): boolean => id === name || id.endsWith(`::${name}`) || id.endsWith(`.${name}`);
     return {

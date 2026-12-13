@@ -70,6 +70,7 @@ async function main() {
     const { ModelIndex } = requireOut('model/modelIndex.js');
     const { declaredViews } = requireOut('views/viewSpec.js');
     const { buildDiagramGraph, renderDiagram } = requireOut('pipeline.js');
+    const { DEFAULT_NODE_OPTIONS } = requireOut('views/common.js');
     const { FixedWidthMeasurer } = requireOut('notation/text.js');
     const ELK = require('elkjs/lib/elk.bundled.js');
     const elk = new ELK();
@@ -93,10 +94,11 @@ async function main() {
             rows.push(`<section><h3>${escapeHtml(source)}</h3><p class="missing">No captured model: run npm run fixtures:update.</p></section>`);
             continue;
         }
-        const index = new ModelIndex(JSON.parse(fs.readFileSync(lsp, 'utf8')));
+        const index = new ModelIndex(JSON.parse(fs.readFileSync(lsp, 'utf8')), [undefined], [text]);
         const view = declaredViews(index)[0];
         if (!view) continue;
-        const graph = buildDiagramGraph(index, view);
+        const viewOptions = JSON.parse(/^\/\/ view-options: (.*)$/m.exec(text)?.[1] ?? '{}');
+        const graph = buildDiagramGraph(index, view, { ...DEFAULT_NODE_OPTIONS, ...viewOptions });
         const result = await renderDiagram(graph, { elk, measurer: new FixedWidthMeasurer(12), svg: { classes: [`sysml-theme-${theme}`] } });
         const figures = productionsOf(graph).map(production => {
             if (!bnfDir) return `<li>${escapeHtml(production)}</li>`;

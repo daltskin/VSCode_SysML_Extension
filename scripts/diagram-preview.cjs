@@ -75,7 +75,7 @@ async function main() {
     async function loadIndex() {
         const models = [];
         for (const file of files) models.push(await session.model(file, ['elements', 'relationships', 'diagnostics']));
-        return new ModelIndex(models, files.map(file => file));
+        return new ModelIndex(models, files.map(file => file), files.map(file => fs.readFileSync(file, 'utf8')));
     }
 
     function styles(theme) {
