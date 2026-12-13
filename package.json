@@ -260,6 +260,27 @@
         "title": "Visualize Package",
         "category": "SysML",
         "icon": "$(preview)"
+      },
+      {
+        "command": "sysml.diagrams.open",
+        "title": "Open Diagram…",
+        "category": "SysML",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "sysml.diagrams.exportSvg",
+        "title": "Export Diagram as SVG",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.exportPng",
+        "title": "Export Diagram as PNG",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.reload",
+        "title": "Reload Diagrams",
+        "category": "SysML"
       }
     ],
     "menus": {
@@ -318,6 +339,11 @@
           "when": "resourceLangId == sysml || resourceLangId == kerml",
           "group": "navigation@2",
           "icon": "$(preview)"
+        },
+        {
+          "command": "sysml.diagrams.open",
+          "when": "resourceLangId == sysml || resourceLangId == kerml",
+          "group": "navigation@3"
         }
       ],
       "view/title": [
@@ -380,6 +406,14 @@
         {
           "command": "sysml.showSysRunner",
           "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.exportSvg",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.exportPng",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
         }
       ],
       "explorer/context": [
@@ -601,6 +635,38 @@
           },
           "default": [],
           "deprecationMessage": "This setting was not used by the language server. Use sysml.scan.skipDirectories with exact directory names instead."
+        },
+        "sysml.diagrams.theme": {
+          "type": "string",
+          "enum": [
+            "document",
+            "omg-spec",
+            "dark",
+            "auto"
+          ],
+          "enumDescriptions": [
+            "White sheet with neutral lines and muted header bands per element category (for reports).",
+            "Strictly black on white, like the figures in the SysML v2 specification.",
+            "Dark canvas for dark editor themes.",
+            "Document in light editor themes, dark in dark editor themes."
+          ],
+          "default": "document",
+          "markdownDescription": "Built-in stylesheet for diagrams opened with **SysML: Open Diagram…**. A custom stylesheet (`#sysml.diagrams.stylesheet#`) is applied on top of it."
+        },
+        "sysml.diagrams.stylesheet": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "CSS file applied on top of the theme, e.g. `.sysml/diagrams.css` (relative to the first workspace folder). Reloaded when saved. Diagram elements carry semantic classes such as `sysml-def`, `sysml-kind-part`, `sysml-ref` and `sysml-meta-<Metadata>`; see `media/diagram-v2/themes/document.css` for the custom properties."
+        },
+        "sysml.diagrams.lineJumps": {
+          "type": "boolean",
+          "default": true,
+          "description": "Draw a small semicircle where a line crosses another line (SysML v2 clause 8.2.3.1)."
+        },
+        "sysml.diagrams.showInheritedFeatures": {
+          "type": "boolean",
+          "default": true,
+          "description": "List inherited features, prefixed with ^, in diagram compartments."
         }
       }
     },
@@ -613,15 +679,20 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run compile && npm run build:web -- --production && npm run build:webview-assets",
-    "compile": "tsc -p ./ && node scripts/telemetry-config.cjs && node scripts/build-diagram-shell.cjs",
+    "compile": "tsc -p ./ && node scripts/telemetry-config.cjs && node scripts/build-diagram-shell.cjs && node ./esbuild.diagram.mjs",
     "preview:workbench": "npm run compile && node scripts/workbench-preview.cjs",
     "preview:architecture": "npm run compile && node scripts/workbench-preview.cjs --architecture",
     "test:architecture": "npm run compile && node scripts/architecture-explorer.test.cjs",
+    "test:diagram-themes": "npm run compile && node scripts/diagram-themes.test.cjs",
     "preview:markdown": "npm run compile && node scripts/markdown-preview.cjs",
+    "preview:diagrams": "npm run compile && node scripts/diagram-preview.cjs",
     "test:visual-parity": "npm run compile && node scripts/compare-diagrams.cjs",
     "watch": "tsc -watch -p ./",
     "build:web": "node ./esbuild.web.mjs",
     "watch:web": "node ./esbuild.web.mjs --watch",
+    "build:diagram": "node ./esbuild.diagram.mjs",
+    "fixtures:update": "node scripts/update-notation-fixtures.cjs",
+    "notation:sheet": "node scripts/notation-sheet.cjs",
     "run:web": "npm run build:web && npm run build:webview-assets && vscode-test-web --browserType=chromium --extensionDevelopmentPath=. .",
     "test:web": "node ./esbuild.web.mjs --tests && npm run build:webview-assets && vscode-test-web --browserType=chromium --headless --extensionDevelopmentPath=. --extensionTestsPath=dist/web/test/suite/index.js",
     "pretest": "npm run compile",

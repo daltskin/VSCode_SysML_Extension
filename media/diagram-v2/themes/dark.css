@@ -1,0 +1,25 @@
+/*
+ * "Dark" theme: for working in a dark editor. Exports default to the
+ * document theme unless configured otherwise.
+ */
+.sysml-diagram {
+    --sysml-canvas: #1e1e1e;
+    --sysml-line: #c8c8c8;
+    --sysml-text: #e6e6e6;
+    --sysml-muted: #a8a8a8;
+    --sysml-node-fill: #252526;
+    --sysml-header-structure: #2d3a4d;
+    --sysml-header-port: #2e4030;
+    --sysml-header-behavior: #44392a;
+    --sysml-header-state: #3b3348;
+    --sysml-header-view: #333333;
+    --sysml-header-package: #303030;
+    --sysml-header-other: #303030;
+    --sysml-frame-line: #8a8a8a;
+    --sysml-frame-tab-fill: #2a2d2e;
+    --sysml-selection: #3794ff;
+    --sysml-error: #f48771;
+}
+.sysml-diagram .sysml-line--keyword,
+.sysml-diagram .sysml-line--compartment-title { fill: var(--sysml-muted); }
+.sysml-diagram .sysml-line--name { font-weight: 600; }

@@ -29,6 +29,7 @@ import {
 import { initializeTelemetry, telemetry } from './telemetry';
 import { registerIssueReport } from './telemetry/reportIssue';
 import { VisualizationPanel } from './visualization/visualizationPanel';
+import { registerDocumentDiagrams, type DocumentDiagrams } from './diagram/host/register';
 
 // Re-export so client.ts (which does `require('../extension')`) still works
 export { hideModelMetrics, hideParseProgress, showMetricsLoading, showParseProgress, updateModelMetrics } from './statusBar';
@@ -38,6 +39,7 @@ let featureExplorerProvider: FeatureExplorerProvider;
 let outputChannel: vscode.LogOutputChannel;
 let lspModelProvider: LspModelProvider;
 let parseOrchestrator: ParseOrchestrator;
+let documentDiagrams: DocumentDiagrams | undefined;
 
 /** Available visualization views — matches the webview's dropdown options */
 const visualizationViews = [
@@ -198,6 +200,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     // by the language server — no extension-side parser.
     lspModelProvider = new LspModelProvider(client);
     outputChannel.appendLine('LSP model provider initialised');
+    documentDiagrams = registerDocumentDiagrams(context, () => lspModelProvider, outputChannel);
 
     // ─── Model Explorer ────────────────────────────────────────────
     modelExplorerProvider = new ModelExplorerProvider(lspModelProvider);
@@ -238,7 +241,10 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                     featureExplorerProvider?.pushResolvedTypes(uri, result.resolvedTypes);
                 }
             },
-            notifyVisualization: (uri) => VisualizationPanel.currentPanel?.notifyFileChanged(uri),
+            notifyVisualization: (uri) => {
+                VisualizationPanel.currentPanel?.notifyFileChanged(uri);
+                documentDiagrams?.notifyFileChanged(uri);
+            },
             log: (msg) => outputChannel?.appendLine(msg),
         },
         {

@@ -190,5 +190,12 @@ module.exports = [
       'media/vendor/**',
       '.venv/**'
     ]
+  },
+  {
+    // Document-style diagram webview: browser code, type-checked by tsconfig.web.json.
+    files: ['src/diagram/webview/**/*.ts'],
+    rules: {
+      'no-undef': 'off'
+    }
   }
 ];

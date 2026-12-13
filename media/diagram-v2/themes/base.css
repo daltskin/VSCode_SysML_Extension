@@ -1,0 +1,81 @@
+/*
+ * SysML v2 document renderer: structural rules shared by every theme.
+ * Notation (shapes, dashing, markers) is in the SVG itself; themes set
+ * colours, fonts and stroke widths through the custom properties below.
+ */
+.sysml-diagram {
+    --sysml-canvas: #ffffff;
+    --sysml-line: #333333;
+    --sysml-text: #1f1f1f;
+    --sysml-muted: #555555;
+    --sysml-node-fill: #ffffff;
+    --sysml-header-structure: transparent;
+    --sysml-header-port: transparent;
+    --sysml-header-behavior: transparent;
+    --sysml-header-state: transparent;
+    --sysml-header-view: transparent;
+    --sysml-header-package: transparent;
+    --sysml-header-other: transparent;
+    --sysml-frame-line: #555555;
+    --sysml-frame-tab-fill: #ffffff;
+    --sysml-selection: #0060c0;
+    --sysml-error: #c62828;
+    --sysml-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --sysml-font-size: 12px;
+    --sysml-small-font-size: 11px;
+    --sysml-stroke-width: 1px;
+    --sysml-node-stroke-width: 1px;
+    font-family: var(--sysml-font-family);
+    font-size: var(--sysml-font-size);
+}
+
+.sysml-diagram .sysml-canvas { fill: var(--sysml-canvas); }
+.sysml-diagram text { fill: var(--sysml-text); font-family: var(--sysml-font-family); font-size: var(--sysml-font-size); }
+
+/* Frame (Table 25) */
+.sysml-diagram .sysml-frame-border { fill: none; stroke: var(--sysml-frame-line); stroke-width: var(--sysml-stroke-width); }
+.sysml-diagram .sysml-frame-tab { fill: var(--sysml-frame-tab-fill); stroke: var(--sysml-frame-line); stroke-width: var(--sysml-stroke-width); }
+.sysml-diagram .sysml-frame-info-box { fill: var(--sysml-canvas); stroke: none; }
+.sysml-diagram .sysml-frame-info--br .sysml-frame-info-box { stroke: var(--sysml-frame-line); stroke-width: var(--sysml-stroke-width); }
+.sysml-diagram .sysml-line--frame-info { font-size: var(--sysml-small-font-size); }
+
+/* Nodes */
+.sysml-diagram .sysml-node-shape { fill: var(--sysml-node-fill); stroke: var(--sysml-line); stroke-width: var(--sysml-node-stroke-width); }
+.sysml-diagram .sysml-node-header { fill: transparent; stroke: none; }
+.sysml-diagram .sysml-category-structure > .sysml-node-header { fill: var(--sysml-header-structure); }
+.sysml-diagram .sysml-category-port > .sysml-node-header { fill: var(--sysml-header-port); }
+.sysml-diagram .sysml-category-behavior > .sysml-node-header { fill: var(--sysml-header-behavior); }
+.sysml-diagram .sysml-category-state > .sysml-node-header { fill: var(--sysml-header-state); }
+.sysml-diagram .sysml-category-view > .sysml-node-header { fill: var(--sysml-header-view); }
+.sysml-diagram .sysml-category-package > .sysml-node-header { fill: var(--sysml-header-package); }
+.sysml-diagram .sysml-category-other > .sysml-node-header { fill: var(--sysml-header-other); }
+.sysml-diagram .sysml-compartment-separator { fill: none; stroke: var(--sysml-line); stroke-width: var(--sysml-node-stroke-width); }
+.sysml-diagram .sysml-line--keyword { font-size: var(--sysml-small-font-size); }
+.sysml-diagram .sysml-line--compartment-title { font-style: italic; font-size: var(--sysml-small-font-size); }
+.sysml-diagram .sysml-text-kw { font-weight: 700; }
+
+/* Ports */
+.sysml-diagram .sysml-port-shape { fill: var(--sysml-node-fill); stroke: var(--sysml-line); stroke-width: var(--sysml-node-stroke-width); }
+.sysml-diagram .sysml-proxy { fill: var(--sysml-line); }
+.sysml-diagram .sysml-port-glyph { fill: none; stroke: var(--sysml-line); stroke-width: var(--sysml-stroke-width); }
+.sysml-diagram .sysml-line--port-label { font-size: var(--sysml-small-font-size); }
+
+/* Edges (Table 4, 9, 11, 14, 15, 17) */
+.sysml-diagram .sysml-edge-line { fill: none; stroke: var(--sysml-line); stroke-width: var(--sysml-stroke-width); }
+.sysml-diagram .sysml-marker--hollow { fill: var(--sysml-canvas); stroke: var(--sysml-line); stroke-width: var(--sysml-stroke-width); }
+.sysml-diagram .sysml-marker--filled { fill: var(--sysml-line); stroke: var(--sysml-line); stroke-width: var(--sysml-stroke-width); }
+.sysml-diagram .sysml-marker--open { fill: none; stroke: var(--sysml-line); stroke-width: var(--sysml-stroke-width); }
+.sysml-diagram .sysml-line--edge-label,
+.sysml-diagram .sysml-line--end-label {
+    font-size: var(--sysml-small-font-size);
+    paint-order: stroke;
+    stroke: var(--sysml-canvas);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
+
+/* Interaction */
+.sysml-diagram .sysml-node.sysml-selected > .sysml-node-shape,
+.sysml-diagram .sysml-port.sysml-selected > .sysml-port-shape { stroke: var(--sysml-selection); stroke-width: 2px; }
+.sysml-diagram .sysml-edge.sysml-selected > .sysml-edge-line { stroke: var(--sysml-selection); stroke-width: 2px; }
+.sysml-diagram .sysml-has-error > .sysml-node-shape { stroke: var(--sysml-error); stroke-width: 2px; }

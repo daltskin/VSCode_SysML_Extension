@@ -1,0 +1,99 @@
+/**
+ * The diagram graph a view builder produces: what is shown and with which
+ * BNF production, with all text already formatted. Geometry is added later by
+ * the layout; shapes and markers come from the notation catalogue.
+ */
+
+import type { Direction } from '../model/modelIndex';
+import type { Production } from '../notation/catalogue';
+import type { TextLine } from '../notation/text';
+
+export type DiagramLayoutKind = 'tree' | 'nested' | 'interconnection' | 'actionFlow' | 'stateTransition';
+
+export interface DiagramGraph {
+    readonly frame: ViewFrame;
+    readonly layout: DiagramLayoutKind;
+    readonly nodes: readonly GraphNode[];
+    readonly edges: readonly GraphEdge[];
+}
+
+export interface ViewFrame {
+    /** Id of the view usage, or of the automatic view. */
+    readonly viewId: string;
+    readonly production: 'framed-view' | 'frameless-view';
+    /** View frame name compartment, e.g. «view» overview : GeneralView. */
+    readonly tab: readonly TextLine[];
+    /** Top-right info compartment: expose and filter clauses. */
+    readonly infoTopRight: readonly TextLine[];
+    /** Bottom-right info compartment: metadata block (title block). */
+    readonly infoBottomRight: readonly TextLine[];
+}
+
+export interface GraphNode {
+    /** Unique within the diagram. For nested usages, a feature path, e.g. "Vehicle.engine". */
+    readonly id: string;
+    readonly production: Production;
+    readonly elementId?: string;
+    /** Name compartment lines. */
+    readonly header: readonly TextLine[];
+    /** Textual compartments in stack order. */
+    readonly compartments: readonly GraphCompartment[];
+    /** Nodes in the graphical compartment (interconnection, action flow, …). */
+    readonly children: readonly GraphNode[];
+    readonly ports: readonly GraphPort[];
+    /** Semantic CSS classes, e.g. sysml-kind-part, sysml-meta-Safety. */
+    readonly classes: readonly string[];
+}
+
+export interface GraphCompartment {
+    readonly id: string;
+    readonly production: Production;
+    readonly title: string;
+    readonly rows: readonly TextLine[];
+    /** Rows were omitted: an ellipsis row is shown. */
+    readonly truncated?: boolean;
+}
+
+export type PortSide = 'left' | 'right' | 'top' | 'bottom';
+
+export interface GraphPort {
+    readonly id: string;
+    readonly production: Production;
+    readonly elementId?: string;
+    readonly label: readonly TextLine[];
+    readonly direction?: Direction;
+    readonly side: PortSide;
+    /** Reference port (dashed outline; nested ports only). */
+    readonly dashed: boolean;
+    /** Label placed inside the owning node (ports of nested parts in an interconnection view). */
+    readonly labelInside: boolean;
+    readonly ports: readonly GraphPort[];
+    readonly classes: readonly string[];
+}
+
+export interface GraphEdge {
+    readonly id: string;
+    readonly production: Production;
+    readonly elementId?: string;
+    /** Node or port id. */
+    readonly source: string;
+    readonly target: string;
+    readonly labels: readonly EdgeLabel[];
+    /**
+     * Lay out as if the edge ran target → source, so that e.g. a general
+     * definition sits above its specializations while the marker stays at
+     * the general end.
+     */
+    readonly layoutReversed: boolean;
+    readonly classes: readonly string[];
+}
+
+export interface EdgeLabel {
+    readonly placement: 'center' | 'source' | 'target';
+    readonly lines: readonly TextLine[];
+}
+
+/** CSS-safe slug: "perform action" → "perform-action". */
+export function slug(text: string): string {
+    return text.trim().replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+}

@@ -1,0 +1,14 @@
+/*
+ * "OMG specification" theme: strictly black on white, like the figures in
+ * the SysML v2 specification.
+ */
+.sysml-diagram {
+    --sysml-canvas: #ffffff;
+    --sysml-line: #000000;
+    --sysml-text: #000000;
+    --sysml-muted: #000000;
+    --sysml-node-fill: #ffffff;
+    --sysml-frame-line: #000000;
+    --sysml-frame-tab-fill: #ffffff;
+    --sysml-font-family: Arial, Helvetica, sans-serif;
+}

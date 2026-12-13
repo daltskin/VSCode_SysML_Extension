@@ -1,0 +1,90 @@
+/**
+ * Shared state of the document-style diagrams: the workspace model, the
+ * settings, and the stylesheets (base, built-in theme, user stylesheet).
+ */
+
+import * as vscode from 'vscode';
+import type { LspModelProvider } from '../../providers/lspModelProvider';
+import { WorkspaceModel } from './workspaceModel';
+
+export type DiagramTheme = 'document' | 'omg-spec' | 'dark' | 'auto';
+
+export interface HostSettings {
+    readonly theme: DiagramTheme;
+    readonly stylesheet: string;
+    readonly lineJumps: boolean;
+    readonly showInherited: boolean;
+}
+
+export interface DiagramStyles {
+    readonly css: readonly string[];
+    readonly themeClass: string;
+}
+
+export class DiagramHost implements vscode.Disposable {
+    readonly model: WorkspaceModel;
+
+    constructor(
+        readonly extensionUri: vscode.Uri,
+        provider: () => LspModelProvider | undefined,
+        private readonly output?: vscode.OutputChannel,
+    ) {
+        this.model = new WorkspaceModel(provider);
+    }
+
+    settings(): HostSettings {
+        const config = vscode.workspace.getConfiguration('sysml.diagrams');
+        return {
+            theme: config.get<DiagramTheme>('theme', 'document'),
+            stylesheet: config.get<string>('stylesheet', '').trim(),
+            lineJumps: config.get<boolean>('lineJumps', true),
+            showInherited: config.get<boolean>('showInheritedFeatures', true),
+        };
+    }
+
+    /** The resolved built-in theme name. */
+    theme(): Exclude<DiagramTheme, 'auto'> {
+        const theme = this.settings().theme;
+        if (theme !== 'auto') return theme;
+        const kind = vscode.window.activeColorTheme.kind;
+        return kind === vscode.ColorThemeKind.Dark || kind === vscode.ColorThemeKind.HighContrast ? 'dark' : 'document';
+    }
+
+    /** Workspace URI of the user stylesheet, if configured. */
+    stylesheetUri(): vscode.Uri | undefined {
+        const path = this.settings().stylesheet;
+        if (!path) return undefined;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(path) && !/^[a-z]:[\\/]/i.test(path)) return vscode.Uri.parse(path);
+        if (/^([a-z]:)?[\\/]/i.test(path)) return vscode.Uri.file(path);
+        const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+        return folder ? vscode.Uri.joinPath(folder, path) : undefined;
+    }
+
+    async styles(): Promise<DiagramStyles> {
+        const theme = this.theme();
+        const read = async (uri: vscode.Uri | undefined): Promise<string> => {
+            if (!uri) return '';
+            try {
+                return new globalThis.TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+            } catch (error) {
+                this.log(`Could not read stylesheet ${uri.toString()}: ${error instanceof Error ? error.message : String(error)}`);
+                return '';
+            }
+        };
+        const themes = vscode.Uri.joinPath(this.extensionUri, 'media', 'diagram-v2', 'themes');
+        const [base, themeCss, user] = await Promise.all([
+            read(vscode.Uri.joinPath(themes, 'base.css')),
+            read(vscode.Uri.joinPath(themes, `${theme}.css`)),
+            read(this.stylesheetUri()),
+        ]);
+        return { css: [base, themeCss, user], themeClass: `sysml-theme-${theme}` };
+    }
+
+    log(message: string): void {
+        this.output?.appendLine(`[diagrams] ${message}`);
+    }
+
+    dispose(): void {
+        this.model.dispose();
+    }
+}

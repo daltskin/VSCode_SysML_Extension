@@ -66,3 +66,6 @@ docs/
 test-output/
 
 samples/temp
+
+# Document-style diagram webview bundle (built by esbuild.diagram.mjs)
+media/diagram-v2/renderer.js

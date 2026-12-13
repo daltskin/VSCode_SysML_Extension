@@ -1,0 +1,186 @@
+/**
+ * A document-style diagram in its own editor tab: one panel per view, titled
+ * with the view's name. Opening a view that already has a panel reveals it.
+ */
+
+import * as vscode from 'vscode';
+import type { ModelIndex } from '../model/modelIndex';
+import { buildDiagramGraph } from '../pipeline';
+import type { HostMessage, WebviewMessage } from '../protocol';
+import { automaticView, defaultViewKind, parseViewId, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
+import type { DiagramHost } from './diagramHost';
+import { createNonce, webviewHtml } from './webviewHtml';
+
+export class DiagramPanel implements vscode.Disposable {
+    static readonly viewType = 'sysml.documentDiagram';
+    private static readonly panels = new Map<string, DiagramPanel>();
+    private static active: DiagramPanel | undefined;
+
+    private readonly disposables: vscode.Disposable[] = [];
+    private ready = false;
+    private pendingExport: 'svg' | 'png' | undefined;
+    private index: ModelIndex | undefined;
+
+    static open(host: DiagramHost, viewId: string, column = vscode.ViewColumn.Active): DiagramPanel {
+        const existing = DiagramPanel.panels.get(viewId);
+        if (existing) {
+            existing.panel.reveal(column);
+            return existing;
+        }
+        const panel = vscode.window.createWebviewPanel(DiagramPanel.viewType, 'SysML Diagram', column, {
+            enableScripts: true,
+            retainContextWhenHidden: true,
+            localResourceRoots: [vscode.Uri.joinPath(host.extensionUri, 'media')],
+        });
+        const created = new DiagramPanel(host, viewId, panel);
+        DiagramPanel.panels.set(viewId, created);
+        return created;
+    }
+
+    static get activePanel(): DiagramPanel | undefined {
+        return DiagramPanel.active;
+    }
+
+    static all(): DiagramPanel[] {
+        return [...DiagramPanel.panels.values()];
+    }
+
+    private constructor(private readonly host: DiagramHost, readonly viewId: string, private readonly panel: vscode.WebviewPanel) {
+        panel.webview.html = this.html();
+        panel.iconPath = vscode.Uri.joinPath(host.extensionUri, 'media', 'diagram-v2', 'diagram.svg');
+        this.disposables.push(
+            panel.onDidDispose(() => this.dispose()),
+            panel.onDidChangeViewState(event => {
+                if (event.webviewPanel.active) DiagramPanel.active = this;
+                else if (DiagramPanel.active === this) DiagramPanel.active = undefined;
+            }),
+            panel.webview.onDidReceiveMessage((message: WebviewMessage) => this.onMessage(message)),
+        );
+        DiagramPanel.active = this;
+    }
+
+    /** Re-render from the current workspace model. */
+    async refresh(preserveView = true): Promise<void> {
+        if (!this.ready) return;
+        try {
+            this.index = await this.host.model.load();
+            const view = parseViewId(this.index, this.viewId);
+            if (!view) {
+                this.post({ type: 'status', message: 'This view no longer exists in the model.' });
+                return;
+            }
+            this.panel.title = panelTitle(view);
+            const graph = buildDiagramGraph(this.index, view, { showInherited: this.host.settings().showInherited, maxRows: 0 });
+            this.post({ type: 'render', graph, settings: { lineJumps: this.host.settings().lineJumps }, preserveView });
+        } catch (error) {
+            this.post({ type: 'status', message: error instanceof Error ? error.message : String(error) });
+        }
+    }
+
+    async applyStyles(): Promise<void> {
+        if (!this.ready) return;
+        const styles = await this.host.styles();
+        this.post({ type: 'styles', css: styles.css, themeClass: styles.themeClass });
+    }
+
+    requestExport(format: 'svg' | 'png'): void {
+        if (this.ready) this.post({ type: 'export', format });
+        else this.pendingExport = format;
+    }
+
+    reveal(elementId: string): void {
+        this.post({ type: 'reveal', elementId });
+    }
+
+    dispose(): void {
+        DiagramPanel.panels.delete(this.viewId);
+        if (DiagramPanel.active === this) DiagramPanel.active = undefined;
+        while (this.disposables.length) this.disposables.pop()?.dispose();
+        this.panel.dispose();
+    }
+
+    private post(message: HostMessage): void {
+        void this.panel.webview.postMessage(message);
+    }
+
+    private async onMessage(message: WebviewMessage): Promise<void> {
+        switch (message.type) {
+            case 'ready':
+                this.ready = true;
+                await this.applyStyles();
+                await this.refresh(false);
+                if (this.pendingExport) this.requestExport(this.pendingExport);
+                this.pendingExport = undefined;
+                break;
+            case 'openElement':
+                await this.openSource(message.elementId);
+                break;
+            case 'drillDown': {
+                const element = this.index?.get(message.elementId);
+                if (element && this.index && defaultViewKind(element)) {
+                    const view = automaticView(this.index, element);
+                    if (view && view.id !== this.viewId) DiagramPanel.open(this.host, view.id);
+                }
+                break;
+            }
+            case 'exported':
+                await this.save(message.format, message.data);
+                break;
+            case 'error':
+                this.host.log(`Diagram ${this.viewId}: ${message.message}`);
+                break;
+            case 'rendered':
+                break;
+        }
+    }
+
+    private async openSource(elementId: string): Promise<void> {
+        const element = this.index?.get(elementId);
+        if (!element?.uri || !element.range) return;
+        const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(element.uri));
+        const start = new vscode.Position(element.range.start.line, element.range.start.character);
+        const visible = vscode.window.visibleTextEditors.find(editor => editor.document.uri.toString() === element.uri);
+        await vscode.window.showTextDocument(document, {
+            viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One,
+            preserveFocus: true,
+            selection: new vscode.Range(start, start),
+        });
+    }
+
+    private async save(format: 'svg' | 'png', data: string): Promise<void> {
+        const base = this.panel.title.replace(/[\\/:*?"<>|]+/g, '_');
+        const folder = vscode.workspace.workspaceFolders?.[0]?.uri;
+        const target = await vscode.window.showSaveDialog({
+            defaultUri: folder ? vscode.Uri.joinPath(folder, `${base}.${format}`) : undefined,
+            filters: format === 'svg' ? { 'SVG image': ['svg'] } : { 'PNG image': ['png'] },
+        });
+        if (!target) return;
+        const bytes = format === 'svg'
+            ? new globalThis.TextEncoder().encode(data)
+            : base64ToBytes(data.replace(/^data:image\/png;base64,/, ''));
+        await vscode.workspace.fs.writeFile(target, bytes);
+        vscode.window.showInformationMessage(`Diagram exported to ${vscode.workspace.asRelativePath(target)}`);
+    }
+
+    private html(): string {
+        const webview = this.panel.webview;
+        const media = (...path: string[]): string => webview.asWebviewUri(vscode.Uri.joinPath(this.host.extensionUri, 'media', ...path)).toString();
+        return webviewHtml({
+            nonce: createNonce(),
+            cspSource: webview.cspSource,
+            elkScript: media('vendor', 'elk.bundled.js'),
+            rendererScript: media('diagram-v2', 'renderer.js'),
+        });
+    }
+}
+
+export function panelTitle(view: ViewSpec): string {
+    return view.automatic ? `${view.name} [${VIEW_KIND_TITLES[view.kind].replace(/View$/, ' View')}]` : view.name;
+}
+
+function base64ToBytes(base64: string): Uint8Array {
+    const binary = globalThis.atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+}
