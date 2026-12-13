@@ -64,8 +64,7 @@ function run() {
         {
             packageName: 'elkjs', relativePath: 'lib/elk.bundled.js',
             filename: 'elk.bundled.js', trimTrailingWhitespace: true
-        },
-        { packageName: 'cytoscape', relativePath: 'dist/cytoscape.min.js', filename: 'cytoscape.min.js' }
+        }
     ];
 
     assets.forEach(asset => {

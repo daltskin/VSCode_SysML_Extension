@@ -192,8 +192,8 @@ module.exports = [
     ]
   },
   {
-    // Document-style diagram webview: browser code, type-checked by tsconfig.web.json.
-    files: ['src/diagram/webview/**/*.ts'],
+    // Document-style diagram and Impact Analysis webviews: browser code, type-checked by tsconfig.web.json.
+    files: ['src/diagram/webview/**/*.ts', 'src/architecture/webview/**/*.ts'],
     rules: {
       'no-undef': 'off'
     }

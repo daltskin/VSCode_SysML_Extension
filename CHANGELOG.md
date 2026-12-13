@@ -74,8 +74,18 @@
 
 - Markdown `sysmlv2-view` fences use the new renderer in the document theme; `view`
   accepts a view usage, an element or a standard view kind.
-- Model Workbench, Architecture Explorer and Model Dashboard (now **Model Metrics**)
-  share a stylesheet with the diagrams, and are in a **SysML Analysis** submenu.
+- Model Workbench, Architecture Explorer (now **Impact Analysis**) and Model Dashboard (now **Model Metrics**)
+  share a stylesheet with the diagrams, and are in a **SysML Analysis** submenu and the Model and
+  Diagrams views' menus. Their commands, tabs and headings have the same names.
+- Impact Analysis and the Model Workbench work on the same model as the diagrams (every model file of
+  the workspace) and refresh with them; **Load model files** is gone. Impact Analysis follows the
+  cursor and the diagram selection (pin to keep one) instead of listing elements, and draws an answer
+  as a diagram in the diagrams' notation and theme, all findings at once, marking a finding's trace when
+  it is clicked. Findings open in source or in their diagram.
+- **Analyze Impact…** on a diagram node, in the Model and Diagrams views, the editor's context menu and
+  the Properties view.
+- The diagram toolbar uses icon buttons, as the other panels do; Model Metrics uses only the shared
+  stylesheet, also while loading; Workbench requirement text cells grow as you write.
 - Command titles no longer repeat the SysML category; the status bar shows
   `SysML ✓` or the number of problems, without a coloured background.
 - The language server is a fork of `sysml-v2-lsp` (anwestm/sysml-v2-lsp) that
@@ -89,6 +99,7 @@
   Hierarchy), `sysml.visualization.defaultView`, `sysml.export.defaultScale` and
   the visualize-folder and visualize-package commands.
 - Feature Explorer, Feature Inspector and the SysRunner game.
+- The `cytoscape` dependency (the Architecture Explorer's canvas).
 
 ## [0.64.0]
 

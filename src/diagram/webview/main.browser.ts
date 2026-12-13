@@ -338,7 +338,8 @@ function markContext(state: Current): void {
     const hidden = positions?.hidden?.length ?? 0;
     resetButton.disabled = !positions || isEmptyPositions({ ...positions, hidden: undefined });
     showHiddenButton.hidden = hidden === 0;
-    showHiddenButton.textContent = `Show Hidden (${hidden})`;
+    (document.getElementById('hidden-count') as HTMLElement).textContent = String(hidden);
+    showHiddenButton.title = `Show the ${hidden} element${hidden === 1 ? '' : 's'} hidden from this view again`;
     markBody();
     navigationOf.clear();
     const collect = (node: GraphNode): void => {

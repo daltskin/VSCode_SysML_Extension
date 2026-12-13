@@ -203,7 +203,7 @@ open three tools that share the look of the diagrams.
 
 ### Model Workbench
 
-Open a SysML file and run **SysML: Open Model Workbench**.
+Run **SysML: Open Model Workbench** (also in the Model and Diagrams views' menus). It works on the same model as the diagrams, every model file of the workspace, and starts scoped to the file or package it was opened from.
 
 <a href="assets/model_workbench.png"><img src="assets/model_workbench.png" width="640" alt="Requirements table in the Model Workbench"></a>
 
@@ -216,7 +216,7 @@ Open a SysML file and run **SysML: Open Model Workbench**.
 
 <a href="assets/traceability_matrix.png"><img src="assets/traceability_matrix.png" width="640" alt="Satisfaction matrix showing uncovered requirements"></a>
 
-Use **Load model files** for cross-file relationships and requirement types. File, package, and search filters narrow the tables; matrix filters narrow target rows while source columns include all loaded files. Coverage reflects resolved links in those loaded files, not the entire workspace or inherited semantics.
+File, package, and search filters narrow the tables; matrix filters narrow target rows while source columns include every file. Coverage reflects resolved links in the model files, not inherited semantics. Requirement text cells grow as you write.
 
 Edits are staged until **Review changes** and **Apply changes**. A batch is applied as one VS Code workspace edit, leaving documents unsaved. Use the source editor's normal Undo/Redo and Save commands. Changes elsewhere invalidate stale previews; pending table changes must be reviewed or discarded before other editing operations. Editing requires a trusted workspace and writable destination files.
 
@@ -247,10 +247,12 @@ Use a row's trash action to remove a requirement, element, or explicit relations
 
 Satisfaction links originate from part usages and target requirement usages. Verification links originate from verification cases and are written inside a simple `objective`; advanced objective forms remain source-only. Named, multi-target, quoted-endpoint, or otherwise complex existing relationships may be shown as source-only and cannot be changed through matrix cells. Normal LSP diagnostics continue after applying edits; preview validation is not a full semantic proof of the model.
 
-### Architecture Explorer
+### Impact Analysis
 
-Select an element in a SysML editor and run **SysML: Analyze Relationships**. It runs fully locally,
-without AI credentials or cloud calls.
+Right-click an element (in the editor, a diagram, the Model or Diagrams view) and choose **Analyze Impact…**,
+or press **Analyze Impact** in the Properties view. **SysML: Open Impact Analysis** opens the panel on the
+element at the cursor. It runs fully locally, without AI credentials or cloud calls, on the same model as the
+diagrams.
 
 <a href="assets/architecture_explorer.png"><img src="assets/architecture_explorer.png" width="640" alt="Removal-impact analysis with a modeled containment trace and source-linked findings"></a>
 
@@ -261,7 +263,12 @@ without AI credentials or cloud calls.
 | Why does this connector exist?                  | Authored documentation and declared endpoints; missing rationale is reported explicitly.   |
 | Show the shortest trace to implementation       | Fewest-link path from the selected need or requirement to a chosen implementation.         |
 
-Select a finding to animate its trace. Expand its evidence to open the source. Use **Load model files** for cross-file queries; source edits refresh models and clear old answers. Search and findings are paginated without truncation, and the canvas shows one trace at a time.
+The subject follows the cursor, and a node clicked in a diagram; the pin button keeps the current one. The
+elements an answer reaches are drawn as a diagram in the diagrams' notation and theme: containment ◆, the
+Table 4 arrows for specialization and typing, connection lines, and dashed «satisfy», «verify» and
+«dependency» arrows (at most 60 elements; the rest are listed). Click a finding to mark its trace, a node to
+analyze that element, and use a finding's buttons to open it in source or in the diagram it appears in.
+Source edits refresh the answer once the language server has re-parsed them.
 
 Results use explicit relationships in loaded files, not every workspace reference, inherited behavior, or physical failure predictions. Traces can follow links in either direction, but not package containment. Unresolved links and missing rationale are reported, not guessed.
 
@@ -269,7 +276,7 @@ Try [samples/architecture-explorer.sysml](samples/architecture-explorer.sysml).
 
 ### Model Metrics
 
-**SysML: Show Model Metrics** shows element counts, type and documentation coverage, the Model Complexity
+**SysML: Open Model Metrics** shows element counts, type and documentation coverage, the Model Complexity
 Index (0–100) with its hotspots, and language-server timing and health.
 
 <a href="assets/model_dashboard.png"><img src="assets/model_dashboard.png" width="560" alt="Model Metrics for the torch model"></a>
@@ -338,8 +345,9 @@ All commands are in the **SysML** category of the command palette (Ctrl+Shift+P)
 | `Refresh Model`                     | Reload the model from the language server                                |
 | `Toggle Model Grouping (File / Package)` | Group the Model view by file or by package                          |
 | `Open Model Workbench`              | Requirement and element tables, relationships, traceability             |
-| `Analyze Relationships`             | Architecture Explorer for the element at the cursor                      |
-| `Show Model Metrics`                | Statistics, coverage and complexity                                      |
+| `Analyze Impact…`                   | What breaks if the element at the cursor is removed, drawn as a diagram  |
+| `Open Impact Analysis`              | Impact Analysis, following the cursor                                    |
+| `Open Model Metrics`                | Statistics, coverage and complexity                                      |
 | `Validate Model`                    | Run validation on the current file                                       |
 | `Format Document`                   | Format the current file                                                  |
 | `Show Type Hierarchy` / `Show Call Hierarchy` | Supertypes and subtypes, incoming and outgoing invocations     |
@@ -437,7 +445,7 @@ The panels can be developed in a browser, against a real language server, withou
 | `npm run preview:diagrams -- samples`  | Every view of the models in a folder, with themes, dragging and drill-down     |
 | `npm run preview:markdown`             | `samples/markdown-views.md` rendered as in the Markdown preview                |
 | `npm run preview:workbench`            | The Model Workbench                                                            |
-| `npm run preview:architecture`         | The Architecture Explorer                                                      |
+| `npm run preview:architecture`         | Impact Analysis                                                                |
 | `npm run notation:sheet`               | Each notation conformance case beside the matching figure of the specification |
 | `npm run test:diagram-themes`          | CSS checks of every built-in theme in Chromium                                 |
 

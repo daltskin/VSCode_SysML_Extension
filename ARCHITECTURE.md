@@ -98,7 +98,8 @@ A VS Code extension for code-first SysML v2 modelling with standard-conforming, 
 ### 5. Analysis panels (`src/panels/`)
 
 - `modelWorkbenchPanel.ts` — requirement and element tables, relationship editing and traceability matrices
-- `architectureExplorerPanel.ts` — impact and trace questions over the model graph (`src/architecture/`)
+- `architectureExplorerPanel.ts` — Impact Analysis: impact and trace questions over the model graph (`src/architecture/`), answers drawn with the diagram pipeline (`analysisDiagram.ts`, webview `architecture/webview/analysis.browser.ts`)
+- `modelSource.ts` — the model the diagrams use (`WorkspaceModel`), shared by Impact Analysis and the Model Workbench
 - `modelDashboardPanel.ts` — Model Metrics: element counts, coverage, complexity and server timing
 - All three link the shared stylesheet `media/ui/sysml-ui.css`, built on the same tokens as the diagram themes
 
@@ -137,7 +138,6 @@ A VS Code extension for code-first SysML v2 modelling with standard-conforming, 
 | `sysml-v2-lsp`          | Language server (LSP)             |
 | `vscode-languageclient` | VS Code LSP client library        |
 | `elkjs`                 | ELK layout of diagrams (vendored to `media/vendor`) |
-| `cytoscape`             | Trace canvas of the Architecture Explorer           |
 | `markdown-it`           | Diagrams in the Markdown preview                    |
 | `esbuild`               | Diagram webview bundle and web build                |
 
@@ -161,8 +161,8 @@ src/
 │   └── webview/                 # Browser side of the diagram panels and Markdown preview
 ├── explorer/
 │   └── modelExplorerProvider.ts # Model view
-├── panels/                      # Workbench, Architecture Explorer, Model Metrics
-├── architecture/                # Architecture Explorer graph and questions
+├── panels/                      # Model Workbench, Impact Analysis, Model Metrics
+├── architecture/                # Impact Analysis graph, questions and drawing
 ├── modelEditing/                # Workbench source edits
 ├── markdown/                    # Markdown preview plugin and SVG export
 ├── types/

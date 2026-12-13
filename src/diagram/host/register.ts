@@ -8,6 +8,7 @@
 import * as vscode from 'vscode';
 import { isModelDocument } from '../../modelLanguage';
 import type { LspModelProvider } from '../../providers/lspModelProvider';
+import type { ModelSource } from '../../panels/modelSource';
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { defaultViewName, newViewEdit, viewKindsFor } from '../views/viewAuthoring';
 import type { CatalogNode } from '../views/viewCatalog';
@@ -24,6 +25,8 @@ import { SvgRenderer } from './svgRenderer';
 export interface DocumentDiagrams {
     /** Call when the language server has re-parsed a model file. */
     notifyFileChanged(uri: vscode.Uri | string): void;
+    /** The model the diagrams draw from, for the analysis panels to share. */
+    readonly modelSource: ModelSource;
 }
 
 export function registerDocumentDiagrams(
@@ -162,9 +165,17 @@ export function registerDocumentDiagrams(
         // From the Model tree: the element's diagram, else the diagram of the nearest owner that has one.
         vscode.commands.registerCommand('sysml.diagrams.openForElement', (item?: ModelTreeTarget) => openForElement(host, item)),
         vscode.commands.registerCommand('sysml.diagrams.exportAll', () => exportAll(host)),
+        // From the analysis panels: the diagram an element appears in (its own owner's), with it selected.
+        vscode.commands.registerCommand('sysml.diagrams.showElement', (elementId?: string) => showElement(host, elementId)),
     );
 
-    return { notifyFileChanged: uri => host.model.notifyFileChanged(uri) };
+    return {
+        notifyFileChanged: uri => host.model.notifyFileChanged(uri),
+        modelSource: {
+            files: token => host.model.files(token), index: () => host.model.load(), onDidChange: host.model.onDidChange,
+            styles: () => host.styles(),
+        },
+    };
 }
 
 /** The Diagrams view, which selects the view of the active diagram tab. */
@@ -402,6 +413,19 @@ async function openForElement(host: DiagramHost, item: ModelTreeTarget | undefin
     }
     const panel = DiagramPanel.open(host, view.id);
     panel.revealAfterRenderOf(ownerChain(index, element));
+}
+
+/** Open the diagram an element is drawn in, the live diagram's choice for it, with the element selected. */
+async function showElement(host: DiagramHost, elementId: string | undefined): Promise<void> {
+    const index = elementId ? await loadIndex(host) : undefined;
+    const element = index?.get(elementId);
+    if (!index || !element) return;
+    const view = liveViewFor(index, element);
+    if (!view) {
+        vscode.window.showInformationMessage(`No diagram shows ${element.name || element.displayName}.`);
+        return;
+    }
+    DiagramPanel.open(host, view.id).revealAfterRenderOf(ownerChain(index, element));
 }
 
 /**

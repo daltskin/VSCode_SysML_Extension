@@ -246,7 +246,8 @@ async function run() {
         await renderEditable(connection, { nodes: {}, hidden: [part2] });
         assert.equal(await page.evaluate(id => !!document.querySelector(`#stage g.sysml-node[data-id="${id}"]`), part2), false, 'a hidden node is not drawn');
         assert.equal(await page.evaluate(() => document.querySelectorAll('#stage g.sysml-edge').length), 0, 'nor are its edges');
-        assert.equal(await page.evaluate(() => document.getElementById('show-hidden').textContent), 'Show Hidden (1)');
+        assert.equal(await page.evaluate(() => document.getElementById('hidden-count').textContent), '1');
+        assert.match(await page.evaluate(() => document.getElementById('show-hidden').title), /Show the 1 element hidden/);
 
         // A port dragged onto another side of its node stays there.
         const ports = graphOf('t09-part-with-ports');

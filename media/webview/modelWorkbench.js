@@ -106,8 +106,14 @@
             return cell;
         }
         const input = element(field === 'documentation' ? 'textarea' : 'input');
-        if (input.tagName === 'TEXTAREA') input.rows = 2;
         input.value = changes.get(row.id)?.[field] ?? row.fields[field];
+        // Text grows with what is written, as a compartment does, instead of scrolling in a small box.
+        if (input.tagName === 'TEXTAREA') {
+            input.rows = 1;
+            const grow = () => { input.style.height = 'auto'; input.style.height = `${input.scrollHeight + 2}px`; };
+            input.addEventListener('input', grow);
+            requestAnimationFrame(grow);
+        }
         input.setAttribute('aria-label', `${row.qualifiedName}: ${label}`);
         input.title = `${row.qualifiedName}: ${label}`;
         input.spellcheck = field === 'documentation';
@@ -138,7 +144,7 @@
         const head = element('thead');
         const heading = element('tr');
         for (const title of headers) {
-            const cell = element('th', title);
+            const cell = element('th', title, title === 'Requirement text' || title === 'Documentation' ? 'text-column' : undefined);
             cell.scope = 'col';
             heading.append(cell);
         }
@@ -282,9 +288,9 @@
         vscode.setState({ tab, search: byId('search').value, file: fileScope(), package: byId('package-scope').value });
     }
     function fillScope() {
-        const file = byId('file-scope').value || saved.file;
+        const file = snapshot.scopeUri || byId('file-scope').value || saved.file;
         const selectedPackage = byId('package-scope').value || saved.package;
-        options(byId('file-scope'), [['', 'All loaded files'], ...snapshot.documents.map(doc => [doc.uri, doc.label])], file);
+        options(byId('file-scope'), [['', 'All files'], ...snapshot.documents.map(doc => [doc.uri, doc.label])], file);
         const packages = snapshot.rows.filter(row => row.type === 'package' && (!fileScope() || row.uri === fileScope()));
         const initial = snapshot.packageName ? packages.find(row => row.name === snapshot.packageName)?.id : undefined;
         options(byId('package-scope'), [['', 'All packages'], ...packages.map(row => [row.id, row.qualifiedName])], initial || selectedPackage);
@@ -486,7 +492,6 @@
     byId('previous').addEventListener('click', () => { page--; render(); });
     byId('next').addEventListener('click', () => { page++; render(); });
     byId('refresh').addEventListener('click', () => send('refresh'));
-    byId('add-files').addEventListener('click', () => send('addFiles'));
     byId('create').addEventListener('click', openRequirement);
     byId('add-link').addEventListener('click', () => openRelationship());
     byId('paste').addEventListener('click', openPaste);

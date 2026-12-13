@@ -1,12 +1,15 @@
 /**
  * The model the document-style diagrams draw from: every SysML/KerML file in
  * the workspace (plus open, unsaved documents), merged into one ModelIndex so
- * views can expose elements declared in other files.
+ * views can expose elements declared in other files. The analysis panels
+ * (Impact Analysis, Model Workbench) load the same files and refresh on the
+ * same changes (panels/modelSource.ts).
  */
 
 import * as vscode from 'vscode';
 import { isModelDocument } from '../../modelLanguage';
 import type { LspModelProvider } from '../../providers/lspModelProvider';
+import { findWorkspaceModelFiles } from '../../providers/workspaceFiles';
 import type { SysMLModelResult } from '../../providers/sysmlModelTypes';
 import { ModelIndex } from '../model/modelIndex';
 
@@ -56,7 +59,7 @@ export class WorkspaceModel implements vscode.Disposable {
     private async build(): Promise<ModelIndex> {
         const provider = this.provider();
         if (!provider) throw new Error('The SysML language server is not running yet.');
-        const uris = await this.files();
+        const uris = (await this.files()).map(uri => uri.toString());
         const results = await Promise.all(uris.map(async uri => {
             try {
                 return await provider.getModel(uri, ['elements', 'relationships', 'diagnostics']);
@@ -75,11 +78,14 @@ export class WorkspaceModel implements vscode.Disposable {
         return new ModelIndex(models, sources);
     }
 
-    private async files(): Promise<string[]> {
-        const open = vscode.workspace.textDocuments.filter(isModelDocument).map(d => d.uri.toString());
-        const found = vscode.workspace.workspaceFolders?.length
-            ? (await vscode.workspace.findFiles('**/*.{sysml,kerml}', '**/node_modules/**', MAX_FILES)).map(u => u.toString())
-            : [];
-        return [...new Set([...open, ...found])].sort();
+    /**
+     * The model's files: open model documents and the workspace's model files
+     * (`sysml.scan.skipDirectories` honoured, as everywhere else), sorted.
+     */
+    async files(token?: vscode.CancellationToken): Promise<vscode.Uri[]> {
+        const open = vscode.workspace.textDocuments.filter(isModelDocument).map(d => d.uri);
+        const found = vscode.workspace.workspaceFolders?.length ? (await findWorkspaceModelFiles(token)).slice(0, MAX_FILES) : [];
+        const byKey = new Map([...open, ...found].map(uri => [uri.toString(), uri]));
+        return [...byKey.keys()].sort().map(key => byKey.get(key) as vscode.Uri);
     }
 }

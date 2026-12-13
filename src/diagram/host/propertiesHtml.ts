@@ -49,6 +49,7 @@ export function propertiesBody(content: PropertiesContent): string {
         sheet.diagramViewId ? `<button class="ui-button ui-button--primary" data-open="${escape(sheet.diagramViewId)}" title="Open the element's diagram">Open Diagram</button>` : '',
         sheet.definitionViewId ? `<button class="ui-button" data-open="${escape(sheet.definitionViewId)}" title="Open the diagram of the definition it is typed by">Definition Diagram</button>` : '',
         sheet.source ? `<button class="ui-button" data-source="${escape(sheet.elementId)}" title="Show the declaration in the editor">Go to Source</button>` : '',
+        sheet.source ? `<button class="ui-button" data-analyze="${escape(sheet.elementId)}" title="What breaks if it is removed, which requirements it affects (Impact Analysis)">Analyze Impact</button>` : '',
     ].filter(Boolean).join('');
     const footer = actions ? `<div class="ui-actions">${actions}</div>` : '';
     return `<div class="${classes.map(escape).join(' ')}" data-element="${escape(sheet.elementId)}">`
@@ -79,6 +80,8 @@ const activate = target => {
     if (row) return vscode.postMessage({ type: 'reveal', elementId: row.dataset.target });
     const open = target.closest('[data-open]');
     if (open) return vscode.postMessage({ type: 'open', viewId: open.dataset.open });
+    const analyze = target.closest('[data-analyze]');
+    if (analyze) return vscode.postMessage({ type: 'analyze', elementId: analyze.dataset.analyze });
     const source = target.closest('[data-source]');
     if (source) vscode.postMessage({ type: 'reveal', elementId: source.dataset.source });
 };

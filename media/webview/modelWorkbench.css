@@ -18,18 +18,8 @@ body {
     font: 13px var(--vscode-font-family, 'Segoe UI', sans-serif);
 }
 header, .toolbar, footer, nav, .coverage { flex: none; border-bottom: 1px solid var(--border); }
-header { padding: 8px 12px 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--ui-frame-line); }
+header { border-bottom-color: var(--ui-frame-line); }
 header > div, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-/* The title as a view frame's name tab (Table 25). */
-h1 {
-    margin: 0 0 -1px; padding: 4px 24px 4px 10px; font-size: 13px; font-weight: 600;
-    border: 1px solid var(--ui-frame-line); border-bottom: none; background: var(--ui-frame-tab-fill);
-    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
-}
-h1 .ui-keyword { font-weight: 400; }
-header > div:first-child { align-items: flex-end; padding-bottom: 0; }
-header > div:first-child > .codicon { display: none; }
-header .actions { padding-bottom: 4px; }
 h2 { font-size: 15px; font-weight: 600; margin: 0; }
 h3 { font-size: 12px; overflow-wrap: anywhere; }
 small, .muted { color: var(--muted); }
@@ -70,7 +60,9 @@ td:first-child { background: var(--background); }
 tr:hover td { background: var(--vscode-list-hoverBackground, #f4f7f8); }
 td input, td textarea { width: 100%; border-color: transparent; background: transparent; padding: 5px; }
 td input:hover, td textarea:hover { border-color: var(--border); }
-td textarea { resize: vertical; min-height: 48px; max-height: 200px; }
+td textarea { resize: none; overflow: hidden; min-height: 28px; line-height: 1.4; }
+/* Requirement text is the widest column. */
+th.text-column { width: 34%; }
 td .dirty { border-left: 3px solid var(--warning); background: var(--vscode-diffEditor-insertedTextBackground, #16825d12); }
 .name-cell small { display: block; font-size: 10px; overflow-wrap: anywhere; }
 .source-link { padding: 2px 0; min-height: 24px; text-align: left; justify-content: flex-start; color: var(--vscode-textLink-foreground, #006ab1); }
@@ -108,8 +100,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; border-left
 .change { border-top: 1px solid var(--border); margin-top: 16px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 600px) {
-    header { padding: 10px 12px; }
-    h1 { font-size: 16px; }
     .toolbar { padding: 8px 12px; }
     .toolbar select { flex: 1 1 130px; max-width: 100%; }
     .toolbar .actions { margin-left: 0; width: 100%; }

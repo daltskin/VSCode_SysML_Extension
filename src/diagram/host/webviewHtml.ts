@@ -13,7 +13,11 @@ export interface WebviewHtmlOptions {
     readonly bootstrapScript?: string;
     /** Extra CSP sources for connect-src (the browser preview's API). */
     readonly connectSrc?: string;
+    /** The codicon stylesheet, for the toolbar's icon buttons (the same icons as the other panels). */
+    readonly codiconStylesheet?: string;
 }
+
+const icon = (name: string): string => `<span class="codicon codicon-${name}" aria-hidden="true"></span>`;
 
 export function webviewHtml(options: WebviewHtmlOptions): string {
     const { nonce } = options;
@@ -22,15 +26,18 @@ export function webviewHtml(options: WebviewHtmlOptions): string {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src data: blob:; font-src ${options.cspSource};${connect}">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}' ${options.cspSource}; script-src 'nonce-${nonce}'; img-src data: blob:; font-src ${options.cspSource};${connect}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SysML Diagram</title>
-<style nonce="${nonce}">
+${options.codiconStylesheet ? `<link rel="stylesheet" href="${options.codiconStylesheet}">\n` : ''}<style nonce="${nonce}">
 html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
 body { display: flex; flex-direction: column; background: var(--vscode-editor-background, #ffffff); color: var(--vscode-foreground, #333333); font-family: var(--vscode-font-family, "Segoe UI", sans-serif); font-size: 12px; }
-#toolbar { display: flex; gap: 4px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--vscode-panel-border, #dddddd); }
-#toolbar button { background: var(--vscode-button-secondaryBackground, #e5e5e5); color: var(--vscode-button-secondaryForeground, #333333); border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; padding: 2px 8px; cursor: pointer; font-size: 11px; }
-#toolbar button:hover:not(:disabled) { background: var(--vscode-button-secondaryHoverBackground, #d5d5d5); }
+#toolbar { display: flex; gap: 2px; align-items: center; padding: 2px 8px; border-bottom: 1px solid var(--vscode-panel-border, #dddddd); flex-wrap: wrap; }
+/* Icon buttons, as in the other SysML panels (media/ui/sysml-ui.css .ui-icon-button). */
+#toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 26px; height: 26px; padding: 0 5px; background: transparent; color: inherit; border: 1px solid transparent; border-radius: 2px; cursor: pointer; font: inherit; font-size: 11px; }
+#toolbar button:hover:not(:disabled) { background: var(--vscode-toolbar-hoverBackground, rgba(0, 0, 0, 0.07)); }
+#toolbar button:focus-visible, #toolbar select:focus-visible { outline: 1px solid var(--vscode-focusBorder, #0078d4); outline-offset: -1px; }
+#toolbar .codicon { font-size: 16px; }
 #toolbar button:disabled, #toolbar select:disabled { opacity: 0.4; cursor: default; }
 #toolbar select { background: var(--vscode-dropdown-background, #ffffff); color: var(--vscode-dropdown-foreground, #333333); border: 1px solid var(--vscode-dropdown-border, #cccccc); border-radius: 2px; padding: 1px 4px; font-size: 11px; }
 #live-badge { color: var(--vscode-charts-green, #388a34); font-size: 11px; font-weight: 600; margin-right: 2px; }
@@ -78,26 +85,26 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 <body>
 <div id="toolbar">
 <span id="live-badge" hidden title="This diagram follows the cursor in the editor">&#9679; Live</span>
-<button id="lock-live" hidden title="Keep this diagram: stop following the cursor (the next live diagram opens in a new tab)">Lock</button>
-<button id="back" title="Back (Alt+←)" aria-label="Back" disabled>&#8592;</button>
-<button id="forward" title="Forward (Alt+→)" aria-label="Forward" disabled>&#8594;</button>
+<button id="lock-live" hidden title="Keep this diagram: stop following the cursor (the next live diagram opens in a new tab)" aria-label="Lock">${icon('lock')}</button>
+<button id="back" title="Back (Alt+←)" aria-label="Back" disabled>${icon('arrow-left')}</button>
+<button id="forward" title="Forward (Alt+→)" aria-label="Forward" disabled>${icon('arrow-right')}</button>
 <select id="view-kind" hidden title="Show this element's diagram as another kind (kept for the element)" aria-label="Kind of diagram"></select>
 <span class="separator"></span>
-<button id="fit" title="Fit diagram to window (Ctrl+0)">Fit</button>
-<button id="actual" title="Zoom to 100%">100%</button>
-<button id="export-svg" title="Export as SVG with the current stylesheet">Export SVG</button>
-<button id="export-png" title="Export as PNG (2×)">Export PNG</button>
+<button id="fit" title="Fit diagram to window (Ctrl+0)" aria-label="Fit diagram to window">${icon('screen-full')}</button>
+<button id="actual" title="Zoom to 100%" aria-label="Zoom to 100%">${icon('screen-normal')}</button>
+<button id="export-svg" title="Export as SVG with the current stylesheet" aria-label="Export as SVG">${icon('file-media')}SVG</button>
+<button id="export-png" title="Export as PNG (2×)" aria-label="Export as PNG">${icon('device-camera')}PNG</button>
 <span class="separator"></span>
-<button id="undo-layout" title="Undo layout change (Ctrl+Z)" aria-label="Undo layout change" disabled>&#8630;</button>
-<button id="redo-layout" title="Redo layout change (Ctrl+Shift+Z)" aria-label="Redo layout change" disabled>&#8631;</button>
+<button id="undo-layout" title="Undo layout change (Ctrl+Z)" aria-label="Undo layout change" disabled>${icon('discard')}</button>
+<button id="redo-layout" title="Redo layout change (Ctrl+Shift+Z)" aria-label="Redo layout change" disabled>${icon('redo')}</button>
 <select id="arrange" title="Arrange the selected nodes (Shift+click or Shift+drag to select several)" disabled>
 <option value="">Arrange…</option>
 <optgroup label="Align"><option value="alignLeft">Align Left</option><option value="alignCenter">Align Centers</option><option value="alignRight">Align Right</option><option value="alignTop">Align Top</option><option value="alignMiddle">Align Middles</option><option value="alignBottom">Align Bottom</option></optgroup>
 <optgroup label="Distribute"><option value="distributeHorizontally">Distribute Horizontally</option><option value="distributeVertically">Distribute Vertically</option></optgroup>
 <optgroup label="Size"><option value="sameWidth">Same Width</option><option value="sameHeight">Same Height</option><option value="sameSize">Same Size</option></optgroup>
 </select>
-<button id="reset-layout" title="Forget everything placed by hand in this view and lay it out again" disabled>Reset Layout</button>
-<button id="show-hidden" title="Show the elements hidden from this view again" hidden>Show Hidden</button>
+<button id="reset-layout" title="Reset layout: forget everything placed by hand in this view and lay it out again" aria-label="Reset layout" disabled>${icon('layout')}</button>
+<button id="show-hidden" title="Show the elements hidden from this view again" aria-label="Show hidden elements" hidden>${icon('eye')}<span id="hidden-count"></span></button>
 <span id="status"></span>
 </div>
 <div id="breadcrumb" aria-label="Owners of the element shown"></div>

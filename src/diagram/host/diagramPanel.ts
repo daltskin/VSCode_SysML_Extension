@@ -567,6 +567,7 @@ export class DiagramPanel implements vscode.Disposable {
             cspSource: webview.cspSource,
             elkScript: media('vendor', 'elk.bundled.js'),
             rendererScript: media('diagram-v2', 'renderer.js'),
+            codiconStylesheet: media('vendor', 'codicon.css'),
         });
     }
 }

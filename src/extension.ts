@@ -6,6 +6,7 @@ import { isModelDocument } from './modelLanguage';
 import { ArchitectureExplorerPanel } from './panels/architectureExplorerPanel';
 import { ModelDashboardPanel } from './panels/modelDashboardPanel';
 import { ModelWorkbenchPanel } from './panels/modelWorkbenchPanel';
+import type { ModelSource } from './panels/modelSource';
 import { ParseOrchestrator } from './parseOrchestrator';
 import { LspModelProvider } from './providers/lspModelProvider';
 import { findWorkspaceModelFiles } from './providers/workspaceFiles';
@@ -35,6 +36,13 @@ let outputChannel: vscode.LogOutputChannel;
 let lspModelProvider: LspModelProvider;
 let parseOrchestrator: ParseOrchestrator;
 let documentDiagrams: DocumentDiagrams | undefined;
+
+/** The model the diagrams use, shared by the analysis panels; undefined (with a message) before the language server runs. */
+function modelSource(): ModelSource | undefined {
+    const source = documentDiagrams?.modelSource;
+    if (!source) void vscode.window.showErrorMessage('The SysML language server is not running yet.');
+    return source;
+}
 
 /**
  * Parse a SysML document for the **Model Explorer** and the diagrams only.  Language features (diagnostics, completions, hover,
@@ -356,11 +364,44 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     // ─── Model Dashboard ────────────────────────────────────────────
     context.subscriptions.push(
         vscode.commands.registerCommand('sysml.showArchitectureExplorer',
-            async (target?: vscode.Uri | ModelTreeItem, position?: vscode.Position,
-                files?: readonly vscode.Uri[]) => {
+            async (target?: vscode.Uri | ModelTreeItem, position?: vscode.Position) => {
+                const source = modelSource();
+                if (!source) return;
                 const uri = target instanceof vscode.Uri ? target : target?.elementUri;
-                await ArchitectureExplorerPanel.createOrShow(context.extensionUri, lspModelProvider,
-                    uri, position ?? (target && !(target instanceof vscode.Uri) ? target.element?.range.start : undefined), files);
+                await ArchitectureExplorerPanel.createOrShow(context.extensionUri, lspModelProvider, source, {
+                    uri, position: position ?? (target && !(target instanceof vscode.Uri) ? target.element?.range.start : undefined),
+                });
+            }),
+        // Analyze an element at once: from a diagram node, the Diagrams or Model tree, the Properties view or the editor.
+        vscode.commands.registerCommand('sysml.analyzeImpact',
+            async (target?: ModelTreeItem | { elementId?: string } | vscode.Uri) => {
+                const source = modelSource();
+                if (!source) return;
+                let uri: vscode.Uri | undefined;
+                let position: vscode.Position | undefined;
+                if (target instanceof vscode.Uri) {
+                    uri = target;
+                } else if (target && 'elementUri' in target) {
+                    uri = target.elementUri;
+                    position = target.element?.range.start;
+                } else if (target && 'elementId' in target && target.elementId) {
+                    const element = (await source.index()).get(target.elementId);
+                    if (element?.uri && element.range) {
+                        uri = vscode.Uri.parse(element.uri);
+                        position = new vscode.Position(element.range.start.line, element.range.start.character);
+                    }
+                }
+                if (!uri) {
+                    const editor = vscode.window.activeTextEditor;
+                    if (!editor || !isModelDocument(editor.document)) {
+                        void vscode.window.showInformationMessage('Place the cursor on a SysML element to analyze its impact.');
+                        return;
+                    }
+                    uri = editor.document.uri;
+                    position = editor.selection.active;
+                }
+                await ArchitectureExplorerPanel.createOrShow(context.extensionUri, lspModelProvider, source,
+                    { uri, position, run: 'removal' });
             }),
         new vscode.Disposable(() => ArchitectureExplorerPanel.currentPanel?.dispose()),
         vscode.commands.registerCommand('sysml.cancelOperations', cancelModelOperations),
@@ -370,7 +411,9 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 const uri = target instanceof vscode.Uri ? target : target?.elementUri;
                 const packageName = target && !(target instanceof vscode.Uri)
                     && target.element?.type === 'package' ? target.element.name : undefined;
-                await ModelWorkbenchPanel.createOrShow(context.extensionUri, lspModelProvider, uri, packageName);
+                const source = modelSource();
+                if (!source) return;
+                await ModelWorkbenchPanel.createOrShow(context.extensionUri, lspModelProvider, source, uri, packageName);
             }),
         new vscode.Disposable(() => ModelWorkbenchPanel.currentPanel?.dispose()),
     );

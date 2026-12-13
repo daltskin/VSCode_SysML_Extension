@@ -304,3 +304,32 @@ body.sysml-ui :focus-visible { outline: 1px solid var(--ui-focus); outline-offse
 }
 .ui-note--error { border-left-color: var(--ui-error); }
 .ui-note--warning { border-left-color: var(--ui-warning); }
+
+/*
+ * Panel chrome shared by the analysis panels and the diagram toolbar
+ * (Impact Analysis, Model Workbench, Model Metrics, diagrams): the panel's
+ * name as a view frame's name tab, a muted scope beside it, icon buttons.
+ */
+.ui-panel-header {
+    display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; flex: none;
+    padding: 8px 12px 0; border-bottom: 1px solid var(--ui-frame-line);
+}
+.ui-frame-tab {
+    margin: 0 0 -1px; padding: 4px 24px 4px 10px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--ui-frame-line); border-bottom: none; background: var(--ui-frame-tab-fill);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.ui-frame-tab .ui-keyword { font-weight: 400; }
+.ui-panel-header > .muted, .ui-panel-header > .ui-muted { padding-bottom: 6px; font-size: 12px; color: var(--ui-muted); }
+.ui-panel-header > .actions { display: flex; align-items: center; gap: 4px; margin-left: auto; padding-bottom: 4px; }
+.ui-icon-button {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 28px; height: 28px; min-height: 0; padding: 5px; border: 1px solid transparent; border-radius: 2px;
+    background: transparent; color: inherit; cursor: pointer; font: inherit;
+}
+.ui-icon-button:hover:not(:disabled) { background: var(--vscode-toolbar-hoverBackground, rgba(0, 0, 0, 0.07)); }
+.ui-icon-button:disabled { opacity: 0.45; cursor: default; }
+.ui-icon-button[aria-pressed="true"] {
+    background: var(--vscode-inputOption-activeBackground, rgba(0, 96, 192, 0.15));
+    border-color: var(--vscode-inputOption-activeBorder, var(--ui-focus));
+}

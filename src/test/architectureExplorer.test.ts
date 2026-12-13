@@ -9,6 +9,8 @@ import {
   answerArchitectureQuestion, buildArchitectureGraph, type ArchitectureDocument,
   type ArchitectureGraph
 } from '../architecture/architectureGraph';
+import { analysisDiagram, analysisNodeOf, modelElementOf } from '../architecture/analysisDiagram';
+import { ModelIndex } from '../diagram/model/modelIndex';
 import { DiagramCache } from '../markdown/diagramCache';
 import { isModelDocument } from '../modelLanguage';
 import { parsePaste } from '../modelEditing/modelEdits';
@@ -614,6 +616,31 @@ function findNode(graph: ArchitectureGraph, name: string) {
 }
 
 suite('Architecture Explorer evidence queries', () => {
+    test('an answer is drawn as a diagram of the model elements it reaches, in their notation', () => {
+        const document = fixture();
+        const graph = buildArchitectureGraph([document]);
+        const index = new ModelIndex({ version: 1, elements: [...document.elements], relationships: [...document.relationships] }, [document.uri]);
+        const sensor = findNode(graph, 'sensor');
+        const element = modelElementOf(index, sensor);
+        assert.equal(element?.id, 'System::sensor', 'an analysis node is the model element the diagrams draw');
+        assert.equal(element && analysisNodeOf(graph, element)?.id, sensor.id, 'and back, for a click in a diagram');
+        const answer = answerArchitectureQuestion(graph, 'removal', sensor.id);
+        const { graph: drawing, omitted } = analysisDiagram(index, graph, sensor.id, answer);
+        assert.equal(omitted, 0);
+        assert.equal(drawing.layout, 'tree');
+        const names = drawing.nodes.map(node => graph.nodes.find(candidate => candidate.id === node.id)?.name);
+        assert.ok(['sensor', 'controller', 'need'].every(name => names.includes(name)), 'every element reached is drawn');
+        assert.ok(drawing.nodes.every(node => node.compartments.length === 0 && node.children.length === 0), 'as name compartments only');
+        assert.ok(drawing.nodes.find(node => node.id === sensor.id)?.classes.includes('sysml-analysis-subject'));
+        const productions = drawing.edges.map(edge => edge.production);
+        assert.ok(productions.includes('dependency'), 'satisfy and dependencies are dashed «keyword» arrows');
+        const satisfy = drawing.edges.find(edge => edge.classes.includes('sysml-analysis-satisfy'));
+        assert.ok(!satisfy || satisfy.labels[0]?.lines[0]?.segments[0]?.text === '«satisfy»');
+        assert.ok(!productions.includes('connection-graphical') || drawing.edges.some(edge => edge.id.endsWith('-target')),
+            'a connection is drawn through the connection usage that declares it');
+    });
+
+
     test('impact follows dependents and satisfaction, not package siblings', () => {
         const graph = buildArchitectureGraph([fixture()]);
         const sensor = findNode(graph, 'sensor');
@@ -752,11 +779,11 @@ suite('Architecture Explorer host boundaries', () => {
         assert.equal(messages[0].graph, panel.graph);
     });
 
-    test('Files Explorer offers Architecture Explorer for model files and folders (SysML Analysis submenu)', () => {
+    test('Files Explorer offers Impact Analysis for model files and folders (SysML Analysis submenu)', () => {
         const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'));
         const command = manifest.contributes.commands.find((entry: { command: string }) =>
             entry.command === 'sysml.showArchitectureExplorer');
-        assert.equal(command?.title, 'Analyze Relationships');
+        assert.equal(command?.title, 'Open Impact Analysis');
         const submenu = manifest.contributes.menus['explorer/context'].find((entry: { submenu?: string }) =>
             entry.submenu === 'sysml.analysis');
         assert.equal(submenu?.when,
@@ -766,12 +793,27 @@ suite('Architecture Explorer host boundaries', () => {
         assert.ok(item, 'Architecture Explorer is in the SysML Analysis submenu');
     });
 
+    test('Analyze Impact is offered where an element is: diagram nodes, both trees, the editor', () => {
+        const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'));
+        const menus = manifest.contributes.menus as Record<string, { command?: string; when?: string }[]>;
+        const offers = (menu: string, text: string) => menus[menu].some(entry =>
+            entry.command === 'sysml.analyzeImpact' && (entry.when ?? '').includes(text));
+        assert.ok(offers('webview/context', "webviewSection == 'node'"), 'a diagram node');
+        assert.ok(offers('view/item/context', 'view == sysmlDiagrams'), 'the Diagrams tree');
+        assert.ok(offers('view/item/context', 'view == sysmlModelExplorer'), 'the Model tree');
+        assert.ok(offers('editor/context', 'resourceLangId == sysml'), 'the editor');
+        for (const command of ['sysml.showArchitectureExplorer', 'sysml.showModelWorkbench', 'sysml.showModelDashboard']) {
+            assert.ok(menus['view/title'].some(entry => entry.command === command && (entry.when ?? '').includes('view == sysmlDiagrams')),
+                `${command} is in the Diagrams view's menu too`);
+        }
+    });
+
     function host() {
         const messages: Record<string, unknown>[] = [];
         const panel = Object.assign(Object.create(ArchitectureExplorerPanel.prototype), {
             graph: buildArchitectureGraph([{ ...fixture(), text:
                 'dependency from System::controller to System::sensor;' }]),
-            revision: 3, generation: 0, disposed: false,
+            revision: 3, generation: 0, disposed: false, source: {},
             post: async (message: Record<string, unknown>) => { messages.push(message); },
         }) as { graph: ArchitectureGraph; revision: number; generation: number;
             receive(message: object): Promise<void>; load(): Promise<void> };
@@ -849,7 +891,7 @@ suite('Architecture Explorer host boundaries', () => {
         let finish!: (model: object) => void;
         const model = new Promise<object>(resolve => { finish = resolve; });
         Object.assign(panel, {
-            uris: new Map([[document.uri, vscode.Uri.parse(document.uri)]]),
+            source: { files: async () => [vscode.Uri.parse(document.uri)] },
             provider: { getModel: () => model },
         });
         const originalOpen = vscode.workspace.openTextDocument;

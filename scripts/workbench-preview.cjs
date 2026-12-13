@@ -8,6 +8,8 @@ const vscode = require('vscode');
 const { ModelWorkbenchPanel } = require('../out/panels/modelWorkbenchPanel');
 const { ArchitectureExplorerPanel } = require('../out/panels/architectureExplorerPanel');
 const { buildArchitectureGraph, answerArchitectureQuestion } = require('../out/architecture/architectureGraph');
+const { analysisDiagram } = require('../out/architecture/analysisDiagram');
+const { ModelIndex } = require('../out/diagram/model/modelIndex');
 const { buildSnapshot, planOperation, previewChanges } = require('../out/modelEditing/workbenchModel');
 const { applySourceEdits } = require('../out/modelEditing/modelEdits');
 
@@ -38,6 +40,7 @@ let text = architecture ? fs.readFileSync(path.join(root, 'samples/architecture-
     dependency from Mobility::brakingSystem to Mobility::vehicle;
 }`;
 let snapshot;
+let index;
 let revision = 0;
 let pending;
 let lastMessage;
@@ -53,6 +56,7 @@ async function refresh() {
         textDocument: { uri }, scope: ['elements', 'relationships'],
     });
     if (architecture) {
+        index = new ModelIndex(model, [uri]);
         snapshot = buildArchitectureGraph([{ uri, label: 'architecture-explorer.sysml', version: revision, text,
             elements: model.elements || [], relationships: model.relationships || [] }]);
         return { command: 'snapshot', revision, graph: snapshot,
@@ -65,11 +69,22 @@ async function refresh() {
 
 async function handle(message) {
     lastMessage = message;
+    if (message.command === 'ready' && architecture) {
+        // The diagrams' stylesheets, as the extension sends them (document theme).
+        const themes = path.join(root, 'media/diagram-v2/themes');
+        const css = [fs.readFileSync(path.join(themes, 'base.css'), 'utf8'), fs.readFileSync(path.join(themes, 'document.css'), 'utf8'), ''];
+        return [{ command: 'styles', css, themeClass: 'sysml-theme-document' }, await refresh()];
+    }
     if (message.command === 'ready' || message.command === 'refresh') return [await refresh()];
     if (architecture && message.command === 'query') {
         if (message.revision !== revision) throw new Error('Stale snapshot');
-        return [{ command: 'answer', revision, requestId: message.requestId,
-            answer: answerArchitectureQuestion(snapshot, message.question, message.selectedId, message.targetId) }];
+        const answer = answerArchitectureQuestion(snapshot, message.question, message.selectedId, message.targetId);
+        return [{ command: 'answer', revision, requestId: message.requestId, answer,
+            ...analysisDiagram(index, snapshot, message.selectedId, answer) }];
+    }
+    if (architecture && message.command === 'pickSubject') {
+        const node = snapshot.nodes.find(candidate => candidate.name === 'controller') ?? snapshot.nodes[0];
+        return [{ command: 'select', id: node.id, revision }];
     }
     if (message.command === 'preview') {
         if (message.revision !== revision) throw new Error('Stale snapshot');
@@ -134,7 +149,7 @@ async function start() {
     });
     const close = () => { connection.dispose(); child.kill(); server.close(); };
     server.on('error', error => { console.error(error); close(); process.exitCode = 1; });
-    server.listen(port, '127.0.0.1', () => console.log(`${architecture ? 'Architecture Explorer' : 'Workbench'} preview: http://127.0.0.1:${port}`));
+    server.listen(port, '127.0.0.1', () => console.log(`${architecture ? 'Impact Analysis' : 'Workbench'} preview: http://127.0.0.1:${port}`));
     process.on('SIGINT', close);
     process.on('SIGTERM', close);
 }

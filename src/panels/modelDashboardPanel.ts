@@ -87,6 +87,7 @@ export class ModelDashboardPanel {
     private _selectedPackageName: string | undefined;
     /** The shared UI stylesheet (media/ui/sysml-ui.css), as a webview URI. */
     private _stylesheet = '';
+    private _metricsStylesheet = '';
 
     private constructor(
         panel: vscode.WebviewPanel,
@@ -147,13 +148,14 @@ export class ModelDashboardPanel {
 
         const panel = vscode.window.createWebviewPanel(
             'sysmlModelDashboard',
-            'SysML Model Metrics',
+            'Model Metrics',
             vscode.ViewColumn.Active,
             { enableScripts: true, enableCommandUris: true, localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')] },
         );
 
         const dashboard = new ModelDashboardPanel(panel, lspModelProvider, documentUri, packageName);
         dashboard._stylesheet = String(panel.webview.asWebviewUri?.(vscode.Uri.joinPath(extensionUri, 'media', 'ui', 'sysml-ui.css')) ?? '');
+        dashboard._metricsStylesheet = String(panel.webview.asWebviewUri?.(vscode.Uri.joinPath(extensionUri, 'media', 'webview', 'modelMetrics.css')) ?? '');
         ModelDashboardPanel.currentPanel = dashboard;
         // Show a loading skeleton immediately so the panel isn't blank
         dashboard._panel.webview.html = dashboard._loadingHtml();
@@ -590,51 +592,33 @@ export class ModelDashboardPanel {
         return { diagnosticErrors, diagnosticWarnings };
     }
 
+    /** Head of the loading and empty pages: the same stylesheets as the metrics. */
+    private _staticHead(): string {
+        return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${this._panel.webview.cspSource};">
+${this._stylesheet ? `<link rel="stylesheet" href="${this._stylesheet}">` : ''}
+<link rel="stylesheet" href="${this._metricsStylesheet}">
+<title>Model Metrics</title></head>`;
+    }
+
     /** Loading skeleton shown while the LSP request is in flight. */
     private _loadingHtml(): string {
-        return `<!DOCTYPE html>
-<html><head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-loading';">
-<style>
-body { font-family: var(--vscode-font-family, sans-serif); color: var(--vscode-foreground);
-       background: var(--vscode-editor-background); padding: 20px; max-width: 800px; margin: 0 auto; }
-h1 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-.subtitle { font-size: 12px; color: var(--vscode-descriptionForeground, #888); margin-bottom: 20px; }
-@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
-.skeleton { border-radius: 0; margin-bottom: 12px;
-  background: linear-gradient(90deg, var(--vscode-sideBarSectionHeader-background, #252526) 25%,
-    var(--vscode-panel-border, #444) 50%, var(--vscode-sideBarSectionHeader-background, #252526) 75%);
-  background-size: 800px 100%; animation: shimmer 1.5s infinite linear; }
-.skel-card { height: 90px; }
-.skel-bar  { height: 22px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
-</style></head><body>
+        return `${this._staticHead()}<body class="sysml-ui">
 <h1>Model Metrics</h1>
-<div class="subtitle">Loading model data…</div>
-<div class="cards">
-  <div class="skeleton skel-card"></div>
-  <div class="skeleton skel-card"></div>
-  <div class="skeleton skel-card"></div>
-  <div class="skeleton skel-card"></div>
+<div class="top-row"><div class="subtitle">Loading model data…</div></div>
+<div class="cards" aria-hidden="true">
+  <div class="skeleton skel-card"></div><div class="skeleton skel-card"></div>
+  <div class="skeleton skel-card"></div><div class="skeleton skel-card"></div>
 </div>
-<div class="skeleton skel-bar"></div>
-<div class="skeleton skel-bar"></div>
-<div class="skeleton skel-bar"></div>
-<div class="skeleton skel-bar"></div>
-<div class="skeleton skel-bar"></div>
+<div class="skeleton skel-bar"></div><div class="skeleton skel-bar"></div><div class="skeleton skel-bar"></div>
 </body></html>`;
     }
 
     private _emptyHtml(message: string): string {
-        return `<!DOCTYPE html>
-<html><head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-empty';">
-<style>
-body { font-family: var(--vscode-font-family, sans-serif); color: var(--vscode-foreground);
-       background: var(--vscode-editor-background); padding: 40px; display: flex;
-       align-items: center; justify-content: center; height: 80vh; }
-p { opacity: 0.6; font-style: italic; text-align: center; font-size: 14px; }
-</style></head><body><p>${this._esc(message)}</p></body></html>`;
+        return `${this._staticHead()}<body class="sysml-ui">
+<h1>Model Metrics</h1>
+<p class="empty-state">${this._esc(message)}</p></body></html>`;
     }
 
     private _buildHtml(data: DashboardData): string {
@@ -729,128 +713,7 @@ p { opacity: 0.6; font-style: italic; text-align: center; font-size: 14px; }
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${this._panel.webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
 ${this._stylesheet ? `<link rel="stylesheet" href="${this._stylesheet}">` : ''}
-<style>
-/* Model Metrics in the look of the diagrams (media/ui/sysml-ui.css): each
-   section is a frame with a name tab, figures are nodes with a header band. */
-body {
-    --bg: var(--ui-bg, var(--vscode-editor-background));
-    --fg: var(--ui-fg, var(--vscode-foreground));
-    --border: var(--ui-line, var(--vscode-panel-border, #c8c8c8));
-    --subtle: var(--ui-muted, var(--vscode-descriptionForeground, #777));
-    --header-bg: var(--ui-header-structure, #e6ecf5);
-    --accent: var(--ui-link, var(--vscode-textLink-foreground, #0060c0));
-    --success: var(--ui-ok, #388a34);
-    --warning: var(--ui-warning, #a86400);
-    --error: var(--ui-error, #c42b1c);
-    --node-line: var(--ui-node-line, #3a3a3a);
-    --frame-line: var(--ui-frame-line, #6b6b6b);
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body, body.sysml-ui { font-family: var(--vscode-font-family, 'Segoe UI', sans-serif);
-       font-size: var(--vscode-font-size, 13px); color: var(--fg);
-       background: var(--bg); padding: 12px 20px 24px; line-height: 1.45; max-width: 880px; margin: 0 auto; }
-
-h1 { display: inline-block; margin: 0 0 12px; padding: 4px 24px 4px 10px; font-size: 13px; font-weight: 600;
-     border: 1px solid var(--frame-line); background: var(--ui-frame-tab-fill, #f0f2f5);
-     clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
-.top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-.subtitle { font-size: 12px; color: var(--subtle); display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.target-select { max-width: 460px; min-width: 220px; padding: 3px 6px; font-size: 12px;
-    background: var(--vscode-input-background, transparent); color: var(--vscode-input-foreground, var(--fg));
-    border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 2px; }
-.mode-toggle { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 2px; overflow: hidden; }
-.mode-btn { appearance: none; border: 0; border-right: 1px solid var(--border); background: transparent; color: var(--subtle);
-    min-width: 28px; height: 24px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-.mode-btn:last-child { border-right: 0; }
-.mode-btn:hover { background: var(--ui-hover, rgba(0,0,0,.05)); color: var(--fg); }
-.mode-btn.active { background: var(--header-bg); color: var(--fg); }
-.mode-btn:focus-visible { outline: 1px solid var(--ui-focus, var(--accent)); outline-offset: -1px; }
-.mode-icon { width: 15px; height: 15px; display: block; }
-.updating-badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 9px;
-    padding: 0 8px; font-size: 11px; color: var(--subtle); }
-.spinner { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--border); border-top-color: var(--accent);
-    animation: dashspin 0.9s linear infinite; }
-@keyframes dashspin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-/* ── Figures: nodes with a header band ── */
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
-.card, .feature-stat, .cx-metric { display: flex; flex-direction: column; border: 1px solid var(--node-line);
-    background: var(--ui-node-fill, var(--bg)); }
-.card-label, .feature-stat .lbl, .cx-metric .lbl { order: -1; padding: 2px 8px; background: var(--header-bg);
-    color: var(--ui-node-muted, var(--subtle)); font-size: 11px; text-align: center; }
-.card-value { padding: 6px 10px 0; font-size: 24px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
-.card-value span { color: var(--subtle); font-weight: 400; }
-.card-detail { padding: 0 10px 8px; font-size: 11px; color: var(--subtle); text-align: center; }
-.coverage-bar { height: 6px; margin: 0 10px 10px; background: var(--ui-surface, transparent); border: 1px solid var(--border); overflow: hidden; }
-.coverage-fill { height: 100%; transition: width 0.3s; }
-
-/* ── Sections: frames with a name tab (Table 25) ── */
-.section { margin-bottom: 16px; border: 1px solid var(--frame-line); padding: 0 12px 12px; }
-.section-title { display: inline-block; margin: 0 0 10px -12px; padding: 3px 22px 3px 10px; font-size: 12px; font-weight: 600;
-    border-right: 1px solid var(--frame-line); border-bottom: 1px solid var(--frame-line); background: var(--ui-frame-tab-fill, #f0f2f5);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
-
-/* ── Bar chart ── */
-.bar-row, .depth-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.bar-label, .depth-label { width: 130px; font-size: 11px; text-align: right; flex-shrink: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
-.bar-track { flex: 1; height: 14px; background: var(--ui-surface, transparent); border: 1px solid var(--border); overflow: hidden; position: relative; }
-.bar-fill, .depth-bar { height: 100%; min-width: 2px; }
-.bar-count, .depth-count { font-size: 11px; color: var(--subtle); width: 30px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-
-/* ── Health ── */
-.health { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 12px; }
-.health-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
-.health-dot--warning { background: var(--warning); }
-.health-dot--error { background: var(--error); }
-.health-link { margin-left: 6px; color: var(--accent); text-decoration: none; }
-.health-link:hover { text-decoration: underline; }
-
-/* ── Feature summary ── */
-.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-.feature-stat .val { padding: 4px 8px 6px; font-size: 20px; font-weight: 600; text-align: center; }
-
-/* ── Series colours: the element-category colours of the diagrams ── */
-.c0, .c6 { background: var(--ui-series-1, #5677a8); }
-.c1, .c7 { background: var(--ui-series-2, #a8844a); }
-.c2, .c8 { background: var(--ui-series-3, #7f6aa3); }
-.c3, .c9 { background: var(--ui-series-4, #5d8f5d); }
-.c4 { background: var(--ui-series-5, #a85a5a); }
-.c5 { background: var(--ui-series-6, #7a7a7a); }
-
-/* ── Complexity gauge ── */
-.gauge-container { display: flex; align-items: center; gap: 20px; }
-.gauge { position: relative; width: 112px; height: 112px; flex: none; }
-.gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.gauge-bg { fill: none; stroke: var(--border); stroke-width: 8; }
-.gauge-fill { fill: none; stroke-width: 8; stroke-linecap: butt; transition: stroke-dashoffset 0.5s; }
-.gauge-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.gauge-score { font-size: 26px; font-weight: 600; }
-.gauge-label { font-size: 11px; color: var(--subtle); }
-.gauge-legend { flex: 1; }
-.gauge-legend p { margin-bottom: 6px; font-size: 12px; line-height: 1.5; color: var(--subtle); }
-.gauge-legend .rating-badge { display: inline-block; padding: 0 8px; border: 1px solid currentColor; border-radius: 9px;
-    font-size: 11px; font-weight: 600; background: transparent !important; }
-
-/* ── Complexity figures ── */
-.cx-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-.cx-metric .val { padding: 4px 8px 0; font-size: 20px; font-weight: 600; text-align: center; }
-.cx-metric .desc { padding: 2px 8px 8px; font-size: 11px; color: var(--subtle); line-height: 1.4; }
-.cx-metric .coverage-bar { margin: 0 8px 8px; }
-
-/* ── Hotspots: a grid view's table ── */
-.hotspot-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.hotspot-table th { text-align: left; padding: 3px 8px; background: var(--header-bg); color: var(--ui-node-text, var(--fg));
-    font-weight: 600; border: 1px solid var(--border); }
-.hotspot-table td { padding: 3px 8px; border: 1px solid var(--border); }
-.hotspot-table tr:hover td { background: var(--ui-hover, rgba(0,0,0,.04)); }
-.hotspot-rank { color: var(--subtle); font-variant-numeric: tabular-nums; }
-.hotspot-score-bar { height: 100%; min-width: 2px; }
-.hotspot-name { font-family: var(--vscode-editor-font-family, monospace); font-size: 11px; }
-.doc-badge { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
-.doc-yes { background: var(--success); }
-.doc-no { background: var(--error); }
-</style>
+<link rel="stylesheet" href="${this._metricsStylesheet}">
 </head>
 <body class="sysml-ui">
 

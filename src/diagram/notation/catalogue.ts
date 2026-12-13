@@ -115,6 +115,9 @@ export const CATALOGUE = {
     'reference-subsetting': edge('solid', 'none', 'triangle-hollow-dots4', '8.2.3.6', 'Table 4'),
     'redefinition': edge('solid', 'none', 'triangle-hollow-bar', '8.2.3.6', 'Table 4'),
     'composite-feature-membership': edge('solid', 'diamond-filled', 'none', '8.2.3.6', 'Table 4'),
+    // A dependency and the relationships drawn like one (satisfy, verify), with «keyword» labels: the
+    // Impact Analysis graph (architecture/analysisDiagram.ts). Dashed with an open arrow at the supplier.
+    'dependency': edge('dashed', 'none', 'arrow-open', '8.2.3'),
     'noncomposite-feature-membership': edge('solid', 'diamond-hollow', 'none', '8.2.3.6', 'Table 4'),
     'features-compartment': compartment('features', '8.2.3.6', 'Table 4'),
     'variants-compartment': compartment('variants', '8.2.3.6', 'Table 4'),

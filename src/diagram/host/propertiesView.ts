@@ -82,6 +82,10 @@ export class PropertiesViewProvider implements vscode.WebviewViewProvider, vscod
             DiagramPanel.open(this.host, message.viewId);
             return;
         }
+        if (message.type === 'analyze' && typeof message.elementId === 'string') {
+            await vscode.commands.executeCommand('sysml.analyzeImpact', { elementId: message.elementId });
+            return;
+        }
         if (message.type !== 'reveal' || typeof message.elementId !== 'string') return;
         const element = (await this.host.model.load()).get(message.elementId);
         if (!element?.uri || !element.range) return;

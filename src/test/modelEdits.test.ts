@@ -32,78 +32,33 @@ function stubWorkspaceFileSystem(overrides: Partial<vscode.FileSystem>): () => v
 }
 
 suite('Model editing', () => {
-    test('opens clicked files and recursively adds folder models without duplicates', async () => {
-        const folder = vscode.Uri.file('/models');
+    test('opens on the model the diagrams use, scoped to the file it was opened from', async () => {
         const clicked = vscode.Uri.file('/models/clicked.sysml');
-        const nested = vscode.Uri.file('/models/nested/types.kerml');
-        const uris = new Map<string, vscode.Uri>();
+        const folder = vscode.Uri.file('/models');
         let refreshes = 0;
         let searches = 0;
         const originalPanel = ModelWorkbenchPanel.currentPanel;
         const originalFind = vscode.workspace.findFiles;
         const originalError = vscode.window.showErrorMessage;
-        const restoreFileSystem = stubWorkspaceFileSystem({
-            stat: async target => ({
-                type: target.toString() === folder.toString() ? vscode.FileType.Directory : vscode.FileType.File,
-                ctime: 0, mtime: 0, size: 0,
-            }),
-        });
+        const panel: { scopeUri?: string } = { panel: { reveal: () => {} }, refresh: async () => { refreshes++; } } as { scopeUri?: string };
         try {
-            ModelWorkbenchPanel.currentPanel = {
-                uris, panel: { reveal: () => {} }, refresh: async () => { refreshes++; },
-            } as unknown as ModelWorkbenchPanel;
-            vscode.workspace.findFiles = async (include, exclude) => {
-                searches++;
-                const pattern = include as vscode.RelativePattern;
-                assert.strictEqual(pattern.baseUri.toString(), folder.toString());
-                assert.strictEqual(pattern.pattern, '**/*.{sysml,kerml}');
-                assert.strictEqual(exclude, '**/{node_modules,.git}/**');
-                return [clicked, nested];
-            };
+            ModelWorkbenchPanel.currentPanel = panel as unknown as ModelWorkbenchPanel;
+            vscode.workspace.findFiles = async () => { searches++; return []; };
             vscode.window.showErrorMessage = (() => {
                 throw new Error('Unexpected Workbench error');
             }) as typeof originalError;
             const provider = {} as Parameters<typeof ModelWorkbenchPanel.createOrShow>[1];
-            await ModelWorkbenchPanel.createOrShow(folder, provider, clicked);
-            assert.deepStrictEqual([...uris.keys()], [clicked.toString()]);
-            assert.strictEqual(searches, 0);
-            await ModelWorkbenchPanel.createOrShow(folder, provider, folder);
-            assert.deepStrictEqual([...uris.keys()], [clicked.toString(), nested.toString()]);
-            assert.strictEqual(searches, 1);
+            const source = {} as Parameters<typeof ModelWorkbenchPanel.createOrShow>[2];
+            await ModelWorkbenchPanel.createOrShow(folder, provider, source, clicked);
+            assert.strictEqual(panel.scopeUri, clicked.toString(), 'the clicked file is the initial scope');
+            await ModelWorkbenchPanel.createOrShow(folder, provider, source, folder);
+            assert.strictEqual(panel.scopeUri, undefined, 'a folder shows every file');
+            assert.strictEqual(searches, 0, 'files come from the model source, not a search of its own');
             assert.strictEqual(refreshes, 2);
         } finally {
             ModelWorkbenchPanel.currentPanel = originalPanel;
-            restoreFileSystem();
             vscode.workspace.findFiles = originalFind;
             vscode.window.showErrorMessage = originalError;
-        }
-    });
-
-    test('reports empty folders without opening a workbench', async () => {
-        const originalPanel = ModelWorkbenchPanel.currentPanel;
-        const originalFind = vscode.workspace.findFiles;
-        const originalInfo = vscode.window.showInformationMessage;
-        let message: string | undefined;
-        const restoreFileSystem = stubWorkspaceFileSystem({
-            stat: async () => ({
-                type: vscode.FileType.Directory, ctime: 0, mtime: 0, size: 0,
-            }),
-        });
-        try {
-            ModelWorkbenchPanel.currentPanel = undefined;
-            vscode.workspace.findFiles = async () => [];
-            vscode.window.showInformationMessage = (async (text: string) => {
-                message = text;
-            }) as typeof originalInfo;
-            await ModelWorkbenchPanel.createOrShow(vscode.Uri.file('/extension'),
-                {} as Parameters<typeof ModelWorkbenchPanel.createOrShow>[1], vscode.Uri.file('/empty'));
-            assert.strictEqual(message, 'No SysML or KerML files found in this folder.');
-            assert.strictEqual(ModelWorkbenchPanel.currentPanel, undefined);
-        } finally {
-            ModelWorkbenchPanel.currentPanel = originalPanel;
-            restoreFileSystem();
-            vscode.workspace.findFiles = originalFind;
-            vscode.window.showInformationMessage = originalInfo;
         }
     });
 
@@ -403,6 +358,7 @@ suite('Workbench with published LSP', function () {
         const messages: { command: string; rows?: { name: string }[] }[] = [];
         const panel = Object.assign(Object.create(ModelWorkbenchPanel.prototype), {
             uris: new Map([[source.uri, vscode.Uri.parse(source.uri)]]),
+            source: { files: async () => [vscode.Uri.parse(source.uri)] },
             snapshot, revision: 1, generation: 0, disposed: false,
             pending: { token: 'applied-preview', plans: [] },
             provider: {

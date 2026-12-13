@@ -70,3 +70,4 @@ samples/temp
 # Document-style diagram webview bundle (built by esbuild.diagram.mjs)
 media/diagram-v2/renderer.js
 media/diagram-v2/markdown.js
+media/diagram-v2/analysis.js

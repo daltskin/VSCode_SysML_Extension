@@ -6,17 +6,24 @@ import {
     type WorkbenchOperation,
 } from '../modelEditing/workbenchModel';
 import { LspModelProvider } from '../providers/lspModelProvider';
+import type { ModelSource } from './modelSource';
 import {
     checkCancelled, checkFileBudgets, checkLimit, internalSafetyLimits,
     textBytes, withModelProgress
 } from '../resourceLimits';
 import { telemetry } from '../telemetry';
 
-/** Source-backed editing workspace shared by desktop and browser extension hosts. */
+/**
+ * Source-backed editing workspace. It works on the same model as the
+ * diagrams (every model file of the workspace, modelSource.ts) and refreshes
+ * when they do; the file or package it was opened from is the initial scope.
+ */
 export class ModelWorkbenchPanel {
     static currentPanel: ModelWorkbenchPanel | undefined;
     private readonly disposables: vscode.Disposable[] = [];
     private readonly uris = new Map<string, vscode.Uri>();
+    /** The file it was opened from (a file scope to preselect), once. */
+    private scopeUri: string | undefined;
     private snapshot: ModelSnapshot = { documents: [], rows: [], links: [] };
     private revision = 0;
     private generation = 0;
@@ -29,6 +36,7 @@ export class ModelWorkbenchPanel {
     private constructor(
         private readonly panel: vscode.WebviewPanel,
         private readonly provider: LspModelProvider,
+        private readonly source: ModelSource,
         extensionUri: vscode.Uri,
         private packageName?: string,
     ) {
@@ -37,57 +45,41 @@ export class ModelWorkbenchPanel {
         panel.webview.onDidReceiveMessage((message: unknown) => {
             void this.receive(message);
         }, null, this.disposables);
+        // Stale at once on an edit; loaded again once the language server has re-parsed it, as the diagrams are.
         vscode.workspace.onDidChangeTextDocument(event => {
-            if (!this.uris.has(event.document.uri.toString())) return;
+            if (!this.uris.has(event.document.uri.toString()) || !event.contentChanges.length) return;
             this.pending = undefined;
             this.generation++;
             this.loadCancellation?.cancel();
-            this.provider.invalidateCache(event.document.uri.toString());
             void this.post({ command: 'invalidated' });
+        }, null, this.disposables);
+        source.onDidChange(() => {
             if (this.timer) clearTimeout(this.timer);
-            this.timer = setTimeout(() => void this.refresh(), 250);
+            this.timer = setTimeout(() => void this.refresh(), 50);
         }, null, this.disposables);
     }
 
-    /** Open a file, folder, or selected model package in the workbench. */
+    /** Open the workbench on the model, scoped to a file, folder or package if given. */
     static async createOrShow(
-        extensionUri: vscode.Uri, provider: LspModelProvider,
+        extensionUri: vscode.Uri, provider: LspModelProvider, source: ModelSource,
         uri?: vscode.Uri, packageName?: string,
     ): Promise<void> {
         try {
             const target = uri || vscode.window.activeTextEditor?.document.uri;
-            if (!target) {
-                throw new Error('Open a SysML or KerML file or select a folder first.');
+            const isFile = !!target && /\.(sysml|kerml)$/i.test(target.path);
+            if (!this.currentPanel) {
+                const panel = vscode.window.createWebviewPanel('sysmlModelWorkbench',
+                    'Model Workbench', vscode.ViewColumn.Beside, {
+                        enableScripts: true, retainContextWhenHidden: true,
+                        localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')],
+                    });
+                this.currentPanel = new ModelWorkbenchPanel(panel, provider, source, extensionUri, packageName);
             }
-            const isFolder = target.scheme !== 'untitled'
-                && ((await vscode.workspace.fs.stat(target)).type & vscode.FileType.Directory) !== 0;
-            if (!isFolder && !/\.(sysml|kerml)$/i.test(target.path)) {
-                throw new Error('Select a SysML or KerML file or a folder.');
-            }
-            const load = async () => {
-                const targets = isFolder
-                    ? await withModelProgress('Finding SysML model files', async (_progress, token) =>
-                        vscode.workspace.findFiles(new vscode.RelativePattern(target, '**/*.{sysml,kerml}'),
-                            '**/{node_modules,.git}/**', undefined, token)) : [target];
-                if (!targets.length) {
-                    void vscode.window.showInformationMessage('No SysML or KerML files found in this folder.');
-                    return;
-                }
-                if (!this.currentPanel) {
-                    const panel = vscode.window.createWebviewPanel('sysmlModelWorkbench',
-                        'SysML Model Workbench', vscode.ViewColumn.Beside, {
-                            enableScripts: true, retainContextWhenHidden: true,
-                            localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')],
-                        });
-                    this.currentPanel = new ModelWorkbenchPanel(panel, provider, extensionUri, packageName);
-                }
-                this.currentPanel.packageName = packageName;
-                for (const file of targets) this.currentPanel.uris.set(file.toString(), file);
-                this.currentPanel.panel.reveal(vscode.ViewColumn.Beside);
-                telemetry?.panelOpened('workbench');
-                await this.currentPanel.refresh();
-            };
-            await load();
+            this.currentPanel.packageName = packageName;
+            this.currentPanel.scopeUri = isFile ? target.toString() : undefined;
+            this.currentPanel.panel.reveal(vscode.ViewColumn.Beside);
+            telemetry?.panelOpened('workbench');
+            await this.currentPanel.refresh();
         } catch (error) {
             void vscode.window.showErrorMessage(`Model Workbench: ${String(error)}`);
         }
@@ -115,7 +107,10 @@ export class ModelWorkbenchPanel {
         const cancellation = new vscode.CancellationTokenSource();
         this.loadCancellation = cancellation;
         try {
-            await withModelProgress('Loading SysML Workbench', async (progress, token) => {
+            await withModelProgress('Loading Model Workbench', async (progress, token) => {
+            this.uris.clear();
+            for (const uri of await this.source.files(token)) this.uris.set(uri.toString(), uri);
+            if (!this.uris.size) throw new Error('No SysML or KerML files in the workspace.');
             await checkFileBudgets([...this.uris.values()], token);
             const documents = [];
             for (const uri of this.uris.values()) {
@@ -123,7 +118,6 @@ export class ModelWorkbenchPanel {
                 if (generation !== this.generation || this.disposed) return;
                 progress.report({ message: vscode.workspace.asRelativePath(uri) });
                 const document = await vscode.workspace.openTextDocument(uri);
-                this.provider.invalidateCache(uri.toString());
                 const version = document.version;
                 const text = document.getText();
                 const model = await this.provider.getModel(uri.toString(), ['elements', 'relationships'], token);
@@ -140,8 +134,9 @@ export class ModelWorkbenchPanel {
             this.pending = undefined;
             await this.post({ command: 'snapshot', revision: this.revision,
                 documents: documents.map(({ uri, label, version }) => ({ uri, label, version })),
-                rows: this.snapshot.rows, links: this.snapshot.links, packageName: this.packageName });
+                rows: this.snapshot.rows, links: this.snapshot.links, packageName: this.packageName, scopeUri: this.scopeUri });
             this.packageName = undefined;
+            this.scopeUri = undefined;
             }, cancellation.token, true);
         } catch (error) {
             if (generation === this.generation) {
@@ -166,13 +161,6 @@ export class ModelWorkbenchPanel {
             if (this.applying) throw new Error('An edit is already being applied.');
             switch (message.command) {
                 case 'ready': case 'refresh': await this.refresh(); break;
-                case 'addFiles': {
-                    const files = await vscode.window.showOpenDialog({ canSelectMany: true,
-                        filters: { 'SysML / KerML': ['sysml', 'kerml'] }, openLabel: 'Load models' });
-                    for (const uri of files || []) this.uris.set(uri.toString(), uri);
-                    if (files?.length) await this.refresh();
-                    break;
-                }
                 case 'export': {
                     if (!Array.isArray(message.records)
                         || message.records.some(row => !Array.isArray(row)
@@ -310,11 +298,9 @@ export class ModelWorkbenchPanel {
 <link rel="stylesheet" href="${resource('vendor/codicon.css')}">
 <link rel="stylesheet" href="${resource('ui/sysml-ui.css')}">
 <link rel="stylesheet" href="${resource('webview/modelWorkbench.css')}">
-<title>SysML Model Workbench</title></head><body class="sysml-ui">
-<header><div><span class="codicon codicon-symbol-namespace" aria-hidden="true"></span>
-<h1><span class="ui-keyword">«grid view»</span> Model Workbench</h1><span id="model-count" class="muted"></span></div>
-<div class="actions"><button id="add-files" title="Load model files" aria-label="Load model files"><span class="codicon codicon-folder-opened"></span></button>
-<button id="refresh" title="Refresh model" aria-label="Refresh model"><span class="codicon codicon-refresh"></span></button></div></header>
+<title>Model Workbench</title></head><body class="sysml-ui">
+<header class="ui-panel-header"><h1 class="ui-frame-tab">Model Workbench</h1><span id="model-count" class="muted"></span>
+<div class="actions"><button id="refresh" class="ui-icon-button" title="Refresh model" aria-label="Refresh model"><span class="codicon codicon-refresh"></span></button></div></header>
 <nav aria-label="Model views"><button data-tab="requirements" aria-selected="true">Requirements</button>
 <button data-tab="elements" aria-selected="false">Elements</button><button data-tab="relationships" aria-selected="false">Relationships</button>
 <button data-tab="matrix" aria-selected="false">Traceability</button></nav>

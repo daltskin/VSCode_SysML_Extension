@@ -190,7 +190,7 @@ async function main() {
 })();`;
                 send(response, 200, 'text/html', webviewHtml({
                     nonce, cspSource: "'self'", elkScript: '/media/vendor/elk.bundled.js',
-                    rendererScript: '/media/diagram-v2/renderer.js', bootstrapScript: bootstrap, connectSrc: "'self'",
+                    rendererScript: '/media/diagram-v2/renderer.js', bootstrapScript: bootstrap, connectSrc: "'self'", codiconStylesheet: '/media/vendor/codicon.css',
                 }).replace('<title>SysML Diagram</title>', `<title>${escapeHtml(id)}</title>`));
                 return;
             }
