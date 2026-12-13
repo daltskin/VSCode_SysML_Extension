@@ -1,0 +1,34 @@
+/*
+ * "Document" theme (default): a white sheet with neutral grey lines and
+ * muted header bands per element category, for reports and reviews.
+ * Copy this file as a starting point for a company stylesheet
+ * (setting sysml.diagrams.stylesheet).
+ */
+.sysml-diagram {
+    --sysml-canvas: #ffffff;
+    --sysml-line: #3a3a3a;
+    --sysml-text: #1a1a1a;
+    --sysml-muted: #5a5a5a;
+    --sysml-node-fill: #ffffff;
+    --sysml-header-structure: #e6ecf5;
+    --sysml-header-port: #e8f1e8;
+    --sysml-header-behavior: #f4eee2;
+    --sysml-header-state: #efeaf5;
+    --sysml-header-view: #ececec;
+    --sysml-header-package: #f2f2f2;
+    --sysml-header-other: #f0f0f0;
+    --sysml-frame-line: #6b6b6b;
+    --sysml-frame-tab-fill: #f0f2f5;
+    --sysml-selection: #0060c0;
+    --sysml-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --sysml-font-size: 12px;
+    --sysml-small-font-size: 11px;
+}
+
+.sysml-diagram .sysml-line--keyword { fill: var(--sysml-muted); }
+.sysml-diagram .sysml-line--name { font-weight: 600; }
+.sysml-diagram .sysml-line--compartment-title { fill: var(--sysml-muted); }
+.sysml-diagram .sysml-line--frame-tab { font-weight: 600; }
+.sysml-diagram .sysml-line--frame-tab .sysml-text-name { font-weight: 700; }
+.sysml-diagram .sysml-line--edge-label { fill: var(--sysml-muted); }
+.sysml-diagram .sysml-text-prefix { fill: var(--sysml-muted); }

@@ -1,0 +1,81 @@
+/**
+ * Sizes of nodes and labels from their text, and the vertical positions of the
+ * name compartment and compartment stack inside a node. The scene uses the same
+ * numbers, so text lands where the layout reserved room for it.
+ */
+
+import { lineWidth, type TextLine, type TextMeasurer } from '../notation/text';
+import type { GraphCompartment, GraphNode } from '../views/graph';
+import type { LayoutMetrics } from './metrics';
+
+export interface MeasuredLine {
+    readonly line: TextLine;
+    readonly width: number;
+    /** Baseline offset from the top of the block. */
+    readonly baseline: number;
+    readonly height: number;
+}
+
+export interface MeasuredCompartment {
+    readonly compartment: GraphCompartment;
+    /** Offset of the separator line from the node top. */
+    readonly top: number;
+    readonly height: number;
+    readonly title: MeasuredLine;
+    readonly rows: readonly MeasuredLine[];
+}
+
+export interface NodeMeasure {
+    /** Content size (for a compound node: without its graphical compartment). */
+    readonly width: number;
+    readonly height: number;
+    /** Height of the name compartment. */
+    readonly headerHeight: number;
+    readonly header: readonly MeasuredLine[];
+    readonly compartments: readonly MeasuredCompartment[];
+}
+
+/** Lay out lines top to bottom; baselines at ~80% of each line height. */
+export function measureLines(measurer: TextMeasurer, lines: readonly TextLine[], top = 0): MeasuredLine[] {
+    let y = top;
+    return lines.map(value => {
+        const height = measurer.lineHeight(value.role);
+        const measured = { line: value, width: lineWidth(measurer, value), baseline: y + Math.round(height * 0.78), height };
+        y += height;
+        return measured;
+    });
+}
+
+export function blockWidth(lines: readonly MeasuredLine[]): number {
+    return lines.reduce((max, l) => Math.max(max, l.width), 0);
+}
+
+export function blockHeight(lines: readonly MeasuredLine[]): number {
+    return lines.reduce((sum, l) => sum + l.height, 0);
+}
+
+export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: LayoutMetrics): NodeMeasure {
+    const header = measureLines(measurer, node.header, metrics.nodePaddingY);
+    const headerHeight = Math.max(blockHeight(header) + 2 * metrics.nodePaddingY, node.compartments.length ? 0 : metrics.minNodeHeight);
+    let width = blockWidth(header);
+    let y = headerHeight;
+    const compartments: MeasuredCompartment[] = node.compartments.map(compartment => {
+        const top = y;
+        const [title] = measureLines(measurer, [{ role: 'compartment-title', segments: [{ text: compartment.title, kind: 'plain' }] }], top + metrics.compartmentPaddingY);
+        const rowLines = compartment.truncated
+            ? [...compartment.rows, { role: 'ellipsis' as const, segments: [{ text: '…', kind: 'plain' as const }] }]
+            : compartment.rows;
+        const rows = measureLines(measurer, rowLines, top + metrics.compartmentPaddingY + title.height);
+        const height = title.height + blockHeight(rows) + 2 * metrics.compartmentPaddingY;
+        width = Math.max(width, title.width, blockWidth(rows));
+        y += height;
+        return { compartment, top, height, title, rows };
+    });
+    return {
+        width: Math.max(Math.ceil(width + 2 * metrics.nodePaddingX), metrics.minNodeWidth),
+        height: Math.max(Math.ceil(y), metrics.minNodeHeight),
+        headerHeight,
+        header,
+        compartments,
+    };
+}

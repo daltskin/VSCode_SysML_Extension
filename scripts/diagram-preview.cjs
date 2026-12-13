@@ -1,0 +1,213 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * Browser preview of the document-style diagrams, for reviewing notation and
+ * layout without starting VS Code. It runs the language server on a folder of
+ * SysML files and serves the same webview page the extension uses.
+ *
+ * Usage:
+ *   npm run compile
+ *   node scripts/diagram-preview.cjs [folder] [--port 47820] [--theme document|omg-spec|dark] [--css file.css]
+ *
+ * Then open http://127.0.0.1:47820/. Files are re-read on every diagram load,
+ * so edit, save and reload the page.
+ */
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { startLspSession } = require('./lib/lspSession.cjs');
+
+const ROOT = path.resolve(__dirname, '..');
+const OUT = path.join(ROOT, 'out', 'diagram');
+const MEDIA = path.join(ROOT, 'media');
+
+function parseArgs(argv) {
+    const options = { folder: path.join(ROOT, 'samples'), port: 47820, theme: 'document', css: undefined };
+    for (let i = 0; i < argv.length; i++) {
+        const arg = argv[i];
+        if (arg === '--port') options.port = Number(argv[++i]);
+        else if (arg === '--theme') options.theme = argv[++i];
+        else if (arg === '--css') options.css = path.resolve(argv[++i]);
+        else options.folder = path.resolve(arg);
+    }
+    return options;
+}
+
+function findModelFiles(folder) {
+    const files = [];
+    const visit = dir => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) visit(full);
+            else if (/\.(sysml|kerml)$/i.test(entry.name)) files.push(full);
+        }
+    };
+    if (fs.statSync(folder).isFile()) return [folder];
+    visit(folder);
+    return files.sort();
+}
+
+function requireOut(file) {
+    const full = path.join(OUT, file);
+    if (!fs.existsSync(full)) {
+        console.error(`Missing ${path.relative(ROOT, full)}: run "npm run compile" first.`);
+        process.exit(1);
+    }
+    return require(full);
+}
+
+const { ModelIndex } = requireOut('model/modelIndex.js');
+const { declaredViews, automaticView, parseViewId, VIEW_KIND_TITLES } = requireOut('views/viewSpec.js');
+const { buildDiagramGraph } = requireOut('pipeline.js');
+const { webviewHtml } = requireOut('host/webviewHtml.js');
+
+const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.map': 'application/json' };
+
+async function main() {
+    const options = parseArgs(process.argv.slice(2));
+    const files = findModelFiles(options.folder);
+    if (!files.length) throw new Error(`No .sysml/.kerml files in ${options.folder}`);
+    const workspace = fs.statSync(options.folder).isFile() ? path.dirname(options.folder) : options.folder;
+    const session = await startLspSession(workspace);
+
+    async function loadIndex() {
+        const models = [];
+        for (const file of files) models.push(await session.model(file, ['elements', 'relationships', 'diagnostics']));
+        return new ModelIndex(models, files.map(file => file));
+    }
+
+    function styles(theme) {
+        const read = file => fs.readFileSync(file, 'utf8');
+        const themes = path.join(MEDIA, 'diagram-v2', 'themes');
+        const name = ['document', 'omg-spec', 'dark'].includes(theme) ? theme : 'document';
+        return {
+            css: [read(path.join(themes, 'base.css')), read(path.join(themes, `${name}.css`)), options.css ? read(options.css) : ''],
+            themeClass: `sysml-theme-${name}`,
+        };
+    }
+
+    function listViews(index) {
+        const views = declaredViews(index).map(view => ({ view, group: 'Views in the model' }));
+        const visit = (element, depth) => {
+            if (depth > 2) return;
+            const view = automaticView(index, element);
+            if (view) views.push({ view, group: 'Automatic views' });
+            for (const child of index.children(element.id)) {
+                if (child.kind === 'package' || child.isDefinition) visit(child, depth + 1);
+            }
+        };
+        for (const root of index.roots) visit(root, 0);
+        return views;
+    }
+
+    const server = http.createServer(async (request, response) => {
+        try {
+            const url = new URL(request.url, `http://${request.headers.host}`);
+            const theme = url.searchParams.get('theme') || options.theme;
+            if (url.pathname === '/') {
+                const index = await loadIndex();
+                let group = '';
+                const items = listViews(index).map(({ view, group: g }) => {
+                    const heading = g !== group ? `<h3>${g}</h3>` : '';
+                    group = g;
+                    const href = `/view?id=${encodeURIComponent(view.id)}&theme=${encodeURIComponent(theme)}`;
+                    return `${heading}<div><a href="${href}">${escapeHtml(view.name)}</a> <small>${VIEW_KIND_TITLES[view.kind]} · ${escapeHtml(view.exposes.map(e => e.text).join(', '))}</small></div>`;
+                }).join('\n');
+                send(response, 200, 'text/html', `<!doctype html><meta charset="utf-8"><title>SysML diagram preview</title>
+<body style="font:13px Segoe UI, sans-serif; margin: 24px"><h2>SysML diagram preview</h2>
+<p>${files.length} file(s) in ${escapeHtml(options.folder)} · theme: ${['document', 'omg-spec', 'dark'].map(t => t === theme ? `<b>${t}</b>` : `<a href="/?theme=${t}">${t}</a>`).join(' | ')}</p>${items}</body>`);
+                return;
+            }
+            if (url.pathname === '/view') {
+                const id = url.searchParams.get('id') || '';
+                const nonce = crypto.randomBytes(16).toString('hex');
+                const bootstrap = `(() => {
+  const params = new URLSearchParams(location.search);
+  const api = { postMessage(message) {
+    if (message.type === 'ready') {
+      fetch('/api/diagram?' + params.toString()).then(r => r.json()).then(data => {
+        if (data.error) { document.getElementById('status').textContent = data.error; return; }
+        window.postMessage({ type: 'styles', css: data.styles.css, themeClass: data.styles.themeClass }, '*');
+        window.postMessage({ type: 'render', graph: data.graph, settings: { lineJumps: params.get('lineJumps') !== 'false' }, preserveView: false }, '*');
+        document.title = data.title;
+      });
+    } else if (message.type === 'exported') {
+      const a = document.createElement('a');
+      a.href = message.format === 'svg' ? URL.createObjectURL(new Blob([message.data], { type: 'image/svg+xml' })) : message.data;
+      a.download = 'diagram.' + message.format; a.click();
+    } else {
+      fetch('/api/log', { method: 'POST', body: JSON.stringify(message) });
+    }
+  }, getState() { try { return JSON.parse(sessionStorage.getItem('view') || 'null'); } catch { return null; } },
+     setState(state) { sessionStorage.setItem('view', JSON.stringify(state)); } };
+  window.acquireVsCodeApi = () => api;
+})();`;
+                send(response, 200, 'text/html', webviewHtml({
+                    nonce, cspSource: "'self'", elkScript: '/media/vendor/elk.bundled.js',
+                    rendererScript: '/media/diagram-v2/renderer.js', bootstrapScript: bootstrap, connectSrc: "'self'",
+                }).replace('<title>SysML Diagram</title>', `<title>${escapeHtml(id)}</title>`));
+                return;
+            }
+            if (url.pathname === '/api/diagram') {
+                const index = await loadIndex();
+                const view = parseViewId(index, url.searchParams.get('id') || '');
+                if (!view) {
+                    send(response, 200, 'application/json', JSON.stringify({ error: 'View not found' }));
+                    return;
+                }
+                const graph = buildDiagramGraph(index, view, { showInherited: url.searchParams.get('inherited') !== 'false', maxRows: 0 });
+                send(response, 200, 'application/json', JSON.stringify({ title: view.name, styles: styles(theme), graph }));
+                return;
+            }
+            if (url.pathname === '/api/log' && request.method === 'POST') {
+                let body = '';
+                request.on('data', chunk => { body += chunk; });
+                request.on('end', () => {
+                    console.log('[webview]', body);
+                    send(response, 204, 'text/plain', '');
+                });
+                return;
+            }
+            if (url.pathname.startsWith('/media/')) {
+                const file = path.normalize(path.join(MEDIA, decodeURIComponent(url.pathname.slice('/media/'.length))));
+                if (!file.startsWith(MEDIA + path.sep) || !fs.existsSync(file)) {
+                    send(response, 404, 'text/plain', 'Not found');
+                    return;
+                }
+                send(response, 200, MIME[path.extname(file)] || 'application/octet-stream', fs.readFileSync(file));
+                return;
+            }
+            send(response, 404, 'text/plain', 'Not found');
+        } catch (error) {
+            console.error(error);
+            send(response, 500, 'text/plain', String(error && error.stack || error));
+        }
+    });
+
+    server.listen(options.port, '127.0.0.1', () => {
+        console.log(`SysML diagram preview: http://127.0.0.1:${options.port}/  (${files.length} file(s), Ctrl+C to stop)`);
+    });
+    const shutdown = async () => {
+        server.close();
+        await session.close();
+        process.exit(0);
+    };
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
+}
+
+function send(response, status, type, body) {
+    response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+    response.end(body);
+}
+
+function escapeHtml(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+main().catch(error => {
+    console.error(error);
+    process.exit(1);
+});

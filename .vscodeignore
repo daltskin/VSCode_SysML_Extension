@@ -38,6 +38,7 @@ assets/**
 Makefile
 eslint.config.js
 esbuild.web.mjs
+esbuild.diagram.mjs
 ARCHITECTURE.md
 ROADMAP.md
 CHANGELOG.md

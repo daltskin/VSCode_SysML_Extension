@@ -1,0 +1,135 @@
+/**
+ * Helpers shared by the view builders: exposure, node construction with
+ * compartments, the view frame, and semantic CSS classes.
+ */
+
+import type { FeatureEntry, ModelElement, ModelIndex } from '../model/modelIndex';
+import { lastSegment, quoteIfNeeded } from '../model/modelIndex';
+import { compartmentOf, nodeProduction } from '../notation/classify';
+import type { Production } from '../notation/catalogue';
+import { featureRow, nameCompartment, type LabelContext } from '../notation/labels';
+import { line, seg, type TextLine } from '../notation/text';
+import type { GraphCompartment, GraphNode, ViewFrame } from './graph';
+import { slug } from './graph';
+import { passesFilters, VIEW_KIND_TITLES, type ViewSpec } from './viewSpec';
+
+export interface NodeOptions {
+    /** Show inherited features with `^` (Table 4, "Subclassification"). */
+    readonly showInherited: boolean;
+    /** Maximum rows per compartment before an ellipsis row; 0 = no limit. */
+    readonly maxRows: number;
+}
+
+export const DEFAULT_NODE_OPTIONS: NodeOptions = { showInherited: true, maxRows: 0 };
+
+/** Kinds that are diagrams or relationships rather than nodes of a general view. */
+const NOT_NODES = new Set(['view', 'import', 'alias', 'comment', 'doc', 'metadata', 'dependency', 'expose',
+    'connection', 'flow', 'succession flow', 'binding', 'succession', 'transition', 'allocation']);
+
+/** Elements a view exposes, in model order, honouring its filters (7.26.3). */
+export function exposedElements(index: ModelIndex, view: ViewSpec): ModelElement[] {
+    const result = new Map<string, ModelElement>();
+    const add = (element: ModelElement): void => {
+        if (NOT_NODES.has(element.kind) && !(element.kind === 'connection' && element.name)) return;
+        if (!passesFilters(element, view.filters)) return;
+        result.set(element.id, element);
+    };
+    const descend = (element: ModelElement): void => {
+        for (const child of index.children(element.id)) {
+            add(child);
+            descend(child);
+        }
+    };
+    for (const expose of view.exposes) {
+        const target = index.get(expose.targetId);
+        if (!target) continue;
+        if (expose.mode === 'element') add(target);
+        else if (expose.mode === 'members') index.children(target.id).forEach(add);
+        else descend(target);
+    }
+    return [...result.values()];
+}
+
+/** Semantic classes of a node or port for CSS (`sysml-def`, `sysml-kind-part`, `sysml-meta-Safety`, …). */
+export function semanticClasses(element: ModelElement): string[] {
+    const classes = [
+        element.isDefinition ? 'sysml-def' : element.kind === 'package' ? 'sysml-package' : 'sysml-usage',
+        `sysml-kind-${slug(element.kind)}`,
+    ];
+    if (element.isReference) classes.push('sysml-ref');
+    if (element.isAbstract) classes.push('sysml-abstract');
+    if (element.isVariation) classes.push('sysml-variation');
+    if (element.isVariant) classes.push('sysml-variant');
+    for (const metadata of element.metadata) classes.push(`sysml-meta-${slug(metadata)}`);
+    return classes;
+}
+
+/**
+ * A definition or usage node with its name compartment and textual
+ * compartments. Features in `omit` (drawn as nodes of their own) are left out
+ * of the compartments.
+ */
+export function elementNode(
+    index: ModelIndex, element: ModelElement, context: LabelContext, options: NodeOptions,
+    omit: ReadonlySet<string> = new Set(), id = element.id, inherited = false,
+): GraphNode {
+    return {
+        id,
+        production: nodeProduction(element),
+        elementId: element.id,
+        header: nameCompartment(element, context, { inherited }),
+        compartments: element.kind === 'package' ? [] : compartments(index, element, options, omit, id),
+        children: [],
+        ports: [],
+        classes: semanticClasses(element),
+    };
+}
+
+function compartments(
+    index: ModelIndex, element: ModelElement, options: NodeOptions, omit: ReadonlySet<string>, nodeId: string,
+): GraphCompartment[] {
+    const groups = new Map<Production, { title: string; entries: FeatureEntry[] }>();
+    for (const entry of index.features(element.id)) {
+        if (entry.inherited && !options.showInherited) continue;
+        if (omit.has(entry.element.id)) continue;
+        if (!entry.element.name && entry.element.kind === 'connection') continue;
+        const choice = compartmentOf(element, entry.element);
+        const group = groups.get(choice.production) ?? { title: choice.title, entries: [] };
+        group.entries.push(entry);
+        groups.set(choice.production, group);
+    }
+    // Compartments in order of first appearance in the feature list (inherited
+    // features first), as in the specification's figures (Table 4).
+    return [...groups.entries()]
+        .map(([production, group]) => {
+            const entries = group.entries;
+            const limit = options.maxRows > 0 ? options.maxRows : entries.length;
+            return {
+                id: `${nodeId}#${production}`,
+                production,
+                title: group.title,
+                rows: entries.slice(0, limit).map(featureRow),
+                truncated: entries.length > limit,
+            };
+        });
+}
+
+/**
+ * The view frame (Table 25): name tab «view» name : ViewDef, the expose and
+ * filter clauses top right, and a metadata block bottom right.
+ */
+export function viewFrame(index: ModelIndex, view: ViewSpec): ViewFrame {
+    const tab: TextLine[] = view.automatic
+        ? [line('frame-tab', `«${VIEW_KIND_TITLES[view.kind].replace(/View$/, ' view').toLowerCase()}» `, seg(view.name, 'name'))]
+        : [line('frame-tab', '«view» ', seg(quoteIfNeeded(view.name), 'name'),
+            ...(view.viewDefinition ? [' : ', seg(lastSegment(view.viewDefinition), 'type')] : []))];
+    const infoTopRight: TextLine[] = view.automatic ? [] : [
+        ...view.exposes.map(expose => line('frame-info', seg('expose', 'kw'), ` ${expose.text}`)),
+        ...view.filters.map(filter => line('frame-info', seg('filter', 'kw'), ` ${filter}`)),
+    ];
+    const element = index.get(view.elementId);
+    const infoBottomRight: TextLine[] = element?.metadata.length
+        ? element.metadata.map(name => line('frame-info', `«${name}»`))
+        : [];
+    return { viewId: view.id, production: 'framed-view', tab, infoTopRight, infoBottomRight };
+}

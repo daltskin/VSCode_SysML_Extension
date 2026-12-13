@@ -1,0 +1,161 @@
+/**
+ * Builds the text of name compartments, compartment rows, port labels and
+ * edge labels from the model, following the textual notation as the
+ * specification's representative-notation tables show it (Table 4, Table 9,
+ * Table 10). Keywords inside rows are separate `kw` segments; themes bold them.
+ */
+
+import type { FeatureEntry, ModelElement, ModelIndex, ModelRef } from '../model/modelIndex';
+import { lastSegment, quoteIfNeeded } from '../model/modelIndex';
+import { line, seg, type TextLine, type TextSegment } from './text';
+
+export interface LabelContext {
+    readonly index: ModelIndex;
+    /** Namespace the view is declared in; names outside it are shown qualified. */
+    readonly viewNamespaceId?: string;
+    /** Elements drawn as nodes in this view; their members need no qualification. */
+    readonly shown?: ReadonlySet<string>;
+}
+
+/** «keyword» line of a name compartment (BNF *-name-compartment). */
+export function keywordLine(element: ModelElement): TextLine {
+    return line('keyword', `«${keywordOf(element)}»`);
+}
+
+/** Keyword text inside the guillemets, e.g. "abstract part def", "ref part", "variant part". */
+export function keywordOf(element: ModelElement): string {
+    if (element.isDefinition) {
+        // DefinitionPrefix: BasicDefinitionPrefix = 'abstract' | 'variation'
+        const prefix = element.isAbstract ? 'abstract ' : element.isVariation ? 'variation ' : '';
+        return `${prefix}${element.kind}`;
+    }
+    return [...usagePrefix(element), element.isVariant ? 'variant' : '', element.kind].filter(Boolean).join(' ');
+}
+
+/** UsagePrefix keywords in textual order (8.2.2.6: direction, derived, abstract|variation, constant, ref). */
+function usagePrefix(element: ModelElement, includeRef = true): string[] {
+    return [
+        element.direction ?? '',
+        element.isDerived ? 'derived' : '',
+        element.isAbstract ? 'abstract' : element.isVariation ? 'variation' : '',
+        element.isConstant ? 'constant' : '',
+        includeRef && element.isReference && !/^(ref|perform|exhibit)\b/.test(element.kind) ? 'ref' : '',
+    ].filter(Boolean);
+}
+
+/** Full name compartment: keyword line, name line, detail lines. */
+export function nameCompartment(element: ModelElement, context: LabelContext, options: { inherited?: boolean; keyword?: boolean } = {}): TextLine[] {
+    const lines: TextLine[] = [];
+    if (options.keyword !== false) lines.push(keywordLine(element));
+    lines.push(...nameLines(element, context, options.inherited ?? false));
+    return lines;
+}
+
+/**
+ * Name line and detail lines (Table 4): a definition shows `<short> Name`; a
+ * usage `^<short> name : Type [m]`, then `subsets x` / `redefines x = v`.
+ */
+export function nameLines(element: ModelElement, context: LabelContext, inherited = false): TextLine[] {
+    const name: TextSegment[] = [];
+    if (inherited) name.push(seg('^', 'prefix'));
+    if (element.shortName) name.push(seg(`<${quoteIfNeeded(element.shortName)}> `, 'name'));
+    name.push(seg(displayedName(element, context), 'name'));
+    if (element.isDefinition) return [line('name', ...name)];
+
+    name.push(...typePart(element));
+    if (element.multiplicity) name.push(seg(` [${element.multiplicity}]`));
+    // A relationship drawn as an edge in this view is not repeated as text.
+    const details: TextLine[] = [];
+    const notDrawn = (ref: ModelRef): boolean => !ref.id || !context.shown?.has(ref.id);
+    for (const subset of element.subsets.filter(notDrawn)) details.push(line('detail', seg('subsets', 'kw'), ` ${subset.text}`));
+    for (const reference of element.references.filter(notDrawn)) details.push(line('detail', seg('references', 'kw'), ` ${reference.text}`));
+    for (const redefined of element.redefines.filter(notDrawn)) details.push(line('detail', seg('redefines', 'kw'), ` ${redefined.text}`));
+    if (element.value !== undefined) {
+        const target = details.length ? details : undefined;
+        const valueSegments = [seg(' = ', 'kw'), seg(element.value, 'value')];
+        if (target) {
+            const last = target[target.length - 1];
+            target[target.length - 1] = line(last.role, ...last.segments, ...valueSegments);
+        } else {
+            name.push(...valueSegments);
+        }
+    }
+    return [line('name', ...name), ...details];
+}
+
+/** The name as shown in a name compartment: qualified relative to the view namespace when needed (Table 4). */
+export function displayedName(element: ModelElement, context: LabelContext): string {
+    const own = element.name ? quoteIfNeeded(element.name) : element.displayName;
+    const path: string[] = [own];
+    let owner = context.index.owner(element);
+    while (owner && owner.id !== context.viewNamespaceId && !context.shown?.has(owner.id)) {
+        if (!owner.name) break;
+        path.unshift(quoteIfNeeded(owner.name));
+        owner = context.index.owner(owner);
+    }
+    // Stop at the top level when the view namespace is not an ancestor: the full qualified name.
+    return path.join('::');
+}
+
+function typePart(element: ModelElement): TextSegment[] {
+    if (!element.types.length) return [];
+    const types = element.types.map((ref, i) => `${i === 0 && element.conjugated ? '~' : ''}${ref.text}`).join(', ');
+    return [seg(' : '), seg(types, 'type')];
+}
+
+/**
+ * A row in a compartment (BNF *-compartment-element, Table 9 "Parts
+ * Compartment"): `el-prefix? UsagePrefix name : Type [m] ordered nonunique
+ * specializations = value`.
+ */
+export function featureRow(entry: FeatureEntry): TextLine {
+    const element = entry.element;
+    const segments: TextSegment[] = [];
+    if (entry.inherited) segments.push(seg('^', 'prefix'));
+    else if (element.isDerived) segments.push(seg('/', 'prefix'));
+    const prefix = usagePrefix(element).filter(keyword => keyword !== 'derived');
+    for (const keyword of prefix) segments.push(seg(keyword, 'kw'), seg(' '));
+    if (element.isVariant) segments.push(seg('variant', 'kw'), seg(' '));
+    if (element.shortName) segments.push(seg(`<${quoteIfNeeded(element.shortName)}> `, 'name'));
+    // `perform action2;` names the usage after the action it references: show it as written.
+    const namedByReference = !element.hasDeclaredName && element.references.length === 1;
+    segments.push(seg(namedByReference ? element.references[0].text
+        : element.name ? quoteIfNeeded(element.name) : element.displayName, 'name'));
+    segments.push(...typePart(element));
+    if (element.multiplicity) segments.push(seg(` [${element.multiplicity}]`));
+    if (element.isOrdered) segments.push(seg(' '), seg('ordered', 'kw'));
+    if (element.isNonunique) segments.push(seg(' '), seg('nonunique', 'kw'));
+    const specialization = (refs: readonly ModelRef[], word: string): void => {
+        for (const ref of refs) segments.push(seg(' '), seg(ref.notation ?? word, 'kw'), seg(` ${ref.text}`));
+    };
+    specialization(element.subsets, 'subsets');
+    if (!namedByReference) specialization(element.references, 'references');
+    specialization(element.redefines, 'redefines');
+    if (element.value !== undefined) segments.push(seg(' = ', 'kw'), seg(element.value, 'value'));
+    return line('row', ...segments);
+}
+
+/** Label of a port or parameter on a boundary (BNF port-label: `name : Type`). */
+export function portLabel(element: ModelElement, inherited = false): TextLine {
+    const segments: TextSegment[] = [];
+    if (inherited) segments.push(seg('^', 'prefix'));
+    segments.push(seg(element.name ? quoteIfNeeded(element.name) : element.displayName, 'name'));
+    segments.push(...typePart(element));
+    if (element.multiplicity) segments.push(seg(` [${element.multiplicity}]`));
+    return line('port-label', ...segments);
+}
+
+/** `«connection» name : Def` on a connection edge (BNF connection-label). */
+export function connectionLabel(element: ModelElement | undefined, keyword?: string): TextLine | undefined {
+    if (!element) return keyword ? line('edge-label', `«${keyword}»`) : undefined;
+    const segments: TextSegment[] = [];
+    if (keyword) segments.push(seg(`«${keyword}» `));
+    if (element.name) segments.push(seg(quoteIfNeeded(element.name), 'name'));
+    segments.push(...typePart(element));
+    return segments.length ? line('edge-label', ...segments) : undefined;
+}
+
+/** Simple label text for an element in navigation UI (tree, tab titles). */
+export function shortLabel(element: ModelElement): string {
+    return element.name || element.displayName || lastSegment(element.id);
+}
