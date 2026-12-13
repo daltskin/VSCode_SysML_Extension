@@ -39,6 +39,8 @@ export interface ViewSpec {
     readonly filters: readonly string[];
     readonly elementId?: string;
     readonly automatic: boolean;
+    /** A standard view not drawn yet (GridView, BrowserView, GeometryView), drawn as a General View instead. */
+    readonly unsupportedView?: string;
     /** A declared view that exposes nothing, showing what it is declared in: its exposes are not written in the model. */
     readonly implicitExposes?: boolean;
 }
@@ -49,6 +51,16 @@ const STANDARD_VIEWS: Readonly<Record<string, ViewKind>> = {
     ActionFlowView: 'actionFlow', afv: 'actionFlow',
     StateTransitionView: 'stateTransition', stv: 'stateTransition',
     SequenceView: 'sequence', sv: 'sequence',
+};
+
+/**
+ * The standard views not drawn yet (9.2.20): drawn as a General View, a
+ * BrowserView as its tree, and said so in the frame and the Diagrams view.
+ */
+const UNSUPPORTED_VIEWS: Readonly<Record<string, string>> = {
+    GridView: 'GridView', grv: 'GridView',
+    BrowserView: 'BrowserView', bv: 'BrowserView',
+    GeometryView: 'GeometryView', gev: 'GeometryView',
 };
 
 export const VIEW_KIND_TITLES: Readonly<Record<ViewKind, string>> = {
@@ -68,7 +80,8 @@ export function declaredViews(index: ModelIndex): ViewSpec[] {
 /** The view spec of a view usage element. */
 export function viewSpecOf(index: ModelIndex, element: ModelElement): ViewSpec {
     const chain = viewDefinitionChain(index, element);
-    const kind = chain.kind;
+    const unsupported = chain.unsupported;
+    const kind = unsupported ? 'general' : chain.kind;
     const exposes = [...element.view?.exposes ?? [], ...chain.exposes];
     const filters = [...element.view?.filters ?? [], ...chain.filters];
     const renderingText = element.view?.rendering ?? chain.rendering;
@@ -82,7 +95,9 @@ export function viewSpecOf(index: ModelIndex, element: ModelElement): ViewSpec {
         name: element.name || element.displayName,
         kind,
         viewDefinition: element.types[0]?.text,
-        rendering: renderingOf(renderingText),
+        // A BrowserView is the membership tree of what it shows (9.2.20): a General View drawn as a tree.
+        rendering: renderingOf(renderingText) ?? (unsupported === 'BrowserView' ? 'tree' : undefined),
+        ...(unsupported ? { unsupportedView: unsupported } : {}),
         namespaceId: owner && ownerKind ? automaticView(index, owner, ownerKind)?.namespaceId : namespaceOf(index, element),
         exposes: owner && ownerKind ? automaticExposes(index, owner, ownerKind)
             : exposes.map(text => exposeSpec(index, text, element.id)),
@@ -276,7 +291,7 @@ function renderingOf(text: string | undefined): ViewSpec['rendering'] {
 
 /** Follow the view definition and its specializations to a standard view kind. */
 function viewDefinitionChain(index: ModelIndex, view: ModelElement): {
-    kind: ViewKind; exposes: string[]; filters: string[]; rendering?: string;
+    kind: ViewKind; exposes: string[]; filters: string[]; rendering?: string; unsupported?: string;
 } {
     const exposes: string[] = [];
     const filters: string[] = [];
@@ -295,7 +310,8 @@ function viewDefinitionChain(index: ModelIndex, view: ModelElement): {
             refs = definition.specializes.length ? definition.specializes : definition.types;
             continue;
         }
-        return { kind: standard ?? 'other', exposes, filters, rendering };
+        const unsupported = UNSUPPORTED_VIEWS[lastSegment(ref.text)];
+        return { kind: standard ?? 'other', exposes, filters, rendering, ...(unsupported ? { unsupported } : {}) };
     }
     return { kind: 'general', exposes, filters, rendering };
 }

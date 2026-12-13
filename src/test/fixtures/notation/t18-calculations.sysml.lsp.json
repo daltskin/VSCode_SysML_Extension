@@ -1,0 +1,268 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 3,
+     "character": 0
+    },
+    "end": {
+     "line": 14,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "calc def",
+     "language": "sysml",
+     "name": "CalcDef1",
+     "declaredName": "CalcDef1",
+     "declaredShortName": null,
+     "displayName": "CalcDef1",
+     "symbolId": "5a8095dc-0a27-55e4-99d8-525901904333",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 22
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "calc",
+     "language": "sysml",
+     "name": "calc1",
+     "declaredName": "calc1",
+     "declaredShortName": null,
+     "displayName": "calc1",
+     "symbolId": "dc51aabb-b810-531d-b3b7-1e409d8cb634",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 5,
+       "character": 26
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "CalcDef1"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "calc1",
+       "sourceId": "dc51aabb-b810-531d-b3b7-1e409d8cb634",
+       "target": "CalcDef1",
+       "targetId": "5a8095dc-0a27-55e4-99d8-525901904333"
+      }
+     ]
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Container",
+     "declaredName": "Container",
+     "declaredShortName": null,
+     "displayName": "Container",
+     "symbolId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 4
+      },
+      "end": {
+       "line": 8,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "calc",
+       "language": "sysml",
+       "name": "calc2",
+       "declaredName": "calc2",
+       "declaredShortName": null,
+       "displayName": "calc2",
+       "symbolId": "19aad606-0c53-5c93-8cd2-e2aff3dffaa7",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 8
+        },
+        "end": {
+         "line": 7,
+         "character": 30
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "CalcDef1"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "calc2",
+         "sourceId": "19aad606-0c53-5c93-8cd2-e2aff3dffaa7",
+         "target": "CalcDef1",
+         "targetId": "5a8095dc-0a27-55e4-99d8-525901904333"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 4
+      },
+      "end": {
+       "line": 13,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::GeneralView",
+      "exposeTargets": "CalcDef1,calc1,Container"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::GeneralView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "calc1",
+   "sourceId": "dc51aabb-b810-531d-b3b7-1e409d8cb634",
+   "target": "CalcDef1",
+   "targetId": "5a8095dc-0a27-55e4-99d8-525901904333"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "calc2",
+   "sourceId": "19aad606-0c53-5c93-8cd2-e2aff3dffaa7",
+   "target": "CalcDef1",
+   "targetId": "5a8095dc-0a27-55e4-99d8-525901904333"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::GeneralView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::CalcDef1": {
+   "qualifiedName": "Fixture::CalcDef1",
+   "simpleName": "CalcDef1",
+   "kind": "calc def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::calc1": {
+   "qualifiedName": "Fixture::calc1",
+   "simpleName": "calc1",
+   "kind": "calc",
+   "isLibraryType": false,
+   "specializationChain": [
+    "CalcDef1"
+   ],
+   "specializes": [
+    "CalcDef1"
+   ],
+   "features": []
+  },
+  "Fixture::Container": {
+   "qualifiedName": "Fixture::Container",
+   "simpleName": "Container",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "calc2",
+     "kind": "CalculationUsage",
+     "type": "CalcDef1",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::Container::calc2": {
+   "qualifiedName": "Fixture::Container::calc2",
+   "simpleName": "calc2",
+   "kind": "calc",
+   "isLibraryType": false,
+   "specializationChain": [
+    "CalcDef1"
+   ],
+   "specializes": [
+    "CalcDef1"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

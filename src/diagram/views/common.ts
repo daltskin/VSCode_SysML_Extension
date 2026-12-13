@@ -182,6 +182,8 @@ export function viewFrame(index: ModelIndex, view: ViewSpec): ViewFrame {
         : [line('frame-tab', '«view» ', seg(quoteIfNeeded(view.name), 'name'),
             ...(view.viewDefinition ? [' : ', seg(lastSegment(view.viewDefinition), 'type')] : []))];
     const infoTopRight: TextLine[] = view.automatic ? [] : [
+        ...(view.unsupportedView ? [line('frame-info', seg(view.unsupportedView, 'kw'),
+            ` is not drawn yet: shown as a General View${view.unsupportedView === 'BrowserView' ? ' tree' : ''}`)] : []),
         ...(view.implicitExposes ? [] : view.exposes).map(expose => line('frame-info', seg('expose', 'kw'), ` ${expose.text}`)),
         ...view.filters.map(filter => line('frame-info', seg('filter', 'kw'), ` ${filter}`)),
     ];
@@ -231,8 +233,18 @@ export function connectionProduction(index: ModelIndex, connection: ModelConnect
         ? 'connection-graphical-directed' : production;
 }
 
-/** `«connection»` over `name : Def` in the middle of a named or typed connection (Table 11). */
+/** `«connection»` over `name : Def` in the middle of a named or typed connection (Table 11), multiplicities at its ends. */
 export function connectionLabels(element: ModelElement | undefined, connection: ModelConnection, production: Production): EdgeLabel[] {
+    const middle = middleLabels(element, connection, production);
+    // `connect [1] a to [0..*] b`: each end's multiplicity at that end, as a connection definition's (8.2.3.13).
+    const at = (placement: 'source' | 'target', multiplicity: string | undefined): EdgeLabel[] => {
+        const text = multiplicity?.replace(/^\[|\]$/g, '').trim();
+        return text ? [{ placement, lines: [line('edge-label', text)] }] : [];
+    };
+    return [...middle, ...at('source', connection.sourceMultiplicity), ...at('target', connection.targetMultiplicity)];
+}
+
+function middleLabels(element: ModelElement | undefined, connection: ModelConnection, production: Production): EdgeLabel[] {
     if (production === 'binding-connection') return [{ placement: 'center', lines: [line('edge-label', '=')] }];
     if (production === 'allocate-relationship') {
         const label = element?.name || element?.types.length ? connectionLabel(element) : undefined;

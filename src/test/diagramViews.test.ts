@@ -6,10 +6,11 @@
 import * as assert from 'assert';
 import { DEFAULT_METRICS } from '../diagram/layout/metrics';
 import { ModelIndex } from '../diagram/model/modelIndex';
-import { FixedWidthMeasurer } from '../diagram/notation/text';
+import { FixedWidthMeasurer, lineText } from '../diagram/notation/text';
 import { buildDiagramGraph, renderDiagram } from '../diagram/pipeline';
-import { exposedElements } from '../diagram/views/common';
+import { DEFAULT_NODE_OPTIONS, exposedElements } from '../diagram/views/common';
 import { portDirection } from '../diagram/views/interconnectionView';
+import { viewCatalog } from '../diagram/views/viewCatalog';
 import { declaredViews, normalizeFilter, passesFilters } from '../diagram/views/viewSpec';
 import type { SysMLElementDTO } from '../providers/sysmlModelTypes';
 import type { ElkLike } from '../diagram/layout/layout';
@@ -167,5 +168,51 @@ suite('Diagram views: port direction glyph (Table 9 "Part with Ports")', () => {
         assert.strictEqual(direction('conj'), 'out');
         assert.strictEqual(direction('both'), 'inout');
         assert.strictEqual(direction('own'), 'out', 'a port\'s own direction wins');
+    });
+});
+
+suite('Diagram views: standard views not drawn yet (9.2.20)', () => {
+    const typed = (name: string, definition: string): SysMLElementDTO => element('view', name, {
+        attributes: { exposeTargets: 'P::*' }, relationships: [typedBy(name, definition)],
+    });
+    const index = new ModelIndex({
+        version: 1,
+        elements: [element('package', 'P', {
+            children: [
+                element('part', 'pump'),
+                typed('grid', 'StandardViewDefinitions::GridView'),
+                typed('browser', 'StandardViewDefinitions::bv'),
+                typed('geometry', 'StandardViewDefinitions::GeometryView'),
+                typed('general', 'StandardViewDefinitions::GeneralView'),
+            ],
+        })],
+    });
+    const views = new Map(declaredViews(index).map(spec => [spec.name, spec]));
+
+    test('are drawn as a General View, a BrowserView as its tree, and the frame says so', () => {
+        const grid = views.get('grid');
+        const browser = views.get('browser');
+        assert.ok(grid && browser);
+        assert.strictEqual(grid.kind, 'general');
+        assert.strictEqual(grid.unsupportedView, 'GridView');
+        assert.strictEqual(browser.unsupportedView, 'BrowserView', 'by its short name too');
+        assert.strictEqual(browser.rendering, 'tree');
+        assert.strictEqual(views.get('geometry')?.unsupportedView, 'GeometryView');
+        const info = (name: string) => {
+            const spec = views.get(name);
+            assert.ok(spec);
+            return buildDiagramGraph(index, spec, DEFAULT_NODE_OPTIONS).frame.infoTopRight.map(lineText);
+        };
+        assert.strictEqual(info('grid')[0], 'GridView is not drawn yet: shown as a General View');
+        assert.strictEqual(info('browser')[0], 'BrowserView is not drawn yet: shown as a General View tree');
+        assert.ok(!info('general').some(text => text.includes('not drawn yet')));
+        assert.strictEqual(views.get('general')?.unsupportedView, undefined);
+    });
+
+    test('the Diagrams view names them for what they are', () => {
+        const declared = viewCatalog(index).find(node => node.id === 'declared');
+        const descriptions = new Map((declared?.children ?? []).map(node => [node.label, node.description]));
+        assert.strictEqual(descriptions.get('grid'), 'GridView (as GeneralView)');
+        assert.strictEqual(descriptions.get('general'), 'GeneralView');
     });
 });

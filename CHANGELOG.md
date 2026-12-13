@@ -62,9 +62,19 @@
   is drawn as an arrowhead on that connection, with its payload in the label.
 - **Export All Diagrams as SVG…** and an **Open Diagram** button on Model view items.
 - A getting-started walkthrough for the diagram workflow.
+- «alias» lines under a definition's or usage's name (Table 4 `definition-name-with-alias`), naming each
+  alias as the view names it.
+- End multiplicities of a binary connection (`connect [1] a to [0..*] b`) at its ends.
+- A `view` typed by GridView, BrowserView or GeometryView (also `grv`, `bv`, `gev`) says in its frame that the
+  kind is not drawn yet and is shown as a General View (a BrowserView as a tree); the Diagrams view names it
+  "GridView (as GeneralView)".
+- Conformance fixtures and tests for Tables 5-8 (attributes, enumerations, occurrences, items), 18-20 (calcs,
+  constraints, requirements), 24 (views and viewpoints) and 26 (metadata definitions).
 
 ### Fixed
 
+- A view usage owned by a part or definition is listed in its *views* compartment (Table 24); views were left
+  out of the feature list.
 - A binding or connection to an attribute of the part itself (`bind payload.mass = massBudget;`) is drawn,
   to a proxy on that part's boundary; a connection with an end that cannot be drawn no longer leaves a
   lone proxy dot behind.

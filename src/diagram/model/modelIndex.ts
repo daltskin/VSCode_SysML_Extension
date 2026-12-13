@@ -130,6 +130,9 @@ export interface ModelConnection {
      * (8.2.3.13, `n-ary-connection`).
      */
     readonly ends?: readonly ConnectionEnd[];
+    /** Multiplicities a binary connection's ends declare (`connect [1] a to [0..*] b`), as written. */
+    readonly sourceMultiplicity?: string;
+    readonly targetMultiplicity?: string;
 }
 
 /** An `import` of a namespace (7.5.3). */
@@ -166,6 +169,10 @@ export class ModelIndex {
     private readonly featureCache = new Map<string, readonly FeatureEntry[]>();
     private readonly flowEnds = new Map<string, { source: string; target: string; itemType?: string; isMessage?: boolean }>();
     private readonly naryEnds = new Map<string, ConnectionEnd[]>();
+    /** `alias A for T;`: the target as written, by alias id. */
+    private readonly aliasTargets = new Map<string, string>();
+    /** The aliases of each element, by target id (Table 4 `definition-name-with-alias`). */
+    private readonly aliasIds = new Map<string, string[]>();
     private containmentOnly = false;
     private currentUri: string | undefined;
     private readonly metadataUsages = new Map<string, readonly MetadataUsage[]>();
@@ -203,6 +210,7 @@ export class ModelIndex {
         }
         this.collectFlows();
         this.collectNaryConnections();
+        this.collectAliases();
         snapshots.forEach((snapshot, i) => this.collectErrors(snapshot, uris[i]));
     }
 
@@ -244,6 +252,11 @@ export class ModelIndex {
         return element;
     }
 
+    /** The aliases declared for an element (`alias A for T;`), in model order. */
+    aliasesOf(id: string): ModelElement[] {
+        return (this.aliasIds.get(id) ?? []).map(alias => this.elements.get(alias)).filter(isDefined);
+    }
+
     bySymbolId(symbolId: string | undefined): ModelElement | undefined {
         return symbolId ? this.get(this.bySymbol.get(symbolId)) : undefined;
     }
@@ -275,7 +288,8 @@ export class ModelIndex {
     }
 
     isFeature(element: ModelElement): boolean {
-        return !element.isDefinition && !NON_FEATURE_KINDS.has(element.kind) && element.kind !== 'view';
+        // A view usage is a feature too, listed in a "views" compartment (Table 24).
+        return !element.isDefinition && !NON_FEATURE_KINDS.has(element.kind);
     }
 
     /**
@@ -480,7 +494,17 @@ export class ModelIndex {
                 path: end.path, ...(end.name ? { name: end.name } : {}), ...(end.multiplicity ? { multiplicity: end.multiplicity } : {}),
             })));
         }
+        if (kind === 'alias' && attributes.aliasTarget !== undefined) this.aliasTargets.set(id, String(attributes.aliasTarget));
         for (const child of dto.children ?? []) this.add(child, element, element.isVariation, pending);
+    }
+
+    /** Aliases by the element they name, resolved where each alias is declared. */
+    private collectAliases(): void {
+        for (const [id, target] of this.aliasTargets) {
+            const alias = this.require(id);
+            const named = this.resolveName(target, alias.ownerId);
+            if (named) this.aliasIds.set(named.id, [...this.aliasIds.get(named.id) ?? [], id]);
+        }
     }
 
     private resolveRefs(element: Mutable<ModelElement>, dto: SysMLElementDTO): void {
@@ -546,6 +570,8 @@ export class ModelIndex {
             ...(relationship.guard ? { guard: relationship.guard } : {}),
             ...(relationship.effect ? { effect: relationship.effect } : {}),
             ...(relationship.isElse ? { isElse: true } : {}),
+            ...(relationship.sourceMultiplicity ? { sourceMultiplicity: relationship.sourceMultiplicity } : {}),
+            ...(relationship.targetMultiplicity ? { targetMultiplicity: relationship.targetMultiplicity } : {}),
         };
         if (kind === 'entryTransition') {
             // `entry; then s;` in a state's body: from the state's start to `s`, relative to the state.

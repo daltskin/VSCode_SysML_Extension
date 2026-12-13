@@ -44,7 +44,8 @@ export function loadFixture(name: string): Fixture {
     const source = readFileSync(join(FIXTURE_DIR, `${name}.sysml`), 'utf8');
     const model = JSON.parse(readFileSync(join(FIXTURE_DIR, `${name}.sysml.lsp.json`), 'utf8'));
     const rows = source.split(/\r?\n/)
-        .map(text => /^\/\/ spec: (Table \d+) \| (.*) \| (p\. \d+)\s*$/.exec(text))
+        // `p. ?`: the specification page has not been looked up yet.
+        .map(text => /^\/\/ spec: (Table \d+) \| (.*) \| (p\. (?:\d+|\?))\s*$/.exec(text))
         .filter((match): match is RegExpExecArray => match !== null)
         .map(match => ({ table: match[1], row: match[2], page: match[3] }));
     const index = new ModelIndex(model, [undefined]);

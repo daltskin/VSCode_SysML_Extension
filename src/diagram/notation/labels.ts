@@ -74,7 +74,7 @@ export function nameLines(element: ModelElement, context: LabelContext, inherite
         // `PartDef1 :> PartDef0` (Table 4, Name Compartment - Definition).
         const generals = element.specializes.filter(notDrawn);
         if (generals.length) name.push(seg(` ${generals[0].notation ?? ':>'} `, 'kw'), seg(generals.map(g => g.text).join(', '), 'type'));
-        return [line('name', ...name)];
+        return [line('name', ...name), ...aliasLines(element, context)];
     }
 
     name.push(...typePart(element));
@@ -93,7 +93,17 @@ export function nameLines(element: ModelElement, context: LabelContext, inherite
             name.push(...valueSegments);
         }
     }
-    return [line('name', ...name), ...details];
+    return [line('name', ...name), ...details, ...aliasLines(element, context)];
+}
+
+/**
+ * `«alias» P::Alias1, Q::Alias2` under the name (Table 4 `definition-name-with-alias`,
+ * `usage-name-with-alias`): the aliases declared for the element, named as the view names them.
+ */
+function aliasLines(element: ModelElement, context: LabelContext): TextLine[] {
+    const aliases = context.index.aliasesOf(element.id);
+    if (!aliases.length) return [];
+    return [line('detail', seg('«alias»', 'kw'), ` ${aliases.map(alias => displayedName(alias, context)).join(', ')}`)];
 }
 
 /**

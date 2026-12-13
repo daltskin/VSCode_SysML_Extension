@@ -220,4 +220,4 @@ Still worked around in `model/modelIndex.ts`:
 - Connection ends written with `::` (`connect camera::optics to camera::imaging`) are feature chains: resolved like `camera.optics`.
 - Variants named by reference (`variant part1;`) arrive as `ref` children with no name and no reference subsetting: shown by the referenced name in the `variants` compartment.
 
-Reported but not yet drawn: the «alias» lines of a definition's name compartment (Table 4), end multiplicities on connections.
+Standard views not drawn yet: GridView, BrowserView and GeometryView are drawn as a General View (a BrowserView as a tree) with a note in the frame.

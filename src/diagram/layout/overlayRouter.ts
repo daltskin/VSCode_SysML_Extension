@@ -159,3 +159,23 @@ export function placeLabel(route: readonly Point[], width: number, height: numbe
 function boxesOverlap(a: Box, b: Box): boolean {
     return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
+
+/** A label at one end of a route (end names, multiplicities): beside the segment that meets the end. */
+export function endLabel(route: readonly Point[], atSource: boolean, width: number, height: number, blockers: readonly Box[]): Box {
+    const [end, next] = atSource ? [route[0], route[1]] : [route[route.length - 1], route[route.length - 2]];
+    if (!end || !next) return { x: 0, y: 0, width, height };
+    const offset = 6;
+    const horizontal = Math.abs(end.y - next.y) < 0.5;
+    const along = horizontal ? Math.sign(next.x - end.x) : Math.sign(next.y - end.y);
+    const places: Box[] = horizontal
+        ? [
+            { x: along > 0 ? end.x + offset : end.x - offset - width, y: end.y - height - 2, width, height },
+            { x: along > 0 ? end.x + offset : end.x - offset - width, y: end.y + 2, width, height },
+        ]
+        : [
+            { x: end.x + 4, y: along > 0 ? end.y + offset : end.y - offset - height, width, height },
+            { x: end.x - 4 - width, y: along > 0 ? end.y + offset : end.y - offset - height, width, height },
+        ];
+    const overlaps = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    return places.find(p => !blockers.some(b => overlaps(p, b))) ?? places[0];
+}

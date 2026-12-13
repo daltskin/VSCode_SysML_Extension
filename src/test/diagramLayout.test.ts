@@ -86,7 +86,7 @@ suite('Diagram layout: properties over all notation fixtures', () => {
 
     test('every fixture names its specification row', () => {
         for (const name of fixtureNames()) {
-            assert.ok(loadFixture(name).rows.length > 0, `${name} has a "// spec: Table N | row | p. N" header`);
+            assert.ok(loadFixture(name).rows.length > 0, `${name} has a "// spec: Table N | row | p. N" header (p. ? when not looked up)`);
         }
     });
 });

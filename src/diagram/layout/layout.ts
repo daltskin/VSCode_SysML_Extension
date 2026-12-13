@@ -13,7 +13,7 @@ import { type TextLine, type TextMeasurer } from '../notation/text';
 import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode, GraphPort, PortSide } from '../views/graph';
 import { layoutLanes, type LaneLayout } from './laneLayout';
 import { findLineJumps, type LineJump } from './lineJumps';
-import { routeOverlayEdge } from './overlayRouter';
+import { endLabel, routeOverlayEdge } from './overlayRouter';
 
 /** Room an end marker takes on an edge before its first bend. */
 const MARKER_CLEARANCE = 16;
@@ -446,12 +446,23 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         const ends = new Set([...ancestors(edge.source), ...ancestors(edge.target)]);
         const obstacles = [...elkById.keys()].filter(id => id !== '__root__' && !ends.has(id)).map(elkBox).filter((b): b is Box => !!b);
         const measured = edge.labels.map(label => measureLines(measurer, label.lines));
+        const size = (lines: MeasuredLine[]) => ({ width: Math.ceil(blockWidth(lines)) + 4, height: blockHeight(lines) });
+        // The route leaves room for the middle labels; end labels (multiplicities) go beside the end they belong to.
+        const middle = edge.labels.map((label, i) => i).filter(i => edge.labels[i].placement === 'center');
         const route = routeOverlayEdge(source, target, {
             obstacles, slot, spacing: metrics.edgeNodeSpacing, labelObstacles: placedLabels,
-            labels: measured.map(lines => ({ width: Math.ceil(blockWidth(lines)) + 4, height: blockHeight(lines) })),
+            labels: middle.map(i => size(measured[i])),
         });
+        const boxes: Box[] = [];
+        middle.forEach((i, k) => { boxes[i] = route.labels[k]; });
         placedLabels.push(...route.labels);
-        overlayRoutes.set(edge.id, { points: route.points, labels: measured.map((lines, i) => ({ box: route.labels[i], lines })) });
+        edge.labels.forEach((label, i) => {
+            if (label.placement === 'center') return;
+            const { width, height } = size(measured[i]);
+            boxes[i] = endLabel(route.points, label.placement === 'source', width, height, [...obstacles, ...placedLabels]);
+            placedLabels.push(boxes[i]);
+        });
+        overlayRoutes.set(edge.id, { points: route.points, labels: measured.map((lines, i) => ({ box: boxes[i], lines })) });
     });
     // Content bounds, including overlay routes that leave the laid-out area.
     let minX = 0;

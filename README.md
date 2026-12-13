@@ -91,7 +91,8 @@ Problems panel. Its tooltip has the file, element count and Model Complexity Ind
 
 Five of the SysML v2 standard views are drawn: General, Interconnection, Action Flow, State Transition and
 Sequence. Each is available for an element (the automatic views), for a `view` usage in the model (with its
-`expose` members and `filter`), and in Markdown.
+`expose` members and `filter`), and in Markdown. A `view` typed by one of the other three (GridView, BrowserView,
+GeometryView) is drawn as a General View, a BrowserView as a tree, and its frame says so.
 
 <table>
 <tr>

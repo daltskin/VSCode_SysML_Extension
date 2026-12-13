@@ -1,0 +1,268 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 3,
+     "character": 0
+    },
+    "end": {
+     "line": 14,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "constraint def",
+     "language": "sysml",
+     "name": "ConstraintDef1",
+     "declaredName": "ConstraintDef1",
+     "declaredShortName": null,
+     "displayName": "ConstraintDef1",
+     "symbolId": "aa985e50-c4ce-5695-8339-c2c12137e60c",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 34
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "constraint",
+     "language": "sysml",
+     "name": "constraint1",
+     "declaredName": "constraint1",
+     "declaredShortName": null,
+     "displayName": "constraint1",
+     "symbolId": "461ff8a8-f592-5906-ab63-ccbe56d34e8e",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 5,
+       "character": 44
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "ConstraintDef1"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "constraint1",
+       "sourceId": "461ff8a8-f592-5906-ab63-ccbe56d34e8e",
+       "target": "ConstraintDef1",
+       "targetId": "aa985e50-c4ce-5695-8339-c2c12137e60c"
+      }
+     ]
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Container",
+     "declaredName": "Container",
+     "declaredShortName": null,
+     "displayName": "Container",
+     "symbolId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 4
+      },
+      "end": {
+       "line": 8,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "constraint",
+       "language": "sysml",
+       "name": "constraint2",
+       "declaredName": "constraint2",
+       "declaredShortName": null,
+       "displayName": "constraint2",
+       "symbolId": "1eebfe30-af42-5f1a-9d70-b0a88979f26d",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 8
+        },
+        "end": {
+         "line": 7,
+         "character": 48
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "ConstraintDef1"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "constraint2",
+         "sourceId": "1eebfe30-af42-5f1a-9d70-b0a88979f26d",
+         "target": "ConstraintDef1",
+         "targetId": "aa985e50-c4ce-5695-8339-c2c12137e60c"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 4
+      },
+      "end": {
+       "line": 13,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::GeneralView",
+      "exposeTargets": "ConstraintDef1,constraint1,Container"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::GeneralView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "constraint1",
+   "sourceId": "461ff8a8-f592-5906-ab63-ccbe56d34e8e",
+   "target": "ConstraintDef1",
+   "targetId": "aa985e50-c4ce-5695-8339-c2c12137e60c"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "constraint2",
+   "sourceId": "1eebfe30-af42-5f1a-9d70-b0a88979f26d",
+   "target": "ConstraintDef1",
+   "targetId": "aa985e50-c4ce-5695-8339-c2c12137e60c"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::GeneralView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::ConstraintDef1": {
+   "qualifiedName": "Fixture::ConstraintDef1",
+   "simpleName": "ConstraintDef1",
+   "kind": "constraint def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::constraint1": {
+   "qualifiedName": "Fixture::constraint1",
+   "simpleName": "constraint1",
+   "kind": "constraint",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ConstraintDef1"
+   ],
+   "specializes": [
+    "ConstraintDef1"
+   ],
+   "features": []
+  },
+  "Fixture::Container": {
+   "qualifiedName": "Fixture::Container",
+   "simpleName": "Container",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "constraint2",
+     "kind": "ConstraintUsage",
+     "type": "ConstraintDef1",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::Container::constraint2": {
+   "qualifiedName": "Fixture::Container::constraint2",
+   "simpleName": "constraint2",
+   "kind": "constraint",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ConstraintDef1"
+   ],
+   "specializes": [
+    "ConstraintDef1"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

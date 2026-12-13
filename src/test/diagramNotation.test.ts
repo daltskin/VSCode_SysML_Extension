@@ -28,12 +28,11 @@ suite('Diagram notation conformance: Table 4 (Definition and Usage)', () => {
     });
 
     test('Name Compartment - Definition (specialization), p. 34', async () => {
-        // The row also lists aliases («alias» P::PartDefAlias1, …); the language
-        // server does not report an alias's target, so they cannot be shown yet.
         const r = await renderFixture('t04-name-definition-specialized');
         const def1 = r.node('PartDef1');
-        assert.deepStrictEqual(texts(def1.header), ['«part def»', 'PartDef1 :> PartDef0']);
+        assert.deepStrictEqual(texts(def1.header), ['«part def»', 'PartDef1 :> PartDef0', '«alias» P::PartDefAlias1, Q::PartDefAlias2']);
         assert.deepStrictEqual(keywords(def1.header[1]), [':>']);
+        assert.deepStrictEqual(keywords(def1.header[2]), ['«alias»']);
     });
 
     test('Name Compartment - Definition (qualified name), p. 34', async () => {
@@ -875,6 +874,24 @@ suite('Diagram notation conformance: ports, connections, interfaces, allocations
         assert.deepStrictEqual(compartment(r.node('connection1'), 'ends'), ['end1 ::> part1', 'end2 ::> part2']);
     });
 
+    test('Connection with end multiplicities, at its ends, Table 11 p. 66', async () => {
+        const r = await renderFixture('t11-connection-multiplicity');
+        const edge = r.edge('connection-graphical', 'part1', 'part2');
+        assert.ok(edge.labels.includes('1') && edge.labels.includes('0..*'), `multiplicities in ${edge.labels}`);
+        const model = JSON.parse(readFileSync(join(FIXTURE_DIR, 't11-connection-multiplicity.sysml.lsp.json'), 'utf8'));
+        const index = new ModelIndex(model, [undefined]);
+        const graph = buildDiagramGraph(index, declaredViews(index)[0], DEFAULT_NODE_OPTIONS);
+        const labels = graph.edges.find(e => e.production === 'connection-graphical')?.labels ?? [];
+        const at = (placement: string) => labels.filter(label => label.placement === placement).flatMap(label => label.lines.map(lineText));
+        assert.deepStrictEqual(at('source'), ['1'], 'without brackets, at the source end');
+        assert.deepStrictEqual(at('target'), ['0..*']);
+        // Drawn beside their own ends, also when the connection is routed over a tree.
+        const x = (cls: string) => Number(new RegExp(`sysml-edge-label--${cls}"[^>]*><text[^>]*x="([\\d.]+)"`).exec(r.svg)?.[1]);
+        const [start, end] = [edge.points[0].x, edge.points[edge.points.length - 1].x];
+        assert.ok(Math.abs(x('source') - start) < Math.abs(x('source') - end), 'source multiplicity at part1');
+        assert.ok(Math.abs(x('target') - end) < Math.abs(x('target') - start), 'target multiplicity at part2');
+    });
+
     test('Connection Definition as a line between its end definitions, with and without direction, Table 11 p. 65', async () => {
         const r = await renderFixture('t11-connection-def-graphical');
         assert.ok(!r.scene.nodes.some(node => node.id.endsWith('ConnectionDef1')), 'the definition is a line, not a node');
@@ -1010,5 +1027,81 @@ suite('Diagram notation conformance: flows, actions and states compartments (Tab
     test('Exhibited By Compartment, Table 17 p. 117', async () => {
         const r = await renderFixture('t17-exhibited-by');
         assert.deepStrictEqual(compartment(r.node('operating'), 'exhibited by'), ['item1 : ItemDef1']);
+    });
+});
+
+/**
+ * One node per kind, shape by definition (square) or usage (rounded, dashed
+ * for a reference), «keyword» over the name, and the kind's compartment in an
+ * owner. Specification pages are not looked up yet (`p. ?` in the fixtures).
+ */
+suite('Diagram notation conformance: Tables 5-8, 18-20, 24, 26 (other definitions and usages)', () => {
+    const shape = (node: { production: string; corner: string; dashed: boolean }) => `${node.production} ${node.corner}${node.dashed ? ' dashed' : ''}`;
+
+    test('Attribute Definition, Attribute and Attributes Compartment, Table 5', async () => {
+        const r = await renderFixture('t05-attributes');
+        assert.strictEqual(shape(r.node('AttributeDef1')), 'attribute-def square');
+        assert.deepStrictEqual(texts(r.node('AttributeDef1').header), ['«attribute def»', 'AttributeDef1']);
+        assert.strictEqual(shape(r.node('attribute1')), 'attribute rounded');
+        assert.deepStrictEqual(texts(r.node('attribute1').header), ['«attribute»', 'attribute1 : AttributeDef1']);
+        assert.deepStrictEqual(compartment(r.node('Container'), 'attributes'), ['attribute2 : AttributeDef1', 'attribute3 : AttributeDef1 [0..1]']);
+        assert.ok(r.edge('definition', 'attribute1', 'AttributeDef1'));
+    });
+
+    test('Enumeration Definition with its Enums Compartment, Table 6', async () => {
+        const r = await renderFixture('t06-enumerations');
+        assert.strictEqual(shape(r.node('EnumDef1')), 'enumeration-def square');
+        assert.deepStrictEqual(texts(r.node('EnumDef1').header), ['«enum def»', 'EnumDef1']);
+        assert.deepStrictEqual(compartment(r.node('EnumDef1'), 'enums'), ['literal1', 'literal2', 'literal3']);
+    });
+
+    test('Occurrence Definition, Occurrence, reference and Occurrences Compartment, Table 7', async () => {
+        const r = await renderFixture('t07-occurrences');
+        assert.strictEqual(shape(r.node('OccurrenceDef1')), 'occurrence-def square');
+        assert.strictEqual(shape(r.node('occurrence1')), 'occurrence rounded');
+        assert.strictEqual(shape(r.node('occurrence2')), 'occurrence-ref rounded dashed');
+        assert.deepStrictEqual(texts(r.node('occurrence2').header), ['«ref occurrence»', 'occurrence2 : OccurrenceDef1']);
+        assert.deepStrictEqual(compartment(r.node('Container'), 'occurrences'), ['occurrence3 : OccurrenceDef1', 'ref occurrence4 : OccurrenceDef1']);
+    });
+
+    test('Item Definition, Item, reference and Items Compartment, Table 8', async () => {
+        const r = await renderFixture('t08-items');
+        assert.strictEqual(shape(r.node('ItemDef1')), 'item-def square');
+        assert.strictEqual(shape(r.node('item1')), 'item rounded');
+        assert.strictEqual(shape(r.node('item2')), 'item-ref rounded dashed');
+        assert.deepStrictEqual(texts(r.node('item2').header), ['«ref item»', 'item2 : ItemDef1']);
+        assert.deepStrictEqual(compartment(r.node('Container'), 'items'), ['item3 : ItemDef1', 'ref item4 : ItemDef1 [*]']);
+    });
+
+    for (const [table, fixture, kind, Def, use, title] of [
+        ['Table 18', 't18-calculations', 'calc', 'CalcDef1', 'calc', 'calcs'],
+        ['Table 19', 't19-constraints', 'constraint', 'ConstraintDef1', 'constraint', 'constraints'],
+        ['Table 20', 't20-requirements', 'requirement', 'RequirementDef1', 'requirement', 'requirements'],
+    ] as const) {
+        test(`${kind} definition, usage and compartment, ${table}`, async () => {
+            const r = await renderFixture(fixture);
+            assert.strictEqual(shape(r.node(Def)), `${kind}-def square`);
+            assert.deepStrictEqual(texts(r.node(Def).header), [`«${kind} def»`, Def]);
+            assert.strictEqual(shape(r.node(`${use}1`)), `${kind} rounded`);
+            assert.deepStrictEqual(texts(r.node(`${use}1`).header), [`«${kind}»`, `${use}1 : ${Def}`]);
+            assert.deepStrictEqual(compartment(r.node('Container'), title), [`${use}2 : ${Def}`]);
+            assert.ok(r.edge('definition', `${use}1`, Def));
+        });
+    }
+
+    test('View and Viewpoint Definitions, Viewpoint and Views Compartment, Table 24', async () => {
+        const r = await renderFixture('t24-views');
+        assert.strictEqual(shape(r.node('ViewDef1')), 'view-def square');
+        assert.deepStrictEqual(texts(r.node('ViewDef1').header), ['«view def»', 'ViewDef1']);
+        assert.strictEqual(shape(r.node('ViewpointDef1')), 'viewpoint-def square');
+        assert.strictEqual(shape(r.node('viewpoint1')), 'viewpoint rounded');
+        assert.deepStrictEqual(texts(r.node('viewpoint1').header), ['«viewpoint»', 'viewpoint1 : ViewpointDef1']);
+        assert.deepStrictEqual(compartment(r.node('Container'), 'views'), ['view2 : ViewDef1'], 'a view usage is listed as a feature');
+    });
+
+    test('Metadata Definition, Table 26', async () => {
+        const r = await renderFixture('t26-metadata');
+        assert.strictEqual(shape(r.node('MetadataDef1')), 'metadata-def square');
+        assert.deepStrictEqual(texts(r.node('MetadataDef1').header), ['«metadata def»', 'MetadataDef1']);
     });
 });

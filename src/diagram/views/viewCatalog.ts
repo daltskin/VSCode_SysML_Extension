@@ -51,7 +51,7 @@ function declaredGroup(index: ModelIndex, views: readonly ViewSpec[]): CatalogNo
     const viewNode = (view: ViewSpec): CatalogNode => ({
         id: `view:${view.id}`,
         label: view.name,
-        description: VIEW_KIND_TITLES[view.kind],
+        description: view.unsupportedView ? `${view.unsupportedView} (as GeneralView)` : VIEW_KIND_TITLES[view.kind],
         kind: 'view',
         viewId: view.id,
         viewKind: view.kind,
