@@ -177,8 +177,22 @@ function typePart(element: ModelElement): TextSegment[] {
  * Compartment"): `el-prefix? UsagePrefix name : Type [m] ordered nonunique
  * specializations = value`.
  */
-export function featureRow(entry: FeatureEntry, options: { variantKeyword?: boolean } = {}): TextLine {
+export function featureRow(
+    entry: FeatureEntry,
+    options: { variantKeyword?: boolean; connection?: { readonly kind: string; readonly source: string; readonly target: string; readonly itemType?: string; readonly isMessage?: boolean } } = {},
+): TextLine {
     const element = entry.element;
+    // An end (ends-compartment-element, 8.2.3.13): `name : Type` or `name ::> feature`, without the end keyword.
+    if (element.isEnd) {
+        const segments: TextSegment[] = [seg(element.name ? quoteIfNeeded(element.name) : element.displayName, 'name'), ...typePart(element)];
+        if (element.multiplicity) segments.push(seg(` [${element.multiplicity}]`));
+        for (const ref of element.references) segments.push(seg(' '), seg(ref.notation ?? '::>', 'kw'), seg(` ${ref.text}`));
+        return line('row', ...(entry.inherited ? [seg('^', 'prefix')] : []), ...segments);
+    }
+    // An anonymous allocation is listed by what it allocates (allocations-compartment-element).
+    if (options.connection && !element.name && !element.types.length) {
+        return line('row', ...(entry.inherited ? [seg('^', 'prefix')] : []), ...flowPrefix(element, options.connection.isMessage), ...connectionClause(options.connection, true));
+    }
     const segments: TextSegment[] = [];
     if (entry.inherited) segments.push(seg('^', 'prefix'));
     else if (element.isDerived) segments.push(seg('/', 'prefix'));
@@ -202,7 +216,30 @@ export function featureRow(entry: FeatureEntry, options: { variantKeyword?: bool
     if (!namedByReference) specialization(element.references, 'references');
     specialization(element.redefines, 'redefines');
     if (element.value !== undefined) segments.push(seg(' = ', 'kw'), seg(element.value, 'value'));
-    return line('row', ...segments);
+    // A connection, interface or allocation usage's declaration ends with what it connects
+    // (InterfaceUsageDeclaration, AllocationUsageDeclaration).
+    if (options.connection) segments.push(seg(' '), ...connectionClause(options.connection, false));
+    return line('row', ...(options.connection ? flowPrefix(element, options.connection.isMessage) : []), ...segments);
+}
+
+/** `succession` or `message` before a flow row (flows-compartment-element, 8.2.3.16). */
+function flowPrefix(element: ModelElement, isMessage = false): TextSegment[] {
+    return element.kind === 'succession flow' ? [seg('succession', 'kw'), seg(' ')]
+        : element.kind === 'message' || isMessage ? [seg('message', 'kw'), seg(' ')] : [];
+}
+
+/**
+ * What a connection, interface, allocation or flow usage connects, as its declaration
+ * ends: `connect a to b`, `allocate a to b`, `from a to b` (an anonymous flow: `a to b`).
+ */
+function connectionClause(
+    connection: { readonly kind: string; readonly source: string; readonly target: string; readonly itemType?: string }, anonymous: boolean,
+): TextSegment[] {
+    if (connection.kind === 'flow') {
+        return [...(connection.itemType && !anonymous ? [seg('of', 'kw'), seg(` ${connection.itemType} `)] : []),
+            ...(anonymous ? [] : [seg('from', 'kw'), seg(' ')]), seg(`${connection.source} `), seg('to', 'kw'), seg(` ${connection.target}`)];
+    }
+    return [seg(connection.kind === 'allocation' ? 'allocate' : 'connect', 'kw'), seg(` ${connection.source} `), seg('to', 'kw'), seg(` ${connection.target}`)];
 }
 
 /** Label of a port or parameter on a boundary (BNF port-label: `name : Type`). */

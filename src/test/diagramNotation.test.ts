@@ -860,3 +860,155 @@ suite('Diagram notation conformance: flows on connections (8.2.3.16)', () => {
         assert.strictEqual((r.svg.match(/sysml-flow-glyph/g) ?? []).length, 2);
     });
 });
+
+suite('Diagram notation conformance: ports, connections, interfaces, allocations (Tables 10-13)', () => {
+    test('Port Definition and Port, Table 10 p. 62', async () => {
+        const r = await renderFixture('t10-port-def-usage');
+        assert.strictEqual(r.node('PortDef1').production, 'port-def');
+        assert.deepStrictEqual(texts(r.node('port1').header), ['«port»', 'port1 : PortDef1']);
+        r.edge('definition', 'port1', 'PortDef1');
+    });
+
+    test('Connection Definition and Connection with an ends compartment, Table 11 pp. 65-66', async () => {
+        const r = await renderFixture('t11-connection-ends');
+        assert.deepStrictEqual(compartment(r.node('ConnectionDef1'), 'ends'), ['end1 : Part1', 'end2 : Part2']);
+        assert.deepStrictEqual(compartment(r.node('connection1'), 'ends'), ['end1 ::> part1', 'end2 ::> part2']);
+    });
+
+    test('Connection Definition as a line between its end definitions, with and without direction, Table 11 p. 65', async () => {
+        const r = await renderFixture('t11-connection-def-graphical');
+        assert.ok(!r.scene.nodes.some(node => node.id.endsWith('ConnectionDef1')), 'the definition is a line, not a node');
+        const plain = r.edge('connection-def-graphical', 'Part1', 'Part2');
+        for (const label of ['ConnectionDef1', 'end1 0..1', 'end2 1..*']) assert.ok(plain.labels.includes(label), `${label} in ${plain.labels}`);
+        const directed = r.edge('connection-def-graphical-directed', 'Part1', 'Part2');
+        for (const label of ['ConnectionDef2', 'sourceEnd 1..1', 'targetEnd 1..*']) assert.ok(directed.labels.includes(label), `${label} in ${directed.labels}`);
+        assert.ok(r.svg.includes('connection-def-graphical-directed'));
+    });
+
+    test('Connection Definition (n-ary with 3 ends), Table 11 p. 66', async () => {
+        const r = await renderFixture('t11-connection-def-nary');
+        const dot = r.scene.nodes.find(node => node.production === 'n-ary-def-connection-dot');
+        assert.ok(dot, 'a dot for the definition');
+        assert.deepStrictEqual(texts(dot.header), ['ConnectionDef1']);
+        const segments = r.scene.edges.filter(edge => edge.production === 'n-ary-def-segment');
+        assert.deepStrictEqual(segments.map(edge => edge.target.split('::').pop()).sort(), ['Part1', 'Part2', 'Part3']);
+        assert.ok(segments.some(edge => edge.labels.includes('end1 0..1')));
+    });
+
+    test('Connection (with direction indication), Table 11 p. 66', async () => {
+        const r = await renderFixture('t11-connection-direction');
+        const edge = r.edge('connection-graphical-directed', 'part1', 'part2');
+        assert.deepStrictEqual(edge.labels, ['connection2 : ConnectionDef2']);
+    });
+
+    test('Connections Compartment, Table 11 p. 67', async () => {
+        const r = await renderFixture('t11-connections-compartment');
+        assert.deepStrictEqual(compartment(r.node('part1'), 'connections'),
+            ['connection1 : ConnectionDef1 [1..*] connect a to b', 'connection2 : ConnectionDef2 connect b to a']);
+    });
+
+    test('Interface Definition and Interface Usage, Table 12 p. 75', async () => {
+        const r = await renderFixture('t12-interface-def-usage');
+        assert.deepStrictEqual(compartment(r.node('InterfaceDef1'), 'ends'), ['port1 : Port1', 'port2 : Port2']);
+        r.edge('definition', 'interface1', 'InterfaceDef1');
+    });
+
+    test('Interfaces Compartment, Table 12 p. 75', async () => {
+        const r = await renderFixture('t12-interfaces-compartment');
+        const rows = r.node('part1').compartments.find(c => c.title === 'interfaces')?.rows ?? [];
+        assert.deepStrictEqual(texts(rows), ['interface1 : InterfaceDef1 [1..*] connect pa to pb', 'interface2 : InterfaceDef2 connect pb to pa']);
+        assert.deepStrictEqual(keywords(rows[0]), ['connect', 'to']);
+    });
+
+    test('Interface in an interconnection view, Table 12 p. 75', async () => {
+        const r = await renderFixture('t12-interface-in-iv');
+        const edge = r.edge('interface-connection', 'part1.p4', 'part2.p2');
+        assert.deepStrictEqual(edge.labels, ['«interface» interface1 : InterfaceDef1']);
+    });
+
+    test('Allocation Definition, Table 13 p. 79', async () => {
+        const r = await renderFixture('t13-allocation-def-usage');
+        assert.strictEqual(r.node('AllocationDef1').production, 'allocation-def');
+    });
+
+    test('Allocation, Table 13 p. 79', async () => {
+        const r = await renderFixture('t13-allocation');
+        const edge = r.edge('allocate-relationship', 'part1', 'part2');
+        assert.deepStrictEqual(edge.labels, ['«allocate»']);
+        assert.ok(r.svg.includes('stroke-dasharray') || r.svg.includes('allocate-relationship'));
+    });
+
+    test('Allocation (with sub allocation), Table 13 p. 79', async () => {
+        const r = await renderFixture('t13-allocation-sub');
+        r.edge('allocate-relationship', 'part1', 'part2');
+        r.edge('allocate-relationship', 'action1', 'action2');
+    });
+
+    test('Allocations Compartment, Table 13 p. 79', async () => {
+        const r = await renderFixture('t13-allocations-compartment');
+        assert.deepStrictEqual(compartment(r.node('part3'), 'allocations'), ['allocate part1.part1a to part3', 'allocate part3 to part2.part2a']);
+    });
+});
+
+suite('Diagram notation conformance: flows, actions and states compartments (Tables 14, 15, 17)', () => {
+    test('Flow, Table 14 p. 81', async () => {
+        const r = await renderFixture('t14-flow');
+        r.edge('flow', 'action1.item1', 'action2.item1');
+    });
+
+    test('Flows Compartment, Table 14 p. 82', async () => {
+        const r = await renderFixture('t14-flows-compartment');
+        assert.deepStrictEqual(compartment(r.node('context'), 'flows'), [
+            'flow1 of ItemDef from part1.port1 to part2.port2',
+            'flow2 from action1.output to action2.input',
+            'action1.output to action2.input',
+            'succession action1.output to action2.input',
+            'message msg from part1.e1 to part2.e2',
+        ]);
+    });
+
+    test('Message (in Interconnection View), Table 14 p. 82', async () => {
+        const r = await renderFixture('t14-message-iv');
+        r.edge('flow', 'part1.ev1', 'part2.ev2');
+    });
+
+    test('Action Definition and Action, Table 15 pp. 87-88', async () => {
+        const r = await renderFixture('t15-action-def-usage');
+        assert.deepStrictEqual(compartment(r.node('ActionDef1'), 'parameters'), ['in x']);
+        assert.deepStrictEqual(compartment(r.node('action1'), 'parameters'), ['^in x']);
+    });
+
+    test('Actions, Perform Actions and Parameters Compartments, Table 15 p. 89', async () => {
+        const r = await renderFixture('t15-actions-compartments');
+        assert.deepStrictEqual(compartment(r.node('Part0'), 'actions'), ['action1 : ActionDef1 [1..*] ordered nonunique', 'action11']);
+        assert.deepStrictEqual(compartment(r.node('Part0'), 'perform actions'), ['action10', 'action2 : ActionDef2']);
+    });
+
+    test('Performed By Compartment, Table 15 p. 92', async () => {
+        const r = await renderFixture('t15-performed-by');
+        assert.deepStrictEqual(compartment(r.node('takePicture'), 'performed by'), ['camera', 'phone']);
+    });
+
+    test('State Definition and State, Table 17 pp. 114-115', async () => {
+        const r = await renderFixture('t17-state-def-usage');
+        assert.deepStrictEqual(compartment(r.node('state1'), 'states'), ['^s1']);
+        r.edge('definition', 'state1', 'StateDef1');
+    });
+
+    test('States and Exhibit States Compartments, Table 17 p. 117', async () => {
+        const r = await renderFixture('t17-states-compartments');
+        assert.deepStrictEqual(compartment(r.node('Part0'), 'states'), ['state1 : StateDef1 [1..*] ordered nonunique', 'state11']);
+        assert.deepStrictEqual(compartment(r.node('Part0'), 'exhibit states'), ['state10', 'state2 : StateDef2']);
+    });
+
+    test('Exhibit State and Exhibit (shorthand notation), Table 17 p. 116', async () => {
+        const r = await renderFixture('t17-exhibit');
+        r.edge('exhibit-edge', 'part1', 'state1');
+        assert.strictEqual(r.node('state2').production, 'exhibit-state-usage');
+    });
+
+    test('Exhibited By Compartment, Table 17 p. 117', async () => {
+        const r = await renderFixture('t17-exhibited-by');
+        assert.deepStrictEqual(compartment(r.node('operating'), 'exhibited by'), ['item1 : ItemDef1']);
+    });
+});

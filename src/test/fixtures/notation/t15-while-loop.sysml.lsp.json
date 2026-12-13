@@ -11,11 +11,11 @@
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
-     "line": 1,
+     "line": 2,
      "character": 0
     },
     "end": {
-     "line": 17,
+     "line": 18,
      "character": 1
     }
    },
@@ -30,11 +30,11 @@
      "symbolId": "19e2c402-b7f7-5f5b-93c4-11bc21b08ab1",
      "range": {
       "start": {
-       "line": 2,
+       "line": 3,
        "character": 4
       },
       "end": {
-       "line": 13,
+       "line": 14,
        "character": 5
       }
      },
@@ -49,11 +49,11 @@
        "symbolId": "fbe51669-76a0-5769-abde-d9139070ecc3",
        "range": {
         "start": {
-         "line": 3,
+         "line": 4,
          "character": 8
         },
         "end": {
-         "line": 3,
+         "line": 4,
          "character": 33
         }
        },
@@ -82,11 +82,11 @@
        "symbolId": "91b0cec5-e50c-5df7-9a38-dc33d472d477",
        "range": {
         "start": {
-         "line": 4,
+         "line": 5,
          "character": 8
         },
         "end": {
-         "line": 4,
+         "line": 5,
          "character": 34
         }
        },
@@ -115,11 +115,11 @@
        "symbolId": "48d4ed0c-3a80-5b4e-9853-fd33b0bdc5a7",
        "range": {
         "start": {
-         "line": 5,
+         "line": 6,
          "character": 8
         },
         "end": {
-         "line": 5,
+         "line": 6,
          "character": 42
         }
        },
@@ -148,11 +148,11 @@
        "symbolId": "48aefd6a-3a98-537c-b0f7-36693158203d",
        "range": {
         "start": {
-         "line": 7,
+         "line": 8,
          "character": 13
         },
         "end": {
-         "line": 7,
+         "line": 8,
          "character": 27
         }
        },
@@ -173,11 +173,11 @@
        "symbolId": "040c5a1f-32c1-5625-be64-e3c62faf89a2",
        "range": {
         "start": {
-         "line": 8,
+         "line": 9,
          "character": 13
         },
         "end": {
-         "line": 11,
+         "line": 12,
          "character": 9
         }
        },
@@ -192,11 +192,11 @@
          "symbolId": "5c30e4a5-7141-59fa-be4e-df4776a1f1e9",
          "range": {
           "start": {
-           "line": 9,
+           "line": 10,
            "character": 12
           },
           "end": {
-           "line": 9,
+           "line": 10,
            "character": 28
           }
          },
@@ -217,11 +217,11 @@
          "symbolId": "18cbd16a-58f5-59a8-9758-1826856fdb24",
          "range": {
           "start": {
-           "line": 10,
+           "line": 11,
            "character": 17
           },
           "end": {
-           "line": 10,
+           "line": 11,
            "character": 43
           }
          },
@@ -283,11 +283,11 @@
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
-       "line": 14,
+       "line": 15,
        "character": 4
       },
       "end": {
-       "line": 16,
+       "line": 17,
        "character": 5
       }
      },

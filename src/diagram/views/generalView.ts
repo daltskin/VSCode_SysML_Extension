@@ -16,7 +16,7 @@ import type { ModelElement, ModelIndex, ModelRef } from '../model/modelIndex';
 import type { Production } from '../notation/catalogue';
 import type { LabelContext } from '../notation/labels';
 import { line } from '../notation/text';
-import { CONNECTION_PRODUCTIONS, connectionLabels, DEFAULT_NODE_OPTIONS, elementNode, exposedConnections, exposedElements, viewFrame, type NodeOptions } from './common';
+import { connectionLabels, connectionProduction, DEFAULT_NODE_OPTIONS, definitionEnds, elementNode, exposedConnections, exposedElements, isDirectedDefinition, semanticClasses, viewFrame, type NodeOptions } from './common';
 import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode } from './graph';
 import { viewSpecOf, type ViewSpec } from './viewSpec';
 
@@ -62,7 +62,16 @@ function buildScope(
         return [...element.types, ...element.subsets, ...element.references].map(ref => ref.id).find(id => !!id && exposedIds.has(id));
     };
     const includes = exposed.filter(element => includeTarget(element));
-    const elements = exposed.filter(element => !includes.includes(element));
+    // A connection definition whose ends' definitions are all drawn is a line between them
+    // (binary) or a dot with a segment to each (n-ary), not a node (Table 11, pp. 65-66).
+    const endTypes = (definition: ModelElement): string[] | undefined => {
+        if (!/^(connection|interface|allocation) def$/.test(definition.kind)) return undefined;
+        const ends = definitionEnds(index, definition);
+        const types = ends.map(end => index.definitionsOf(end)[0]?.id);
+        return ends.length >= 2 && types.every(id => !!id && exposedIds.has(id) && id !== definition.id) ? types as string[] : undefined;
+    };
+    const graphicalDefs = exposed.filter(element => endTypes(element));
+    const elements = exposed.filter(element => !includes.includes(element) && !graphicalDefs.includes(element));
     const shown = new Set(elements.map(element => element.id));
     const nodeId = (elementId: string): string => `${prefix}${elementId}`;
     const exposedNamespaces = new Set(view.exposes.filter(e => e.mode !== 'element' && e.targetId).map(e => e.targetId as string));
@@ -88,6 +97,7 @@ function buildScope(
     // Features drawn as nodes or edges are left out of compartments.
     const omit = new Set(shown);
     const seen = new Set<string>();
+    const extraNodes: GraphNode[] = [];
     const addEdge = (
         production: Production, source: string, target: string | undefined, layoutReversed: boolean,
         extra: { labels?: EdgeLabel[]; elementId?: string; merge?: boolean; overlay?: boolean } = {},
@@ -148,15 +158,44 @@ function buildScope(
         }
     }
 
+    for (const definition of graphicalDefs) {
+        const ends = definitionEnds(index, definition);
+        const types = endTypes(definition) as string[];
+        const endLabel = (end: ModelElement, placement: 'source' | 'target'): EdgeLabel[] => {
+            const lines = [...(end.name ? [line('edge-label', end.name)] : []), ...(end.multiplicity ? [line('edge-label', end.multiplicity)] : [])];
+            return lines.length ? [{ placement, lines }] : [];
+        };
+        const name = definition.name ? [line('edge-label', definition.name)] : [];
+        if (ends.length === 2) {
+            const production: Production = isDirectedDefinition(index, definition) ? 'connection-def-graphical-directed' : 'connection-def-graphical';
+            addEdge(production, types[0], types[1], false, {
+                elementId: definition.id,
+                labels: [...(name.length ? [{ placement: 'center' as const, lines: name }] : []), ...endLabel(ends[0], 'source'), ...endLabel(ends[1], 'target')],
+            });
+            continue;
+        }
+        // n-ary-connection-def: the dot, labelled with the definition's name, and a segment to each end's definition.
+        const dotId = nodeId(`${definition.id}#dot`);
+        extraNodes.push({
+            id: dotId, production: 'n-ary-def-connection-dot', elementId: definition.id, header: name,
+            compartments: [], children: [], ports: [], classes: semanticClasses(definition).filter(c => c.startsWith('sysml-meta-')),
+        });
+        ends.forEach((end, i) => edges.push({
+            id: `${prefix}n-ary-def-segment:${definition.id}#${i}`, production: 'n-ary-def-segment', elementId: definition.id,
+            source: dotId, target: nodeId(types[i]), labels: endLabel(end, 'target'), layoutReversed: i % 2 === 1, classes: [],
+        }));
+    }
+
     // Connections between shown elements (Table 11): an edge from the deepest
     // shown element on each end's feature path.
     const exposedConnectionIds = exposedConnections(index, view);
     for (const connection of index.connections) {
-        const production = CONNECTION_PRODUCTIONS[connection.kind];
+        const production = connectionProduction(index, connection);
         if (!production) continue;
         // N-ary connections are drawn in interconnection views (a dot with segments), not between tree nodes.
         if (connection.ends) continue;
-        if (connection.elementId && !exposedConnectionIds.has(connection.elementId)) continue;
+        // An allocation is a relationship between what it allocates: drawn whenever both are (Table 13).
+        if (connection.kind !== 'allocation' && connection.elementId && !exposedConnectionIds.has(connection.elementId)) continue;
         if (connection.elementId && shown.has(connection.elementId)) continue;
         const source = shownEnd(index, connection.source, connection.contextId, shown);
         const target = shownEnd(index, connection.target, connection.contextId, shown);
@@ -176,7 +215,7 @@ function buildScope(
         const children = elements.filter(child => parentOf.get(child.id) === element.id).map(build);
         return children.length ? { ...node, compartments: [], children } : node;
     };
-    const nodes = elements.filter(element => !parentOf.has(element.id)).map(build);
+    const nodes = [...elements.filter(element => !parentOf.has(element.id)).map(build), ...extraNodes];
 
     // Views nested in this view: framed views of their own (Table 25 "General View").
     const viewElement = index.get(view.elementId);
@@ -200,7 +239,13 @@ function buildScope(
 /** The deepest element on a connection end's feature path that is drawn. */
 function shownEnd(index: ModelIndex, path: string, contextId: string, shown: ReadonlySet<string>): string | undefined {
     const chain = index.resolvePath(path, contextId) ?? [];
-    for (let i = chain.length - 1; i >= 0; i--) if (shown.has(chain[i].id)) return chain[i].id;
+    for (let i = chain.length - 1; i >= 0; i--) {
+        if (shown.has(chain[i].id)) return chain[i].id;
+        // `allocate part1.action1 to …` where action1 is `perform action1;`: the action it performs (Table 13).
+        const performed = /^(perform action|exhibit state)$/.test(chain[i].kind)
+            ? [...chain[i].references, ...chain[i].subsets].find(ref => ref.id && shown.has(ref.id))?.id : undefined;
+        if (performed) return performed;
+    }
     return undefined;
 }
 

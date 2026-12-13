@@ -239,7 +239,6 @@
        },
        "children": [],
        "attributes": {
-        "partType": "Reply",
         "actionExpression": "reply : Reply"
        },
        "relationships": []

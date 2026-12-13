@@ -1,0 +1,442 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 17,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "item def",
+     "language": "sysml",
+     "name": "ItemDef1",
+     "declaredName": "ItemDef1",
+     "declaredShortName": null,
+     "displayName": "ItemDef1",
+     "symbolId": "984b367c-8d28-5b70-b469-c5218d9873cb",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 6,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "item",
+       "language": "sysml",
+       "name": "item1_1",
+       "declaredName": "item1_1",
+       "declaredShortName": null,
+       "displayName": "item1_1",
+       "symbolId": "001bd67a-ebcc-5b48-860d-8d85f126527d",
+       "range": {
+        "start": {
+         "line": 3,
+         "character": 8
+        },
+        "end": {
+         "line": 3,
+         "character": 24
+        }
+       },
+       "children": [],
+       "attributes": {
+        "direction": "in"
+       },
+       "relationships": []
+      },
+      {
+       "type": "item",
+       "language": "sysml",
+       "name": "item1_2",
+       "declaredName": "item1_2",
+       "declaredShortName": null,
+       "displayName": "item1_2",
+       "symbolId": "af2b7c0f-7a0d-51ef-8a4c-1c13fd5fdb1b",
+       "range": {
+        "start": {
+         "line": 4,
+         "character": 8
+        },
+        "end": {
+         "line": 4,
+         "character": 25
+        }
+       },
+       "children": [],
+       "attributes": {
+        "direction": "out"
+       },
+       "relationships": []
+      },
+      {
+       "type": "item",
+       "language": "sysml",
+       "name": "item1_3",
+       "declaredName": "item1_3",
+       "declaredShortName": null,
+       "displayName": "item1_3",
+       "symbolId": "3d551f24-920c-5f2d-a917-d80dbade5156",
+       "range": {
+        "start": {
+         "line": 5,
+         "character": 8
+        },
+        "end": {
+         "line": 5,
+         "character": 24
+        }
+       },
+       "children": [],
+       "attributes": {
+        "direction": "in"
+       },
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "item def",
+     "language": "sysml",
+     "name": "ItemDef2",
+     "declaredName": "ItemDef2",
+     "declaredShortName": null,
+     "displayName": "ItemDef2",
+     "symbolId": "79e4cba8-b3b7-5e36-96b7-63df6a57f401",
+     "range": {
+      "start": {
+       "line": 7,
+       "character": 4
+      },
+      "end": {
+       "line": 7,
+       "character": 22
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "action",
+     "language": "sysml",
+     "name": "context",
+     "declaredName": "context",
+     "declaredShortName": null,
+     "displayName": "context",
+     "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 4
+      },
+      "end": {
+       "line": 13,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "action1",
+       "declaredName": "action1",
+       "declaredShortName": null,
+       "displayName": "action1",
+       "symbolId": "0aa7e3a5-2d37-5462-ad73-ee6195f9a507",
+       "range": {
+        "start": {
+         "line": 9,
+         "character": 8
+        },
+        "end": {
+         "line": 12,
+         "character": 9
+        }
+       },
+       "children": [
+        {
+         "type": "ref",
+         "language": "sysml",
+         "name": "param1",
+         "declaredName": "param1",
+         "declaredShortName": null,
+         "displayName": "param1",
+         "symbolId": "999cfe28-d112-5538-894e-506caf7db092",
+         "range": {
+          "start": {
+           "line": 10,
+           "character": 12
+          },
+          "end": {
+           "line": 10,
+           "character": 36
+          }
+         },
+         "children": [],
+         "attributes": {
+          "partType": "ItemDef1",
+          "direction": "inout"
+         },
+         "relationships": [
+          {
+           "type": "typing",
+           "language": "kerml",
+           "source": "param1",
+           "sourceId": "999cfe28-d112-5538-894e-506caf7db092",
+           "target": "ItemDef1",
+           "targetId": "984b367c-8d28-5b70-b469-c5218d9873cb"
+          }
+         ]
+        },
+        {
+         "type": "ref",
+         "language": "sysml",
+         "name": "param2",
+         "declaredName": "param2",
+         "declaredShortName": null,
+         "displayName": "param2",
+         "symbolId": "47e29bf5-ae9c-59f1-b8a7-f508080c42d6",
+         "range": {
+          "start": {
+           "line": 11,
+           "character": 12
+          },
+          "end": {
+           "line": 11,
+           "character": 34
+          }
+         },
+         "children": [],
+         "attributes": {
+          "partType": "ItemDef2",
+          "direction": "out"
+         },
+         "relationships": [
+          {
+           "type": "typing",
+           "language": "kerml",
+           "source": "param2",
+           "sourceId": "47e29bf5-ae9c-59f1-b8a7-f508080c42d6",
+           "target": "ItemDef2",
+           "targetId": "79e4cba8-b3b7-5e36-96b7-63df6a57f401"
+          }
+         ]
+        }
+       ],
+       "attributes": {},
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 14,
+       "character": 4
+      },
+      "end": {
+       "line": 16,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::ActionFlowView",
+      "exposeTargets": "context"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::ActionFlowView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "param1",
+   "sourceId": "999cfe28-d112-5538-894e-506caf7db092",
+   "target": "ItemDef1",
+   "targetId": "984b367c-8d28-5b70-b469-c5218d9873cb"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "param2",
+   "sourceId": "47e29bf5-ae9c-59f1-b8a7-f508080c42d6",
+   "target": "ItemDef2",
+   "targetId": "79e4cba8-b3b7-5e36-96b7-63df6a57f401"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::ActionFlowView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [
+  {
+   "name": "context",
+   "actions": [
+    {
+     "name": "action1",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 8
+      },
+      "end": {
+       "line": 12,
+       "character": 9
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    }
+   ],
+   "decisions": [],
+   "flows": [],
+   "states": [],
+   "range": {
+    "start": {
+     "line": 8,
+     "character": 4
+    },
+    "end": {
+     "line": 13,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "resolvedTypes": {
+  "Fixture::ItemDef1": {
+   "qualifiedName": "Fixture::ItemDef1",
+   "simpleName": "ItemDef1",
+   "kind": "item def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "item1_1",
+     "kind": "ItemUsage",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "item1_2",
+     "kind": "ItemUsage",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "item1_3",
+     "kind": "ItemUsage",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::ItemDef2": {
+   "qualifiedName": "Fixture::ItemDef2",
+   "simpleName": "ItemDef2",
+   "kind": "item def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::context::action1::param1": {
+   "qualifiedName": "Fixture::context::action1::param1",
+   "simpleName": "param1",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ItemDef1"
+   ],
+   "specializes": [
+    "ItemDef1"
+   ],
+   "features": []
+  },
+  "Fixture::context::action1::param2": {
+   "qualifiedName": "Fixture::context::action1::param2",
+   "simpleName": "param2",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ItemDef2"
+   ],
+   "specializes": [
+    "ItemDef2"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

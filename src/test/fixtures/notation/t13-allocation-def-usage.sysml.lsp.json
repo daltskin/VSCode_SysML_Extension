@@ -1,0 +1,173 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 2,
+     "character": 0
+    },
+    "end": {
+     "line": 9,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "allocation def",
+     "language": "sysml",
+     "name": "AllocationDef1",
+     "declaredName": "AllocationDef1",
+     "declaredShortName": null,
+     "displayName": "AllocationDef1",
+     "symbolId": "201cc7bc-2263-5efd-a87e-61cad98450df",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 34
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "allocation",
+     "language": "sysml",
+     "name": "allocation1",
+     "declaredName": "allocation1",
+     "declaredShortName": null,
+     "displayName": "allocation1",
+     "symbolId": "4cb62505-9adc-50d8-a485-4a1b97b547dc",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 44
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "AllocationDef1"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "allocation1",
+       "sourceId": "4cb62505-9adc-50d8-a485-4a1b97b547dc",
+       "target": "AllocationDef1",
+       "targetId": "201cc7bc-2263-5efd-a87e-61cad98450df"
+      }
+     ]
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 8,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::GeneralView",
+      "exposeTargets": "AllocationDef1,allocation1"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::GeneralView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "allocation1",
+   "sourceId": "4cb62505-9adc-50d8-a485-4a1b97b547dc",
+   "target": "AllocationDef1",
+   "targetId": "201cc7bc-2263-5efd-a87e-61cad98450df"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::GeneralView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::AllocationDef1": {
+   "qualifiedName": "Fixture::AllocationDef1",
+   "simpleName": "AllocationDef1",
+   "kind": "allocation def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::allocation1": {
+   "qualifiedName": "Fixture::allocation1",
+   "simpleName": "allocation1",
+   "kind": "allocation",
+   "isLibraryType": false,
+   "specializationChain": [
+    "AllocationDef1"
+   ],
+   "specializes": [
+    "AllocationDef1"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

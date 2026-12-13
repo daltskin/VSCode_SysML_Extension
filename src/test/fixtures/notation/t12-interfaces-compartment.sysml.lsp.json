@@ -1,0 +1,358 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 13,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "interface def",
+     "language": "sysml",
+     "name": "InterfaceDef1",
+     "declaredName": "InterfaceDef1",
+     "declaredShortName": null,
+     "displayName": "InterfaceDef1",
+     "symbolId": "2c63395b-14a5-5d70-bf27-6c3c37dfb7fe",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 2,
+       "character": 32
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "interface def",
+     "language": "sysml",
+     "name": "InterfaceDef2",
+     "declaredName": "InterfaceDef2",
+     "declaredShortName": null,
+     "displayName": "InterfaceDef2",
+     "symbolId": "63ffbd7a-3b06-58bd-8046-bb3c2d8fad92",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 32
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part",
+     "language": "sysml",
+     "name": "part1",
+     "declaredName": "part1",
+     "declaredShortName": null,
+     "displayName": "part1",
+     "symbolId": "1d09f243-d6a8-579d-9ef1-82e7203b9377",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 9,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "pa",
+       "declaredName": "pa",
+       "declaredShortName": null,
+       "displayName": "pa",
+       "symbolId": "e82deaa1-6dd2-539f-86d1-211399cd0e93",
+       "range": {
+        "start": {
+         "line": 5,
+         "character": 8
+        },
+        "end": {
+         "line": 5,
+         "character": 16
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "pb",
+       "declaredName": "pb",
+       "declaredShortName": null,
+       "displayName": "pb",
+       "symbolId": "8675e265-6db1-586f-be16-a3234d29d797",
+       "range": {
+        "start": {
+         "line": 6,
+         "character": 8
+        },
+        "end": {
+         "line": 6,
+         "character": 16
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "interface",
+       "language": "sysml",
+       "name": "interface1",
+       "declaredName": "interface1",
+       "declaredShortName": null,
+       "displayName": "interface1",
+       "symbolId": "c6a08ffc-59ff-54c5-80bd-b040319bbee5",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 8
+        },
+        "end": {
+         "line": 7,
+         "character": 69
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "InterfaceDef1",
+        "multiplicity": "1..*"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "interface1",
+         "sourceId": "c6a08ffc-59ff-54c5-80bd-b040319bbee5",
+         "target": "InterfaceDef1",
+         "targetId": "2c63395b-14a5-5d70-bf27-6c3c37dfb7fe"
+        }
+       ],
+       "ends": [
+        {
+         "path": "pa"
+        },
+        {
+         "path": "pb"
+        }
+       ]
+      },
+      {
+       "type": "interface",
+       "language": "sysml",
+       "name": "interface2",
+       "declaredName": "interface2",
+       "declaredShortName": null,
+       "displayName": "interface2",
+       "symbolId": "8cfd2d15-3553-5679-b0dc-ffc7c6f53407",
+       "range": {
+        "start": {
+         "line": 8,
+         "character": 8
+        },
+        "end": {
+         "line": 8,
+         "character": 62
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "InterfaceDef2"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "interface2",
+         "sourceId": "8cfd2d15-3553-5679-b0dc-ffc7c6f53407",
+         "target": "InterfaceDef2",
+         "targetId": "63ffbd7a-3b06-58bd-8046-bb3c2d8fad92"
+        }
+       ],
+       "ends": [
+        {
+         "path": "pb"
+        },
+        {
+         "path": "pa"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 10,
+       "character": 4
+      },
+      "end": {
+       "line": 12,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::GeneralView",
+      "exposeTargets": "part1"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::GeneralView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "interface1",
+   "sourceId": "c6a08ffc-59ff-54c5-80bd-b040319bbee5",
+   "target": "InterfaceDef1",
+   "targetId": "2c63395b-14a5-5d70-bf27-6c3c37dfb7fe"
+  },
+  {
+   "type": "connection",
+   "language": "sysml",
+   "source": "pa",
+   "target": "pb",
+   "name": "interface1",
+   "symbolId": "c6a08ffc-59ff-54c5-80bd-b040319bbee5"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "interface2",
+   "sourceId": "8cfd2d15-3553-5679-b0dc-ffc7c6f53407",
+   "target": "InterfaceDef2",
+   "targetId": "63ffbd7a-3b06-58bd-8046-bb3c2d8fad92"
+  },
+  {
+   "type": "connection",
+   "language": "sysml",
+   "source": "pb",
+   "target": "pa",
+   "name": "interface2",
+   "symbolId": "8cfd2d15-3553-5679-b0dc-ffc7c6f53407"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::GeneralView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::InterfaceDef1": {
+   "qualifiedName": "Fixture::InterfaceDef1",
+   "simpleName": "InterfaceDef1",
+   "kind": "interface def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::InterfaceDef2": {
+   "qualifiedName": "Fixture::InterfaceDef2",
+   "simpleName": "InterfaceDef2",
+   "kind": "interface def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::part1::interface1": {
+   "qualifiedName": "Fixture::part1::interface1",
+   "simpleName": "interface1",
+   "kind": "interface",
+   "isLibraryType": false,
+   "specializationChain": [
+    "InterfaceDef1"
+   ],
+   "specializes": [
+    "InterfaceDef1"
+   ],
+   "features": []
+  },
+  "Fixture::part1::interface2": {
+   "qualifiedName": "Fixture::part1::interface2",
+   "simpleName": "interface2",
+   "kind": "interface",
+   "isLibraryType": false,
+   "specializationChain": [
+    "InterfaceDef2"
+   ],
+   "specializes": [
+    "InterfaceDef2"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

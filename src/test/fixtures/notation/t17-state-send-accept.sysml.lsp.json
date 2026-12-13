@@ -203,7 +203,6 @@
          },
          "children": [],
          "attributes": {
-          "partType": "Pong",
           "actionExpression": "pong : Pong",
           "stateAction": "do"
          },

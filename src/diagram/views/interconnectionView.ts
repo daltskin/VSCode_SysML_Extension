@@ -23,7 +23,7 @@ import type { FeatureEntry, ModelConnection, ModelElement, ModelIndex } from '..
 import type { Production } from '../notation/catalogue';
 import { connectionLabel, featureRow, type LabelContext } from '../notation/labels';
 import { line, type TextLine } from '../notation/text';
-import { CONNECTION_PRODUCTIONS, connectionLabels, elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
+import { connectionLabels, connectionProduction, elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
 import type { DiagramGraph, GraphEdge, GraphNode, GraphPort, PortSide } from './graph';
 import { passesFilters, type ViewSpec } from './viewSpec';
 
@@ -169,7 +169,7 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
         byContext.set(connection.contextId, list);
     }
     const connect = (nodeId: string, element: ModelElement, connection: ModelConnection): void => {
-        const production = CONNECTION_PRODUCTIONS[connection.kind];
+        const production = connectionProduction(index, connection);
         if (!production) return;
         const connectionElement = index.get(connection.elementId);
         if (connectionElement && !passesFilters(connectionElement, view.filters)) return;
@@ -278,7 +278,7 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
             const s = end(source, connection.source);
             const t = end(target, connection.target);
             if (!s || !t || s === t) continue;
-            const production = CONNECTION_PRODUCTIONS[connection.kind];
+            const production = connectionProduction(index, connection);
             if (!production) continue;
             const id = `${production}:${s}->${t}`;
             if (drawn.has(id)) continue;

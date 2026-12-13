@@ -127,8 +127,9 @@ function compartments(
         groups.set(choice.production, group);
     }
     // Compartments in order of first appearance in the feature list (inherited
-    // features first), as in the specification's figures (Table 4).
-    return [...groups.entries()]
+    // features first), as in the specification's figures (Table 4); then who
+    // performs or exhibits the element (Table 15, Table 17).
+    return [...[...groups.entries()]
         .map(([production, group]) => {
             const entries = group.entries;
             const limit = options.maxRows > 0 ? options.maxRows : entries.length;
@@ -136,10 +137,39 @@ function compartments(
                 id: `${nodeId}#${production}`,
                 production,
                 title: group.title,
-                rows: entries.slice(0, limit).map(entry => featureRow(entry, { variantKeyword: !element.isVariation })),
+                rows: entries.slice(0, limit).map(entry => {
+                    const connection = CONNECTION_KINDS.has(entry.element.kind) || entry.element.kind === 'message'
+                        ? index.connectionOf(entry.element.id) : undefined;
+                    return featureRow(entry, { variantKeyword: !element.isVariation, ...(connection && !connection.ends ? { connection } : {}) });
+                }),
                 truncated: entries.length > limit,
             };
-        });
+        }), ...performers(index, element, omit, nodeId)];
+}
+
+/**
+ * The performed-by compartment of an action (Table 15, `QualifiedName*`) and the
+ * exhibited-by compartment of a state (Table 17, `item1 : ItemDef1`): the
+ * owners of the perform action and exhibit state usages that reference it,
+ * except those drawn as «perform» or «exhibit» edges.
+ */
+function performers(index: ModelIndex, element: ModelElement, omit: ReadonlySet<string>, nodeId: string): GraphCompartment[] {
+    const kind = /\baction\b/.test(element.kind) && !element.kind.startsWith('perform') ? 'perform action'
+        : /\bstate\b/.test(element.kind) && !element.kind.startsWith('exhibit') ? 'exhibit state' : undefined;
+    if (!kind) return [];
+    const rows: TextLine[] = [];
+    for (const candidate of index.all()) {
+        if (candidate.kind !== kind || omit.has(candidate.id)) continue;
+        if (![...candidate.references, ...candidate.subsets, ...candidate.types].some(ref => ref.id === element.id)) continue;
+        const owner = index.owner(candidate);
+        if (!owner || owner.id === element.id) continue;
+        rows.push(kind === 'perform action'
+            ? line('row', seg(owner.id.split('::').slice(1).map(quoteIfNeeded).join('::') || owner.name, 'name'))
+            : featureRow({ element: owner, inherited: false }));
+    }
+    if (!rows.length) return [];
+    const production: Production = kind === 'perform action' ? 'performed-by-compartment' : 'exhibited-by-compartment';
+    return [{ id: `${nodeId}#${production}`, production, title: kind === 'perform action' ? 'performed by' : 'exhibited by', rows, truncated: false }];
 }
 
 /**
@@ -172,19 +202,50 @@ export function viewFrame(index: ModelIndex, view: ViewSpec): ViewFrame {
 /** Edge production of each kind of connection (Table 11, 12, 14). */
 export const CONNECTION_PRODUCTIONS: Readonly<Record<ModelConnection['kind'], Production | undefined>> = {
     connection: 'connection-graphical', interface: 'interface-connection', flow: 'flow', binding: 'binding-connection',
-    succession: undefined, transition: undefined, entryTransition: undefined, allocation: undefined,
+    succession: undefined, transition: undefined, entryTransition: undefined, allocation: 'allocate-relationship',
 };
+
+/** The ends of a connection, interface or allocation definition (`end part e1 : P1;`), owned and inherited. */
+export function definitionEnds(index: ModelIndex, definition: ModelElement): ModelElement[] {
+    return index.features(definition.id).map(entry => entry.element).filter(element => element.isEnd);
+}
+
+/**
+ * A binary connection definition with direction indication (Table 11, p. 65):
+ * one whose ends are named as its source and target end. The specification
+ * shows the arrow but no textual difference; the end names are what the
+ * representative notation writes (`sourceEnd`, `targetEnd`).
+ */
+export function isDirectedDefinition(index: ModelIndex, definition: ModelElement | undefined): boolean {
+    if (!definition) return false;
+    const ends = definitionEnds(index, definition);
+    return ends.length === 2 && /^source/i.test(ends[0].name) && /^target/i.test(ends[1].name);
+}
+
+/** The edge production of a connection: directed when its definition is (Table 11 "Connection (with direction indication)"). */
+export function connectionProduction(index: ModelIndex, connection: ModelConnection): Production | undefined {
+    const production = CONNECTION_PRODUCTIONS[connection.kind];
+    if (production !== 'connection-graphical') return production;
+    const element = index.get(connection.elementId);
+    return element && index.definitionsOf(element).some(definition => isDirectedDefinition(index, definition))
+        ? 'connection-graphical-directed' : production;
+}
 
 /** `«connection»` over `name : Def` in the middle of a named or typed connection (Table 11). */
 export function connectionLabels(element: ModelElement | undefined, connection: ModelConnection, production: Production): EdgeLabel[] {
     if (production === 'binding-connection') return [{ placement: 'center', lines: [line('edge-label', '=')] }];
+    if (production === 'allocate-relationship') {
+        const label = element?.name || element?.types.length ? connectionLabel(element) : undefined;
+        return [{ placement: 'center', lines: [line('edge-label', '«allocate»'), ...(label ? [label] : [])] }];
+    }
     const named = element && (element.name || element.types.length);
     const lines: TextLine[] = [];
     if (production === 'flow') {
         if (connection.itemType) lines.push(line('edge-label', connection.itemType));
     } else if (named) {
         const keyword = production === 'interface-connection' ? 'interface' : CONNECTION_KINDS.has(element.kind) ? element.kind : 'connection';
-        lines.push(line('edge-label', `«${keyword}»`));
+        // A connection with direction indication shows only its declaration (Table 11, p. 66).
+        if (production !== 'connection-graphical-directed') lines.push(line('edge-label', `«${keyword}»`));
         const label = connectionLabel(element);
         if (label) lines.push(label);
     }

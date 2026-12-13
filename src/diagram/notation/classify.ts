@@ -46,7 +46,7 @@ const COMPARTMENTS: Readonly<Record<string, Production>> = {
     'assign action': 'actions-compartment', 'if action': 'actions-compartment',
     'while loop action': 'actions-compartment', 'for loop action': 'actions-compartment',
     'state': 'states-compartment', 'exhibit state': 'exhibit-states-compartment',
-    'connection': 'connections-compartment', 'interface': 'interfaces-compartment', 'flow': 'flows-compartment',
+    'connection': 'connections-compartment', 'interface': 'interfaces-compartment', 'flow': 'flows-compartment', 'succession flow': 'flows-compartment', 'message': 'flows-compartment',
     'occurrence': 'occurrences-compartment', 'requirement': 'requirements-compartment',
     'constraint': 'constraints-compartment', 'calc': 'calcs-compartment', 'allocation': 'allocations-compartment',
     'view': 'views-compartment', 'enum': 'enums-compartment', 'enumeration': 'enums-compartment',
@@ -67,6 +67,7 @@ export function compartmentOf(owner: ModelElement, feature: ModelElement, ownerI
         if (feature.kind === 'ref' || !feature.kind) return { production: 'variants-compartment', title: 'variants' };
         return { production: 'variant-elementusages-compartment', title: `variant ${plural(feature.kind)}` };
     }
+    if (feature.isEnd) return { production: 'ends-compartment', title: 'ends' };
     if (feature.direction) {
         return BEHAVIOR_KINDS.test(owner.kind)
             ? { production: 'parameters-compartment', title: 'parameters' }

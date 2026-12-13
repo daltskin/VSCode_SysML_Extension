@@ -55,6 +55,8 @@ export interface ModelElement {
     /** Owned by a variation (SysML v2 7.6.5: every owned usage of a variation is a variant). */
     readonly isVariant: boolean;
     readonly isReference: boolean;
+    /** A connection, interface or allocation end (`end part e1 : P1;`, 7.13.2). */
+    readonly isEnd: boolean;
     readonly isDerived: boolean;
     readonly isConstant: boolean;
     readonly isOrdered: boolean;
@@ -86,6 +88,13 @@ export interface ModelElement {
     readonly range?: RangeDTO;
     /** Document the element is declared in, when known. */
     readonly uri?: string;
+    /**
+     * A comment's, documentation's or textual representation's body, the elements a
+     * comment is about (as written), its locale and a representation's language (7.4).
+     */
+    readonly annotation?: { readonly body: string; readonly about: readonly string[]; readonly locale?: string; readonly language?: string };
+    /** A dependency's clients and suppliers, as written (7.3.3). */
+    readonly dependency?: { readonly clients: readonly string[]; readonly suppliers: readonly string[] };
     /** Expose targets, filters and rendering of a view usage, as written. */
     readonly view?: { readonly exposes: readonly string[]; readonly filters: readonly string[]; readonly rendering?: string };
 }
@@ -123,6 +132,16 @@ export interface ModelConnection {
     readonly ends?: readonly ConnectionEnd[];
 }
 
+/** An `import` of a namespace (7.5.3). */
+export interface ModelImport {
+    /** The importing namespace. */
+    readonly ownerId: string;
+    /** The imported element or namespace, as written, and its id when it is in the snapshot. */
+    readonly target: ModelRef;
+    readonly kind: 'membership' | 'membership-deep' | 'namespace-shallow' | 'namespace-deep';
+    readonly visibility: 'public' | 'private' | 'protected';
+}
+
 export interface ConnectionEnd {
     /** Feature path of the end, relative to the connection's context. */
     readonly path: string;
@@ -143,6 +162,7 @@ export class ModelIndex {
     private readonly bySymbol = new Map<string, string>();
     private readonly rootIds: string[] = [];
     private readonly connectionList: ModelConnection[] = [];
+    private readonly importList: ModelImport[] = [];
     private readonly featureCache = new Map<string, readonly FeatureEntry[]>();
     private readonly flowEnds = new Map<string, { source: string; target: string; itemType?: string; isMessage?: boolean }>();
     private readonly naryEnds = new Map<string, ConnectionEnd[]>();
@@ -176,7 +196,10 @@ export class ModelIndex {
         for (const { element, dto } of pending) this.resolveRefs(element, dto);
         this.featureCache.clear();
         for (const snapshot of snapshots) {
-            for (const relationship of snapshot.relationships ?? []) this.addConnection(relationship);
+            for (const relationship of snapshot.relationships ?? []) {
+                this.addConnection(relationship);
+                this.addImport(relationship);
+            }
         }
         this.collectFlows();
         this.collectNaryConnections();
@@ -239,6 +262,16 @@ export class ModelIndex {
 
     get connections(): readonly ModelConnection[] {
         return this.connectionList;
+    }
+
+    /** The `import`s of every namespace, in model order (7.5.3). */
+    get imports(): readonly ModelImport[] {
+        return this.importList;
+    }
+
+    /** The connection-like relationship a connection, interface or allocation usage declares. */
+    connectionOf(elementId: string): ModelConnection | undefined {
+        return this.connectionList.find(connection => connection.elementId === elementId);
     }
 
     isFeature(element: ModelElement): boolean {
@@ -389,6 +422,14 @@ export class ModelIndex {
             isVariation: modifier === 'variation' || attributes.isVariation === true,
             isVariant: ownerIsVariation,
             isReference: modifier === 'ref' || attributes.isReference === true,
+            isEnd: modifier === 'end',
+            annotation: attributes.body === undefined ? undefined : {
+                body: String(attributes.body), about: splitList(attributes.about),
+                ...(attributes.locale === undefined ? {} : { locale: String(attributes.locale) }),
+                ...(attributes.language === undefined ? {} : { language: String(attributes.language) }),
+            },
+            dependency: attributes.clients === undefined ? undefined
+                : { clients: splitList(attributes.clients), suppliers: splitList(attributes.suppliers) },
             isDerived: attributes.derived === true || attributes.isDerived === true,
             isConstant: attributes.constant === true || attributes.isConstant === true,
             isOrdered: attributes.ordered === true,
@@ -478,6 +519,18 @@ export class ModelIndex {
         return { text, ...(id ? { id } : {}), ...(notation ? { notation } : {}) };
     }
 
+    private addImport(relationship: RelationshipDTO): void {
+        if (relationship.type !== 'import') return;
+        const owner = this.bySymbolId(relationship.sourceId);
+        const written = relationship as RelationshipDTO & { importKind?: string; visibility?: string };
+        if (!owner || !relationship.target) return;
+        const kind = written.importKind === 'membership-deep' || written.importKind === 'namespace-shallow'
+            || written.importKind === 'namespace-deep' ? written.importKind : 'membership';
+        const visibility = written.visibility === 'public' || written.visibility === 'protected' ? written.visibility : 'private';
+        const id = this.resolveName(relationship.target, owner.ownerId)?.id;
+        this.importList.push({ ownerId: owner.id, target: { text: relationship.target, ...(id ? { id } : {}) }, kind, visibility });
+    }
+
     private addConnection(relationship: RelationshipDTO): void {
         const kind = relationship.type === 'connection' ? 'connection'
             : relationship.type === 'binding' ? 'binding'
@@ -501,6 +554,8 @@ export class ModelIndex {
             return;
         }
         const element = this.bySymbolId(relationship.symbolId) ?? this.bySymbolId(relationship.sourceId);
+        // An interface usage's `connect` is reported as a connection (8.2.2.14).
+        if (kind === 'connection' && element?.kind === 'interface') return this.addConnection({ ...relationship, type: 'interface' });
         // A succession flow is also reported as a succession; its flow ends draw it once.
         if (kind === 'succession' && element?.kind === 'succession flow' && this.flowEnds.has(element.id)) return;
         // A relationship with no element of its own (`bind a = b;`) belongs to the body declaring it.

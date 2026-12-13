@@ -176,6 +176,12 @@ export const CATALOGUE = {
     'connection': usage('connection', '8.2.3.13', 'Table 11', 'structure'),
     'connection-graphical': edge('solid', 'none', 'none', '8.2.3.13', 'Table 11'),
     'connection-graphical-directed': edge('solid', 'none', 'arrow-open', '8.2.3.13', 'Table 11'),
+    // A connection definition drawn as a line between the definitions of its ends, labelled
+    // with its name, each end with its role name above and multiplicity below (Table 11, p. 65).
+    'connection-def-graphical': edge('solid', 'none', 'none', '8.2.3.13', 'Table 11'),
+    'connection-def-graphical-directed': edge('solid', 'none', 'arrow-open', '8.2.3.13', 'Table 11'),
+    'n-ary-def-connection-dot': symbol('dot', '8.2.3.13', 'Table 11'),
+    'n-ary-def-segment': edge('solid', 'none', 'none', '8.2.3.13', 'Table 11'),
     'binding-connection': edge('solid', 'none', 'none', '8.2.3.13', 'Table 11', { fixedLabel: '=' }),
     'n-ary-connection-dot': symbol('dot', '8.2.3.13', 'Table 11'),
     // A leg of an n-ary connection: a solid line from the dot to an end, with
@@ -188,12 +194,16 @@ export const CATALOGUE = {
     'interface': usage('interface', '8.2.3.14', 'Table 12', 'structure'),
     'interface-connection': edge('solid', 'none', 'none', '8.2.3.14', 'Table 12', { keyword: 'interface' }),
     'interfaces-compartment': compartment('interfaces', '8.2.3.14', 'Table 12'),
+    'ends-compartment': compartment('ends', '8.2.3.14', 'Table 12'),
 
     // 8.2.3.15 Allocations
     'allocation-def': def('allocation def', '8.2.3.15', 'Table 13', 'structure'),
     'allocation': usage('allocation', '8.2.3.15', 'Table 13', 'structure'),
     'allocate-relationship': edge('dashed', 'none', 'arrow-open', '8.2.3.15', 'Table 13', { keyword: 'allocate' }),
     'allocations-compartment': compartment('allocations', '8.2.3.15', 'Table 13'),
+    // Who performs an action (Table 15, p. 92) and who exhibits a state (Table 17, p. 117).
+    'performed-by-compartment': compartment('performed by', '8.2.3.17', 'Table 15'),
+    'exhibited-by-compartment': compartment('exhibited by', '8.2.3.18', 'Table 17'),
 
     // 8.2.3.16 Flows (Table 14)
     'flow-def': def('flow def', '8.2.3.16', 'Table 14', 'behavior'),
@@ -380,7 +390,6 @@ export const NOT_RENDERED: Readonly<Record<string, string>> = {
     'a-direction': 'connection end adornment', 'a-subsetting': 'connection end adornment',
     'a-redefinition': 'connection end adornment', 'connection-end': 'edge end', 'flow-end-node': 'edge end',
     'msg-end-node': 'edge end', 'state-source': 'edge end', 'performer-node': 'edge end', 'exhibitor': 'edge end',
-    'n-ary-def-segment': 'leg of an n-ary connection definition dot (deferred with n-ary-connection-def)',
     'flow-node-r': 'flow node glyph', 'flow-node-l': 'flow node glyph', 'sflow-node-r': 'flow node glyph',
     'sflow-node-l': 'flow node glyph', 'message-node-r': 'flow node glyph', 'message-node-l': 'flow node glyph',
     'connection-definition-elaboration': 'connection def drawn as a node',
@@ -389,12 +398,10 @@ export const NOT_RENDERED: Readonly<Record<string, string>> = {
     'else-branch': 'guard text "else" on a succession',
     'st-succession': 'state succession (drawn as transition)',
     // Deferred (later phases); kept explicit so the gap stays visible.
-    'connection-def-graphical': 'deferred: connection definition as an edge',
-    'n-ary-connection-def': 'deferred: n-ary connection definition',
-    'n-ary-def-connection-dot': 'deferred: n-ary connection definition dot',
+    'n-ary-connection-def': 'drawn as its n-ary-def-connection-dot and an n-ary-def-segment to each end type (generalView.ts)',
+    'cdot-def-label': 'text (labels.ts)',
     'n-ary-connection': 'drawn as its n-ary-connection-dot and an n-ary-segment to each end (interconnectionView.ts)',
     'flow-on-connection': 'drawn as a flow node glyph on its connection line (interconnectionView.ts flowsOnConnections, scene.ts flowGlyph)',
-    'performed-by-compartment': 'deferred: performed-by compartment',
     // Send, accept, assignment, if and loop actions (8.2.3.17).
     'send-action-name-compartment': 'text (labels.ts)', 'accept-action-name-compartment': 'text (labels.ts)',
     'while-loop-action-name-compartment': 'text (labels.ts)', 'for-loop-action-name-compartment': 'text (labels.ts)',

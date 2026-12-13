@@ -124,6 +124,13 @@ Sequence. Each is available for an element (the automatic views), for a `view` u
   flow of its own inside the loop, or as text with `sysml.diagrams.actionBodies`), «if» nodes
   with their condition and then and else bodies, payload pins on send and accept actions, and parameters
   bound by their values (`in item scene = trigger.scene;`) as `=` bindings, also to ports of exposed parts.
+- **Connections, interfaces, allocations.** A connection definition whose end definitions are shown is a
+  line between them, with its name, and each end's role name and multiplicity (an arrow for one with a
+  source and a target end); one with three or more ends is a dot with a segment to each. Ends are listed
+  under *ends*, interfaces and connections with what they connect (`connect pa to pb`), allocations as
+  dashed «allocate» arrows or under *allocations* (`allocate a to b`), flows under *flows*
+  (`flow1 of Item from a to b`). An action lists who performs it under *performed by*, a state who exhibits
+  it under *exhibited by*.
 - **Validation.** Elements with errors from the language server are marked in the diagram.
 
 ### Themes and your own CSS

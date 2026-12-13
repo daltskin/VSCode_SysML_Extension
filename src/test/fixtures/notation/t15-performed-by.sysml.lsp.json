@@ -1,0 +1,260 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 12,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "action",
+     "language": "sysml",
+     "name": "takePicture",
+     "declaredName": "takePicture",
+     "declaredShortName": null,
+     "displayName": "takePicture",
+     "symbolId": "4a8161d1-c5bf-50f0-98d8-ed629858130b",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 2,
+       "character": 23
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part",
+     "language": "sysml",
+     "name": "camera",
+     "declaredName": "camera",
+     "declaredShortName": null,
+     "displayName": "camera",
+     "symbolId": "f9a15577-cd65-5ba5-aed0-479ded6e9675",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 5,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "perform action",
+       "language": "sysml",
+       "name": "takePicture",
+       "declaredName": null,
+       "declaredShortName": null,
+       "displayName": "takePicture",
+       "symbolId": "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f",
+       "range": {
+        "start": {
+         "line": 4,
+         "character": 8
+        },
+        "end": {
+         "line": 4,
+         "character": 28
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": [
+        {
+         "type": "referenceSubsetting",
+         "language": "kerml",
+         "source": "takePicture",
+         "sourceId": "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f",
+         "target": "takePicture",
+         "targetId": "4a8161d1-c5bf-50f0-98d8-ed629858130b"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part",
+     "language": "sysml",
+     "name": "phone",
+     "declaredName": "phone",
+     "declaredShortName": null,
+     "displayName": "phone",
+     "symbolId": "b2e68ac4-a762-5090-ab0f-59117a61262a",
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 4
+      },
+      "end": {
+       "line": 8,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "perform action",
+       "language": "sysml",
+       "name": "takePicture",
+       "declaredName": null,
+       "declaredShortName": null,
+       "displayName": "takePicture",
+       "symbolId": "4b151c7b-e2f5-5a97-a9d2-a4248da6e7b4",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 8
+        },
+        "end": {
+         "line": 7,
+         "character": 28
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": [
+        {
+         "type": "referenceSubsetting",
+         "language": "kerml",
+         "source": "takePicture",
+         "sourceId": "4b151c7b-e2f5-5a97-a9d2-a4248da6e7b4",
+         "target": "takePicture",
+         "targetId": "4a8161d1-c5bf-50f0-98d8-ed629858130b"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 4
+      },
+      "end": {
+       "line": 11,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::GeneralView",
+      "exposeTargets": "takePicture"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::GeneralView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "referenceSubsetting",
+   "language": "kerml",
+   "source": "takePicture",
+   "sourceId": "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f",
+   "target": "takePicture",
+   "targetId": "4a8161d1-c5bf-50f0-98d8-ed629858130b"
+  },
+  {
+   "type": "referenceSubsetting",
+   "language": "kerml",
+   "source": "takePicture",
+   "sourceId": "4b151c7b-e2f5-5a97-a9d2-a4248da6e7b4",
+   "target": "takePicture",
+   "targetId": "4a8161d1-c5bf-50f0-98d8-ed629858130b"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::GeneralView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::camera::takePicture": {
+   "qualifiedName": "Fixture::camera::takePicture",
+   "simpleName": "takePicture",
+   "kind": "perform action",
+   "isLibraryType": false,
+   "specializationChain": [
+    "takePicture"
+   ],
+   "specializes": [
+    "takePicture"
+   ],
+   "features": []
+  },
+  "Fixture::phone::takePicture": {
+   "qualifiedName": "Fixture::phone::takePicture",
+   "simpleName": "takePicture",
+   "kind": "perform action",
+   "isLibraryType": false,
+   "specializationChain": [
+    "takePicture"
+   ],
+   "specializes": [
+    "takePicture"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

@@ -11,11 +11,11 @@
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
-     "line": 1,
+     "line": 2,
      "character": 0
     },
     "end": {
-     "line": 15,
+     "line": 16,
      "character": 1
     }
    },
@@ -30,11 +30,11 @@
      "symbolId": "5342b3e2-57b6-53cc-a501-90f3a0a4102e",
      "range": {
       "start": {
-       "line": 2,
+       "line": 3,
        "character": 4
       },
       "end": {
-       "line": 11,
+       "line": 12,
        "character": 5
       }
      },
@@ -49,11 +49,11 @@
        "symbolId": "3f09a35a-7cd5-5e27-b9d4-5fd72c0cf16f",
        "range": {
         "start": {
-         "line": 3,
+         "line": 4,
          "character": 8
         },
         "end": {
-         "line": 3,
+         "line": 4,
          "character": 33
         }
        },
@@ -82,11 +82,11 @@
        "symbolId": "ae1eb3f1-effb-55de-8f72-66e749e415f9",
        "range": {
         "start": {
-         "line": 4,
+         "line": 5,
          "character": 8
         },
         "end": {
-         "line": 4,
+         "line": 5,
          "character": 34
         }
        },
@@ -115,11 +115,11 @@
        "symbolId": "78aafe9e-fb46-54d2-bfed-78d228051586",
        "range": {
         "start": {
-         "line": 6,
+         "line": 7,
          "character": 13
         },
         "end": {
-         "line": 6,
+         "line": 7,
          "character": 27
         }
        },
@@ -140,11 +140,11 @@
        "symbolId": "d277dbdc-ed04-52c4-9026-9b5941de9024",
        "range": {
         "start": {
-         "line": 7,
+         "line": 8,
          "character": 13
         },
         "end": {
-         "line": 9,
+         "line": 10,
          "character": 9
         }
        },
@@ -159,11 +159,11 @@
          "symbolId": "f691f6bc-eeea-5ac9-a0a4-1ae5582e5df2",
          "range": {
           "start": {
-           "line": 8,
+           "line": 9,
            "character": 12
           },
           "end": {
-           "line": 8,
+           "line": 9,
            "character": 30
           }
          },
@@ -217,11 +217,11 @@
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
-       "line": 12,
+       "line": 13,
        "character": 4
       },
       "end": {
-       "line": 14,
+       "line": 15,
        "character": 5
       }
      },

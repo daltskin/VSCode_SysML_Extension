@@ -10,6 +10,10 @@
   packages, parts, actions and states. Diagrams are styled with CSS: built-in
   `document`, `omg-spec` and `dark` themes (`sysml.diagrams.theme`) and a
   workspace stylesheet on top (`sysml.diagrams.stylesheet`).
+- Connection definitions drawn as lines between their end definitions (with
+  direction indication) and n-ary ones as a dot with segments; *ends*,
+  *performed by* and *exhibited by* compartments; «allocate» arrows; connection,
+  interface, allocation and flow rows with what they connect (Tables 10-17).
 - Notation conformance tests for the representative notation tables (Tables 4,
   9–11, 14, 15, 17, 24, 25) and layout tests.
 - A **SysML** activity bar with **Model**, **Diagrams** and **Properties** views.

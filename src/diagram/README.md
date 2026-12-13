@@ -136,11 +136,21 @@ Views declared inside the view (`view view1 { view view1_1 { … } }`) are drawn
 - Connections and bindings join the innermost shown node or port on each end. Their ends are resolved through the connection's owner and the types, specializations, subsettings and redefinitions of each shown part, so connections declared in a definition appear in a usage of it.
 - An end below the shown depth becomes a proxy port, a dot labelled `.part4` on the innermost shown part (Table 11 "Proxy Connection").
 - Bindings are labelled `=`; connections `«connection» name : Def` in the middle.
-- An n-ary connection (three or more ends, Table 11 "Connection (n-ary with 3 ends)") is a dot named with the connection's declaration (`connection1 : ConnectionDef1`) and a solid segment to each shown end, with the end's role name and multiplicity at the end (`a1 ::> a` gives `a1`; BNF `n-ary-segment`). Segments branch from one point on either side of the dot, every other end before it. N-ary connection definitions (`n-ary-connection-def`) are not drawn yet.
+- An n-ary connection (three or more ends, Table 11 "Connection (n-ary with 3 ends)") is a dot named with the connection's declaration (`connection1 : ConnectionDef1`) and a solid segment to each shown end, with the end's role name and multiplicity at the end (`a1 ::> a` gives `a1`; BNF `n-ary-segment`). Segments branch from one point on either side of the dot, every other end before it.
+- A connection with a definition with direction indication (one whose two ends are named `source…` and `target…`, Table 11 "Connection (with direction indication)", p. 66) is an open arrow labelled with its declaration only.
+- An interface usage's `connect` is an `interface-connection` labelled `«interface» name : Def`.
 
 - A flow between the same two ports as a connection is drawn on the connection (8.2.3.16 `flow-on-connection`): a filled arrowhead on the line in the flow's direction, and its payload added to the line's label. Other flows are lines of their own, solid with a filled arrow.
 
 `render Views::asTreeDiagram` on an Interconnection View draws it as a tree General View instead.
+
+### Connection, interface and allocation definitions and usages (Tables 11-13)
+
+- In a General View, a connection, interface or allocation definition whose ends' definitions are all shown is not a node: a binary one is a line between them (`connection-def-graphical`) labelled with its name, each end with its role name above and its multiplicity below (`end [0..1] part end1 : Part1` gives `end1` and `0..1`); one with a `source…` and a `target…` end has an open arrow (Table 11 "Connection Definition (with direction indication)", p. 65). One with three or more ends is a dot named after it with a segment to each end's definition (`n-ary-connection-def`, p. 66).
+- Ends of definitions and usages are listed under *ends* (`ends-compartment`): `end1 : Part1`, `end1 ::> part1`.
+- Connection, interface and allocation usages listed in a compartment end with what they connect: `interface1 : InterfaceDef1 [1..*] connect pa to pb`, `allocate part1.part1a to part3` (keywords bold). Flows are listed as `flow1 of ItemDef from a to b`, an unnamed one as `a to b`, a succession flow with `succession`, a message with `message`.
+- An allocation (`allocate a to b;`) between shown elements is a dashed open arrow labelled «allocate» (`allocate-relationship`, Table 13), drawn whenever both ends are shown. An end through a perform action usage (`allocate part1.action1 to part2.action2` where `action1` is `perform action1;`) is drawn to the action it performs (Table 13 "Allocation (with sub allocation)").
+- An action lists the owners of the perform action usages referencing it under *performed by* (Table 15, p. 92), a state the owners of exhibit state usages as `item1 : ItemDef1` under *exhibited by* (Table 17, p. 117), leaving out those drawn as «perform» or «exhibit» edges.
 
 ### Use cases (8.2.3.21, 8.2.3.25)
 
@@ -191,6 +201,8 @@ The fork adds to `sysml/model` what the diagrams need:
 - Connector ends with their names (roles) and multiplicities (`ends` on connections, also n-ary ones; `sourceMultiplicity`/`targetMultiplicity` on `connection` relationships).
 - Metadata usages in a body with their values (`metadata` on elements: `@ProjectInfo { author = "…"; }`).
 - Alias targets (`aliasTarget`).
+- Interface definitions' ends (port usages) and interface usages' `connect` (a `connection` relationship); a connection end's multiplicity written after `end` (`end [0..1] part e`).
+- Comments (kind `comment`) with `body`, `about` and `locale`, no longer read as their owner's documentation; textual representations with `language` and `body`; dependencies (kind `dependency`) with `clients` and `suppliers`, and a binary one as a `dependency` relationship; imports as `import` relationships with `importKind` and `visibility`. The diagrams do not draw these yet.
 - Send and accept action usages (kinds `send action`, `accept action`) with `actionExpression`, what they send or accept as written, and `stateAction` for a state's `entry send …` / `do accept …`.
 - Assign, if and loop action usages (kinds `assign action`, `if action`, `while loop action`, `for loop action`): an assignment's `actionExpression` (`x := 1`); `ifCondition`, `whileCondition`, `untilCondition`, `forIterator`, and `body` and `elseBody` with one statement per line.
 - State actions (`stateActions` on states, `stateAction` on their perform action usages) and transitions' `trigger`, `guard` and `effect`; transitions written after a state (`state s; accept T then t;`) and entry transitions (`entryTransition`).
