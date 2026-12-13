@@ -1,4 +1,5 @@
 // spec: Table 15 | Action with While Loop (body in textual notation) | p. 95
+// view-options: {"actionBodies":"textual"}
 package Fixture {
     action actionWithLoop2 {
         in attribute x : Integer;

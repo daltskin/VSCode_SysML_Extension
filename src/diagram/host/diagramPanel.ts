@@ -222,7 +222,7 @@ export class DiagramPanel implements vscode.Disposable {
             }
             this.panel.title = this.isLive ? `Live: ${panelTitle(view)}` : panelTitle(view);
             const settings = this.host.settings();
-            const graph = buildDiagramGraph(this.index, view, { showInherited: settings.showInherited, maxRows: 0 });
+            const graph = buildDiagramGraph(this.index, view, { showInherited: settings.showInherited, maxRows: 0, actionBodies: settings.actionBodies });
             const file = this.host.layouts.fileFor(this.index, this.viewId);
             const positions = await this.host.layouts.positions(file, this.viewId);
             this.post({

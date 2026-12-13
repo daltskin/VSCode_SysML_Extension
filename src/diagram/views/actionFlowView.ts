@@ -51,7 +51,16 @@ function isFlowNode(element: ModelElement): boolean {
     return element.kind in CONTROL_NODES || /\baction$/.test(element.kind);
 }
 
-export function buildActionFlowView(index: ModelIndex, view: ViewSpec, options: NodeOptions): DiagramGraph {
+export interface ActionFlowOptions extends NodeOptions {
+    /**
+     * How a loop's body is drawn (8.2.3.17 action-body): `graphical`, its
+     * actions and successions as an action flow inside the loop (Table 15,
+     * p. 94; the default), or `textual`, its statements as written (pp. 93, 95).
+     */
+    readonly actionBodies?: 'graphical' | 'textual';
+}
+
+export function buildActionFlowView(index: ModelIndex, view: ViewSpec, options: ActionFlowOptions): DiagramGraph {
     const exposed = exposedElements(index, view).filter(element => /\baction( def)?$/.test(element.kind));
     const exposedIds = new Set(exposed.map(element => element.id));
     const roots = exposed.filter(element => {
@@ -134,14 +143,13 @@ class ActionFlow {
     constructor(
         private readonly index: ModelIndex,
         private readonly view: ViewSpec,
-        private readonly options: NodeOptions,
+        private readonly options: ActionFlowOptions,
         private readonly context: LabelContext,
         private readonly edges: GraphEdge[],
         private readonly parts?: BoundParts,
     ) {}
 
-    build(root: ModelElement): GraphNode {
-        const id = root.id;
+    build(root: ModelElement, id = root.id): GraphNode {
         const features = this.index.features(root.id)
             .filter(entry => passesFilters(entry.element, this.view.filters))
             .map(entry => entry.element);
@@ -247,7 +255,30 @@ class ActionFlow {
         const base = elementNode(this.index, element, context, this.options, new Set(), id);
         // An unnamed if or loop action has its keyword only.
         const header = STRUCTURED.has(element.kind) && !element.name ? base.header.slice(0, 1) : base.header;
+        if (this.graphicalBody(element)) {
+            // The loop body as an action flow of its own (Table 15 "Action with Until Loop (body in graphical notation)").
+            const body = new ActionFlow(this.index, this.view, this.options, context, this.edges, this.parts).build(element, id);
+            const parts = element.structured ?? {};
+            const condition = (production: Production, title: string, value: string | undefined): GraphCompartment[] =>
+                value === undefined ? [] : [{ id: `${id}#${production}`, production, title, rows: [line('row', ...codeSegments(value))] }];
+            return {
+                ...body, header,
+                compartments: [
+                    ...condition('while-condition', 'while condition', parts.whileCondition),
+                    ...condition('iteration', 'for iterator', parts.forIterator),
+                    { id: `${id}#loop-body`, production: 'loop-body', title: 'loop body', rows: [] },
+                ],
+                footer: condition('until-condition', 'until condition', parts.untilCondition),
+                ports: this.parameters(element, id, false),
+            };
+        }
         return { ...base, header, compartments: structuredCompartments(element, id), ports: this.parameters(element, id, false) };
+    }
+
+    /** A loop drawn with its body as an action flow: by default, when the body has actions to draw. */
+    private graphicalBody(element: ModelElement): boolean {
+        if (this.options.actionBodies === 'textual' || !/^(while|for) loop action$/.test(element.kind)) return false;
+        return this.index.features(element.id).some(entry => isFlowNode(entry.element));
     }
 
     /** Parameters (directed features) as pins: `in` left, `out` right, `inout` left (Table 15). */

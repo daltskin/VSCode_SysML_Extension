@@ -202,12 +202,18 @@ function nodeGroup(
     const headerBox = { x: box.x, y: box.y, width: box.width, height: measure.headerHeight };
     groupItems.push(...linesAt(measure.header, headerBox, 'center', metrics.nodePaddingX));
 
-    for (const compartment of measure.compartments) {
-        const top = box.y + compartment.top;
+    // Footer compartments are measured from their own top, at the bottom of the node.
+    const footerTop = box.height - (measure.footerHeight ?? 0);
+    const placed = [
+        ...measure.compartments.map(compartment => ({ compartment, offset: 0 })),
+        ...(measure.footer ?? []).map(compartment => ({ compartment, offset: footerTop })),
+    ];
+    for (const { compartment, offset } of placed) {
+        const top = box.y + offset + compartment.top;
         const cItems: SceneItem[] = [
             { type: 'path', d: `M${round(box.x)},${round(top)} H${round(box.x + box.width)}`, classes: ['sysml-compartment-separator'] },
-            text(box.x + box.width / 2, box.y + compartment.title.baseline, 'middle', compartment.title.line),
-            ...compartment.rows.map(row => text(box.x + metrics.nodePaddingX, box.y + row.baseline, 'start', row.line)),
+            text(box.x + box.width / 2, box.y + offset + compartment.title.baseline, 'middle', compartment.title.line),
+            ...compartment.rows.map(row => text(box.x + metrics.nodePaddingX, box.y + offset + row.baseline, 'start', row.line)),
         ];
         groupItems.push(group(['sysml-compartment'], {
             'data-compartment': compartment.compartment.title, 'data-production': compartment.compartment.production,
@@ -220,7 +226,7 @@ function nodeGroup(
     nodes.push({
         id: node.id, production: node.production, elementId: node.elementId, corner: notation.corner,
         dashed: notation.dashed, box, header: node.header, parentId,
-        compartments: node.compartments.map(c => ({ title: c.title, rows: c.rows })),
+        compartments: [...node.compartments, ...node.footer ?? []].map(c => ({ title: c.title, rows: c.rows })),
     });
 
     for (const child of laid.children) groupItems.push(nodeGroup(child, metrics, nodes, ports, node.id));

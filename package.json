@@ -1004,6 +1004,16 @@
           "type": "boolean",
           "default": true,
           "description": "List inherited features, prefixed with ^, in diagram compartments."
+        },
+        "sysml.diagrams.actionBodies": {
+          "type": "string",
+          "enum": ["graphical", "textual"],
+          "enumDescriptions": [
+            "A loop's body is an action flow inside the loop: its actions and the successions between them.",
+            "A loop's body is listed as text, its statements as written."
+          ],
+          "default": "graphical",
+          "description": "How the Action Flow View draws the body of a while, until or for loop (SysML v2 Table 15)."
         }
       }
     },

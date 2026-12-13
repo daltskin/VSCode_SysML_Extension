@@ -1,4 +1,5 @@
 // spec: Table 15 | Action with Until Loop (body in textual notation) | p. 93
+// view-options: {"actionBodies":"textual"}
 package Fixture {
     action actionWithLoop1 {
         attribute x : Integer;

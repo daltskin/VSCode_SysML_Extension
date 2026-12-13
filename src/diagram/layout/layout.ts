@@ -226,7 +226,8 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         // Ports with their labels below them fit under the name compartment.
         const perSide = Math.max(0, ...(['left', 'right'] as const).map(side => inside.filter(port => port.side === side).length));
         const insideHeight = perSide ? measure.headerHeight + perSide * (metrics.portSize + portLabelHeight + 4) + 4 : 0;
-        const minHeight = Math.max(measure.height, insideHeight, barLength ? measure.headerHeight / 2 + barLength + metrics.portSize : 0);
+        const footerHeight = measure.footerHeight ?? 0;
+        const minHeight = Math.max(measure.height + footerHeight, insideHeight, barLength ? measure.headerHeight / 2 + barLength + metrics.portSize : 0);
         const elk: ElkNode = {
             id: node.id,
             layoutOptions: {
@@ -247,7 +248,7 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
                 } : {}),
                 ...(compound ? {
                     ...spacing,
-                    'elk.padding': `[top=${measure.height + metrics.nestedPadding / 2},left=${Math.max(metrics.nestedPadding, left + metrics.portSize)},bottom=${metrics.nestedPadding},right=${Math.max(metrics.nestedPadding, right + metrics.portSize)}]`,
+                    'elk.padding': `[top=${measure.height + metrics.nestedPadding / 2},left=${Math.max(metrics.nestedPadding, left + metrics.portSize)},bottom=${metrics.nestedPadding + footerHeight},right=${Math.max(metrics.nestedPadding, right + metrics.portSize)}]`,
                 } : {}),
             },
             width: minWidth,

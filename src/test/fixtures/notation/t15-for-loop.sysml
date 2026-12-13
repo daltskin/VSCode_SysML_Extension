@@ -1,4 +1,5 @@
 // spec: Table 15 | Action with For Loop | p. 96
+// view-options: {"actionBodies":"textual"}
 package Fixture {
     action actionWithLoop3 {
         in attribute n : Integer;

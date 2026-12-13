@@ -42,7 +42,7 @@ export function edgeLabelAnchor(points: readonly Point[], placement: EdgeLabel['
 
 /** The smallest a node may be resized to: its content (name and compartments). */
 export function minimumSize(node: LaidOutNode): { width: number; height: number } {
-    return { width: Math.ceil(node.measure.width), height: Math.ceil(node.measure.height) };
+    return { width: Math.ceil(node.measure.width), height: Math.ceil(node.measure.height + (node.measure.footerHeight ?? 0)) };
 }
 
 /** Nodes that can be resized: boxes, not symbols (start, fork, decision), swimlanes, regions or what holds lanes. */

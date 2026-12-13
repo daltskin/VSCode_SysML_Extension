@@ -34,6 +34,10 @@ export interface NodeMeasure {
     readonly headerHeight: number;
     readonly header: readonly MeasuredLine[];
     readonly compartments: readonly MeasuredCompartment[];
+    /** Compartments at the bottom of the node, `top` measured from the start of the footer. */
+    readonly footer?: readonly MeasuredCompartment[];
+    /** Height of the footer compartments; not part of `height`. */
+    readonly footerHeight?: number;
 }
 
 /** Lay out lines top to bottom; baselines at ~80% of each line height. */
@@ -104,7 +108,7 @@ export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: La
     const headerHeight = Math.max(blockHeight(header) + 2 * metrics.nodePaddingY, node.compartments.length ? 0 : metrics.minNodeHeight);
     let width = blockWidth(header);
     let y = headerHeight;
-    const compartments: MeasuredCompartment[] = node.compartments.map(compartment => {
+    const measureCompartment = (compartment: GraphCompartment): MeasuredCompartment => {
         const top = y;
         const [title] = measureLines(measurer, [{ role: 'compartment-title', segments: [{ text: compartment.title, kind: 'plain' }] }], top + metrics.compartmentPaddingY);
         const rowLines = compartment.truncated
@@ -115,7 +119,13 @@ export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: La
         width = Math.max(width, title.width, blockWidth(rows));
         y += height;
         return { compartment, top, height, title, rows };
-    });
+    };
+    const compartments = node.compartments.map(measureCompartment);
+    const bodyHeight = y;
+    y = 0;
+    const footer = (node.footer ?? []).map(measureCompartment);
+    const footerHeight = y;
+    y = bodyHeight;
     // Room for the decomposition mark (scene.ts `rake`) at the bottom right, clear of the text:
     // beside the centred name, or below the last compartment.
     const mark = node.classes.includes('sysml-has-decomposition');
@@ -128,5 +138,6 @@ export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: La
         headerHeight,
         header,
         compartments,
+        ...(footer.length ? { footer, footerHeight } : {}),
     };
 }

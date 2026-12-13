@@ -745,6 +745,34 @@ suite('Diagram notation conformance: send and accept actions (8.2.3.17)', () => 
         assert.strictEqual(r.scene.nodes.filter(node => node.production === 'assign-action-node').length, 1);
     });
 
+    test('Action with Until Loop (body in graphical notation), p. 94', async () => {
+        const r = await renderFixture('t15-until-loop-graphical');
+        const loop = r.node('loop1');
+        assert.strictEqual(loop.production, 'while-loop-action-node');
+        assert.deepStrictEqual(texts(loop.header), ['«loop»', 'loop1']);
+        assert.deepStrictEqual(loop.compartments.map(c => [c.title, texts(c.rows)]), [['loop body', []], ['until condition', ['x >= 10']]]);
+        const body = r.scene.nodes.filter(node => node.parentId === loop.id);
+        assert.deepStrictEqual(body.map(node => texts(node.header)).sort(), [['«assign»', 'x := x + increment'], ['«assign»', 'y := 2*x']]);
+        for (const node of body) {
+            assert.ok(node.box.y > loop.box.y + 40 && node.box.y + node.box.height < loop.box.y + loop.box.height - 30,
+                'the body\'s actions lie between the loop body title and the until condition');
+        }
+        // The body's own succession (assign#1 -> assign#2 within the loop) is drawn inside it.
+        const inner = r.scene.edges.filter(edge => edge.source.startsWith(`${loop.id}.`) && edge.target.startsWith(`${loop.id}.`));
+        assert.strictEqual(inner.length, 1);
+        assert.strictEqual(inner[0].production, 'aflow-succession');
+        r.edge('aflow-succession', 'loop1', '#done');
+    });
+
+    test('a while or for loop\'s body as an action flow: condition or iterator above it', async () => {
+        for (const [name, loopName, title] of [['t15-while-loop', 'loop2', 'while condition'], ['t15-for-loop', 'forLoop1', 'for iterator']]) {
+            const r = await renderFixture(name, { actionBodies: 'graphical' });
+            const loop = r.node(loopName);
+            assert.deepStrictEqual(loop.compartments.map(c => c.title), [title, 'loop body'], name);
+            assert.ok(r.scene.nodes.some(node => node.parentId === loop.id && node.production === 'assign-action-node'), name);
+        }
+    });
+
     test('Action with While Loop (body in textual notation), p. 95', async () => {
         const r = await renderFixture('t15-while-loop');
         const loop = r.node('loop2');

@@ -120,7 +120,8 @@ Sequence. Each is available for an element (the automatic views), for a `view` u
   also as `entry send …` / `do accept …` in a state. A flow between the same ports as a connection is an
   arrowhead on that connection, with its payload in the label.
 - **Assign, if and loop actions.** The Action Flow View draws all of the specification's Table 15:
-  «assign» nodes, «loop» nodes with their while or until condition, for iterator and loop body, «if» nodes
+  «assign» nodes, «loop» nodes with their while or until condition, for iterator and loop body (drawn as a
+  flow of its own inside the loop, or as text with `sysml.diagrams.actionBodies`), «if» nodes
   with their condition and then and else bodies, payload pins on send and accept actions, and parameters
   bound by their values (`in item scene = trigger.scene;`) as `=` bindings, also to ports of exposed parts.
 - **Validation.** Elements with errors from the language server are marked in the diagram.
@@ -153,6 +154,7 @@ up changes, and exported SVGs embed the stylesheet. The variables are listed in
 | -------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
 | `sysml.diagrams.lineJumps`             | `true`  | Draw a small semicircle where a line crosses another (clause 8.2.3.1)              |
 | `sysml.diagrams.snapGrid`              | `10`    | Grid in pixels that dragged nodes snap to; `0` for none. Hold **Alt** to place freely |
+| `sysml.diagrams.actionBodies`          | `graphical` | How a loop's body is drawn in the Action Flow View: as a flow inside the loop, or `textual` |
 | `sysml.diagrams.showInheritedFeatures` | `true`  | List inherited features, prefixed with `^`, in compartments                         |
 
 ## Diagrams in Markdown

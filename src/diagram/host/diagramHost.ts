@@ -15,6 +15,8 @@ export interface HostSettings {
     readonly stylesheet: string;
     readonly lineJumps: boolean;
     readonly showInherited: boolean;
+    /** How a loop's body is drawn in the Action Flow View. */
+    readonly actionBodies: 'graphical' | 'textual';
     /** Grid that dragged nodes snap to, in px; 0 for none. */
     readonly snapGrid: number;
 }
@@ -43,6 +45,7 @@ export class DiagramHost implements vscode.Disposable {
             stylesheet: config.get<string>('stylesheet', '').trim(),
             lineJumps: config.get<boolean>('lineJumps', true),
             showInherited: config.get<boolean>('showInheritedFeatures', true),
+            actionBodies: config.get<string>('actionBodies', 'graphical') === 'textual' ? 'textual' : 'graphical',
             snapGrid: Math.max(0, config.get<number>('snapGrid', 10)),
         };
     }

@@ -16,7 +16,7 @@ import { buildScene, type Scene } from './notation/scene';
 import type { TextMeasurer } from './notation/text';
 import { renderSvg, type SvgOptions } from './render/svg';
 import { DEFAULT_NODE_OPTIONS, type NodeOptions } from './views/common';
-import { buildActionFlowView } from './views/actionFlowView';
+import { buildActionFlowView, type ActionFlowOptions } from './views/actionFlowView';
 import { buildGeneralView } from './views/generalView';
 import { buildInterconnectionView, type InterconnectionOptions } from './views/interconnectionView';
 import type { DiagramGraph, GraphNode, GraphPort } from './views/graph';
@@ -26,7 +26,7 @@ import { defaultViewKind, type ViewSpec } from './views/viewSpec';
 import { definitionOf, hasDecomposition } from './views/decomposition';
 import { CATALOGUE } from './notation/catalogue';
 
-export interface GraphOptions extends NodeOptions, InterconnectionOptions, StateTransitionOptions {}
+export interface GraphOptions extends NodeOptions, InterconnectionOptions, StateTransitionOptions, ActionFlowOptions {}
 
 export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions = DEFAULT_NODE_OPTIONS): DiagramGraph {
     return markNavigation(index, markErrors(index, buildViewGraph(index, view, options)));

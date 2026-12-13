@@ -41,7 +41,9 @@
   and `do accept …` in its state actions compartment.
 - The rest of Table 15 in the Action Flow View: «assign» nodes (`x := 1`), «loop» nodes with their
   `while condition`, `until condition` or `for iterator` and `loop body`, and «if» nodes with
-  `if condition`, `then body` and `else body`, bodies as text with keywords in bold. An action's
+  `if condition`, `then body` and `else body`. A loop's body is drawn as an action flow inside the loop
+  (Table 15, p. 94), or as text with `sysml.diagrams.actionBodies: "textual"`; if bodies are text with
+  keywords in bold. An action's
   attributes are listed above its titled action flow. A flow to or from a send or accept action ends at
   a pin for its payload; a parameter bound by its value (`in item scene = trigger.scene;`) is a binding
   `=` to what it names, also to a port of an exposed part.

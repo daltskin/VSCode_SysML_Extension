@@ -38,6 +38,11 @@ export interface GraphNode {
     readonly header: readonly TextLine[];
     /** Textual compartments in stack order. */
     readonly compartments: readonly GraphCompartment[];
+    /**
+     * Textual compartments below the graphical compartment, e.g. a loop's
+     * `until condition` under its graphical loop body (Table 15, p. 94).
+     */
+    readonly footer?: readonly GraphCompartment[];
     /** Nodes in the graphical compartment (interconnection, action flow, …). */
     readonly children: readonly GraphNode[];
     readonly ports: readonly GraphPort[];
