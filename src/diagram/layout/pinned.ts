@@ -1,24 +1,29 @@
 /**
- * Applies positions placed by hand (positions.ts) to an automatic layout:
+ * Applies what was placed by hand (positions.ts) to an automatic layout:
  *
- * - A node with a position is put there, with everything inside it.
+ * - A node with a position is put there, with everything inside it; a node
+ *   with a size gets it, no smaller than its content.
  * - A node without one (new in the model) keeps its automatic place, or the
  *   nearest free place beside its neighbours, so the diagram does not jump.
  * - A node grows to hold children dragged beyond its edge; swimlanes stay
  *   side by side, edge to edge.
- * - Edges whose ends moved are routed again (orthogonalRouter.ts), edges
- *   whose ends moved together are moved with them, and line jumps (8.2.3.1)
- *   are found again over all edges.
+ * - A port with a placement goes to that side of its node, that far along.
+ * - An edge whose segments were placed keeps them while it still meets its
+ *   ends. Other edges whose ends moved are routed again (orthogonalRouter.ts),
+ *   edges whose ends moved together are moved with them, and line jumps
+ *   (8.2.3.1) are found again over all edges.
+ * - A moved label keeps its offset from its anchor (editing.ts).
  */
 
 import type { GraphEdge, PortSide } from '../views/graph';
-import type { Box, LaidOutDiagram, LaidOutEdge, LaidOutFrame, LaidOutLabel, LaidOutNode, LaidOutPort, Point } from './layout';
+import { attaches, edgeLabelAnchor, isOrthogonal, minimumSize, portBox } from './editing';
+import { portLabelBox, type Box, type LaidOutDiagram, type LaidOutEdge, type LaidOutFrame, type LaidOutLabel, type LaidOutNode, type LaidOutPort, type Point } from './layout';
 import { findLineJumps } from './lineJumps';
 import type { MeasuredLine } from './measure';
 import type { LayoutMetrics } from './metrics';
 import { routeCrossings, routeOrthogonal, type RouteEnd } from './orthogonalRouter';
 import { placeLabel } from './overlayRouter';
-import type { ViewPositions } from './positions';
+import { isEmptyPositions, labelKey, type ViewPositions } from './positions';
 
 export interface PinOptions {
     readonly metrics: LayoutMetrics;
@@ -37,30 +42,81 @@ interface MNode {
 interface MPort {
     readonly source: LaidOutPort;
     box: Box;
+    side: PortSide;
     labelBox?: Box;
     ports: MPort[];
 }
 
 export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions | undefined, options: PinOptions): LaidOutDiagram {
-    if (!positions || !Object.keys(positions.nodes).length) return layout;
+    if (!positions || isEmptyPositions(positions)) return layout;
     const pins = positions.nodes;
+    const labelPins = positions.labels ?? {};
     const { metrics } = options;
     const gap = Math.max(8, Math.round(metrics.nodeSpacing / 2));
     const roots = layout.nodes.map(toMutable);
+    /** Swimlanes and regions: their container sizes them. */
+    const parentLanes = new Set<string>();
+    const collectLanes = (node: MNode): void => {
+        if (node.source.node.lanes || node.source.node.regions) node.children.forEach(child => parentLanes.add(child.source.node.id));
+        node.children.forEach(collectLanes);
+    };
+    roots.forEach(collectLanes);
     const frame = layout.frame;
     const tabBottom = Math.max(frame.tab.box.y + frame.tab.box.height, frame.infoTopRight ? frame.infoTopRight.box.y + frame.infoTopRight.box.height : 0);
     // Top-level content stays below the name tab and inside the frame padding.
     placeSiblings(roots, frame.box, { x: frame.box.x + metrics.framePadding, y: tabBottom + metrics.framePadding / 2 }, undefined);
+    roots.forEach(placePorts);
+    roots.forEach(placeLabels);
+
+    /** Ports placed by hand: on their side, that far along. A port with nested ports keeps its side and slides along it. */
+    function placePorts(node: MNode): void {
+        for (const port of node.ports) {
+            const pin = positions?.ports?.[port.source.port.id];
+            if (!pin) continue;
+            if (port.ports.length) {
+                if (pin.side !== port.side) continue;
+                const verticalSide = port.side === 'left' || port.side === 'right';
+                const length = verticalSide ? node.box.height : node.box.width;
+                const size = verticalSide ? port.box.height : port.box.width;
+                const centre = Math.min(Math.max(pin.offset, size / 2), length - size / 2);
+                const now = verticalSide ? port.box.y + size / 2 - node.box.y : port.box.x + size / 2 - node.box.x;
+                translatePort(port, verticalSide ? 0 : centre - now, verticalSide ? centre - now : 0);
+                continue;
+            }
+            port.box = portBox(node.box, pin.side, pin.offset, port.box.width, port.box.height);
+            if (port.labelBox) {
+                const inside = !!port.source.port.labelInside;
+                port.labelBox = portLabelBox(pin.side, inside, port.box, node.box, port.labelBox.width, port.labelBox.height);
+            }
+            port.side = pin.side;
+        }
+        node.children.forEach(placePorts);
+    }
+
+    /** Port and symbol names moved by hand: that far from their port or symbol. */
+    function placeLabels(node: MNode): void {
+        const nodePin = labelPins[labelKey.node(node.source.node.id)];
+        if (nodePin && node.label) node.label = { ...node.label, box: { ...node.label.box, x: node.box.x + nodePin.dx, y: node.box.y + nodePin.dy } };
+        const ports = (list: readonly MPort[]): void => list.forEach(port => {
+            const pin = labelPins[labelKey.port(port.source.port.id)];
+            if (pin && port.labelBox && !port.ports.length) port.labelBox = { ...port.labelBox, x: port.box.x + pin.dx, y: port.box.y + pin.dy };
+            ports(port.ports);
+        });
+        ports(node.ports);
+        node.children.forEach(placeLabels);
+    }
 
     function placeSiblings(nodes: MNode[], origin: Point, min: Point, parent: MNode | undefined): void {
         // Children first: a node's size depends on where its children went.
         for (const node of nodes) {
-            if (!node.children.length) continue;
-            const header = node.source.measure.headerHeight;
             const pad = metrics.nestedPadding / 2;
-            placeSiblings(node.children, node.box, { x: node.box.x + pad, y: node.box.y + header + pad / 2 }, node);
-            if (node.source.node.lanes) packLanes(node);
-            grow(node, pad);
+            if (node.children.length) {
+                const header = node.source.measure.headerHeight;
+                placeSiblings(node.children, node.box, { x: node.box.x + pad, y: node.box.y + header + pad / 2 }, node);
+                if (node.source.node.lanes) packLanes(node);
+            }
+            resize(node);
+            if (node.children.length) grow(node, pad);
         }
         if (parent?.source.node.lanes) return; // packed by packLanes
         if (parent?.source.node.regions) {
@@ -107,6 +163,21 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         }
     }
 
+    /** A node resized by hand: its size, no smaller than its content; the ports on the right and bottom move with those sides. */
+    function resize(node: MNode): void {
+        const pin = pins[node.source.node.id];
+        if (pin?.width === undefined || pin.height === undefined || parentLanes.has(node.source.node.id)) return;
+        const min = minimumSize(node.source);
+        const dw = Math.max(min.width, pin.width) - node.box.width;
+        const dh = Math.max(min.height, pin.height) - node.box.height;
+        if (!dw && !dh) return;
+        node.box = { ...node.box, width: node.box.width + dw, height: node.box.height + dh };
+        for (const port of node.ports) {
+            if (port.side === 'right') translatePort(port, dw, 0);
+            if (port.side === 'bottom') translatePort(port, 0, dh);
+        }
+    }
+
     /** Grows a node to hold its children, moving the ports on the sides that move. */
     function grow(node: MNode, pad: number): void {
         const right = Math.max(...node.children.map(c => c.box.x + c.box.width)) + (node.source.node.lanes ? 0 : pad);
@@ -116,8 +187,8 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         if (!dw && !dh) return;
         node.box = { ...node.box, width: node.box.width + dw, height: node.box.height + dh };
         for (const port of node.ports) {
-            if (port.source.side === 'right') translatePort(port, dw, 0);
-            if (port.source.side === 'bottom') translatePort(port, 0, dh);
+            if (port.side === 'right') translatePort(port, dw, 0);
+            if (port.side === 'bottom') translatePort(port, 0, dh);
         }
     }
 
@@ -167,7 +238,7 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         const ports = (list: readonly MPort[]): void => list.forEach(port => {
             after.set(port.source.port.id, port.box);
             ownerOfPort.set(port.source.port.id, node.source.node.id);
-            portSide.set(port.source.port.id, port.source.side);
+            portSide.set(port.source.port.id, port.side);
             ports(port.ports);
         });
         ports(node.ports);
@@ -224,6 +295,24 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
             routes.push(edge);
             continue;
         }
+        // Segments placed by hand, while the route still meets its ends.
+        const placed = positions.edges?.[edge.edge.id];
+        if (placed && !edge.edge.targetGroup) {
+            const points = placed.map(p => ({ x: frame.box.x + p.x, y: frame.box.y + p.y }));
+            const end = (id: string): { box: Box; port: boolean } => ({ box: boxOf(id), port: ownerOfPort.has(id) });
+            if (isOrthogonal(points) && attaches(points, end(s), end(t))) {
+                const labels = edge.labels.map((label): LaidOutLabel => {
+                    const blockers = [...allNodeBoxes, ...placedLabels];
+                    const box = label.label.placement === 'center'
+                        ? placeLabel(points, label.box.width, label.box.height, blockers).box
+                        : endLabel(points, label.label.placement === 'source', label.box.width, label.box.height, blockers);
+                    placedLabels.push(box);
+                    return { ...label, box };
+                });
+                routes.push({ edge: edge.edge, points, labels, jumps: [], pinned: true });
+                continue;
+            }
+        }
         const ds = delta(s);
         const dt = delta(t);
         const obstacles = obstaclesFor(edge.edge);
@@ -252,6 +341,21 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         });
         routes.push({ edge: edge.edge, points: route.points, labels, jumps: [] });
     }
+
+    // Edge labels moved by hand keep their offset from the middle of their edge, or from the end they name.
+    const labelled = routes.map((route): LaidOutEdge => {
+        if (!route.labels.some((_, i) => labelPins[labelKey.edge(route.edge.id, i)])) return route;
+        return {
+            ...route,
+            labels: route.labels.map((label, i) => {
+                const pin = labelPins[labelKey.edge(route.edge.id, i)];
+                if (!pin) return label;
+                const anchor = edgeLabelAnchor(route.points, label.label.placement);
+                return { ...label, box: { ...label.box, x: Math.round(anchor.x + pin.dx), y: Math.round(anchor.y + pin.dy) } };
+            }),
+        };
+    });
+    routes.splice(0, routes.length, ...labelled);
 
     const withJumps = options.lineJumps === false || metrics.lineJumpRadius <= 0
         ? routes.map(e => ({ ...e, jumps: [] }))
@@ -318,7 +422,7 @@ function toMutable(node: LaidOutNode): MNode {
 }
 
 function toMutablePort(port: LaidOutPort): MPort {
-    return { source: port, box: port.box, ...(port.label ? { labelBox: port.label.box } : {}), ports: port.ports.map(toMutablePort) };
+    return { source: port, box: port.box, side: port.side, ...(port.label ? { labelBox: port.label.box } : {}), ports: port.ports.map(toMutablePort) };
 }
 
 function toLaidOut(node: MNode): LaidOutNode {
@@ -335,6 +439,7 @@ function toLaidOutPort(port: MPort): LaidOutPort {
     return {
         ...port.source,
         box: port.box,
+        side: port.side,
         label: port.source.label && { ...port.source.label, box: port.labelBox ?? port.source.label.box },
         ports: port.ports.map(toLaidOutPort),
     };

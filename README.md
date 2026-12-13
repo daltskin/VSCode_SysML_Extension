@@ -50,9 +50,21 @@ package MySystem {
    it, and go back with **Alt+←**.
 4. **Save a view.** **Create View…** writes a `view` usage with `expose` members into the model, so the
    diagram is part of the model, appears in the Diagrams view and is versioned with it.
-5. **Tidy the layout.** Drag nodes to place them. Positions are saved in a layout file beside the model
-   (`Camera.sysml.layout.json`) that you commit with it; placed nodes stay put when the model changes.
-   **Reset Diagram Layout** returns to the automatic layout.
+5. **Tidy the layout.** Fine-tune the diagram by hand; the model is not changed:
+   - **Move** a node by dragging it. It snaps to the grid; hold **Alt** to place it freely. The arrow
+     keys move the selected nodes by the grid, **Shift**+arrow by one pixel.
+   - **Resize** a node with the handles of the selected node. It never gets smaller than its content.
+   - **Move a port** along its node's border, or drop it on another side.
+   - **Move a label**: an edge's name, a guard, a port's name.
+   - **Shape an edge**: click it and drag the grips on its segments.
+   - **Select several** with **Shift**+click or **Shift**+drag on the background, then line them up,
+     space them out or size them alike with **Arrange** (toolbar or context menu).
+   - **Hide from View** (context menu) leaves an element out of this view; **Show Hidden** brings it back.
+   - **Undo** and **Redo** with **Ctrl+Z** and **Ctrl+Shift+Z**, or the toolbar.
+
+   Everything is saved in a layout file beside the model (`Camera.sysml.layout.json`) that you commit with
+   it. What you placed stays put when the model changes. **Reset Diagram Layout** returns to the automatic
+   layout; **Reset Position**, **Reset Route** and **Reset Label Position** undo one placement.
 6. **Export** a diagram as SVG or PNG from its toolbar, or every declared view at once with
    **Export All Diagrams as SVG…**. Diagrams can also be embedded in Markdown.
 

@@ -31,7 +31,8 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 #toolbar { display: flex; gap: 4px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--vscode-panel-border, #dddddd); }
 #toolbar button { background: var(--vscode-button-secondaryBackground, #e5e5e5); color: var(--vscode-button-secondaryForeground, #333333); border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; padding: 2px 8px; cursor: pointer; font-size: 11px; }
 #toolbar button:hover:not(:disabled) { background: var(--vscode-button-secondaryHoverBackground, #d5d5d5); }
-#toolbar button:disabled { opacity: 0.4; cursor: default; }
+#toolbar button:disabled, #toolbar select:disabled { opacity: 0.4; cursor: default; }
+#toolbar select { background: var(--vscode-dropdown-background, #ffffff); color: var(--vscode-dropdown-foreground, #333333); border: 1px solid var(--vscode-dropdown-border, #cccccc); border-radius: 2px; padding: 1px 4px; font-size: 11px; }
 #live-badge { color: var(--vscode-charts-green, #388a34); font-size: 11px; font-weight: 600; margin-right: 2px; }
 [hidden] { display: none !important; }
 #toolbar .separator { width: 1px; align-self: stretch; margin: 0 4px; background: var(--vscode-panel-border, #dddddd); }
@@ -51,6 +52,23 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 #stage.movable .sysml-node[data-movable] { cursor: move; }
 #stage .sysml-dragging { opacity: 0.85; }
 #stage svg.sysml-drag-active .sysml-edge { opacity: 0.25; }
+#stage .sysml-edge { cursor: pointer; }
+#stage .sysml-edit-hit { fill: none; stroke: transparent; stroke-width: 10px; pointer-events: stroke; }
+#stage.movable [data-label] { cursor: move; }
+#stage.movable .sysml-port { cursor: move; }
+#stage .sysml-edit-overlay { pointer-events: none; }
+#stage .sysml-edit-outline { fill: none; stroke: var(--vscode-focusBorder, #0078d4); stroke-width: 1px; stroke-dasharray: 4 3; }
+#stage .sysml-edit-handle, #stage .sysml-edit-grip { pointer-events: all; fill: #ffffff; stroke: var(--vscode-focusBorder, #0078d4); stroke-width: 1px; }
+#stage .sysml-edit-handle--n, #stage .sysml-edit-handle--s { cursor: ns-resize; }
+#stage .sysml-edit-handle--e, #stage .sysml-edit-handle--w { cursor: ew-resize; }
+#stage .sysml-edit-handle--nw, #stage .sysml-edit-handle--se { cursor: nwse-resize; }
+#stage .sysml-edit-handle--ne, #stage .sysml-edit-handle--sw { cursor: nesw-resize; }
+#stage .sysml-edit-grip { fill: var(--vscode-focusBorder, #0078d4); }
+#stage .sysml-edit-grip--horizontal { cursor: ns-resize; }
+#stage .sysml-edit-grip--vertical { cursor: ew-resize; }
+#stage .sysml-edit-route { fill: none; stroke: var(--vscode-focusBorder, #0078d4); stroke-width: 2px; opacity: 0.6; }
+#stage .sysml-edit-route--preview { stroke-dasharray: 5 3; opacity: 1; }
+#stage .sysml-edit-marquee { fill: rgba(0, 120, 212, 0.08); stroke: var(--vscode-focusBorder, #0078d4); stroke-width: 1px; stroke-dasharray: 3 2; }
 #probe { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
 </style>
 <style nonce="${nonce}" data-sysml="base"></style>
@@ -69,7 +87,16 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 <button id="export-svg" title="Export as SVG with the current stylesheet">Export SVG</button>
 <button id="export-png" title="Export as PNG (2×)">Export PNG</button>
 <span class="separator"></span>
-<button id="reset-layout" title="Forget the positions placed by hand and lay the view out again" disabled>Reset Layout</button>
+<button id="undo-layout" title="Undo layout change (Ctrl+Z)" aria-label="Undo layout change" disabled>&#8630;</button>
+<button id="redo-layout" title="Redo layout change (Ctrl+Shift+Z)" aria-label="Redo layout change" disabled>&#8631;</button>
+<select id="arrange" title="Arrange the selected nodes (Shift+click or Shift+drag to select several)" disabled>
+<option value="">Arrange…</option>
+<optgroup label="Align"><option value="alignLeft">Align Left</option><option value="alignCenter">Align Centers</option><option value="alignRight">Align Right</option><option value="alignTop">Align Top</option><option value="alignMiddle">Align Middles</option><option value="alignBottom">Align Bottom</option></optgroup>
+<optgroup label="Distribute"><option value="distributeHorizontally">Distribute Horizontally</option><option value="distributeVertically">Distribute Vertically</option></optgroup>
+<optgroup label="Size"><option value="sameWidth">Same Width</option><option value="sameHeight">Same Height</option><option value="sameSize">Same Size</option></optgroup>
+</select>
+<button id="reset-layout" title="Forget everything placed by hand in this view and lay it out again" disabled>Reset Layout</button>
+<button id="show-hidden" title="Show the elements hidden from this view again" hidden>Show Hidden</button>
 <span id="status"></span>
 </div>
 <div id="breadcrumb" aria-label="Owners of the element shown"></div>

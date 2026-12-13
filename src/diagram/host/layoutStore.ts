@@ -8,7 +8,7 @@
 import * as vscode from 'vscode';
 import type { ModelIndex } from '../model/modelIndex';
 import {
-    EMPTY_LAYOUT_FILE, LAYOUT_FILE_SUFFIX, parseLayoutFile, serializeLayoutFile, withoutNode, withViewPositions,
+    EMPTY_LAYOUT_FILE, LAYOUT_FILE_SUFFIX, parseLayoutFile, serializeLayoutFile, withViewPositions,
     type LayoutFile, type ViewPositions,
 } from '../layout/positions';
 
@@ -53,12 +53,6 @@ export class LayoutStore implements vscode.Disposable {
 
     async save(file: vscode.Uri, viewId: string, positions: ViewPositions | undefined): Promise<void> {
         await this.write(file, withViewPositions(await this.read(file), viewId, positions));
-    }
-
-    async resetNode(file: vscode.Uri, viewId: string, nodeId: string): Promise<void> {
-        const layout = await this.read(file);
-        const view = layout.views[viewId];
-        if (view) await this.write(file, withViewPositions(layout, viewId, withoutNode(view, nodeId)));
     }
 
     dispose(): void {

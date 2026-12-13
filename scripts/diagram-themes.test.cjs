@@ -161,6 +161,122 @@ async function run() {
         assert.ok(await page.evaluate(() => !!document.querySelector('#stage [data-element="CallTest::Drive::brake"].sysml-selected')),
             'an element revealed while the diagram is laid out is selected once it is drawn');
 
+        // Fine-tuning the layout by hand: every gesture posts the view's positions to save, then draws with them.
+        const renderEditable = async (graph, positions) => {
+            await page.evaluate(({ graph, styles, positions }) => {
+                window.hostMessages = [];
+                window.postMessage(styles, '*');
+                window.postMessage({ type: 'render', graph, positions, movable: true, settings: { lineJumps: true, snapGrid: 10 }, preserveView: false }, '*');
+            }, { graph, styles: stylesFor('document'), positions });
+            await page.waitForFunction(() => window.hostMessages.some(m => m.type === 'rendered'));
+        };
+        const centre = selector => page.evaluate(selector => {
+            const r = document.querySelector(selector).getBoundingClientRect();
+            return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        }, selector);
+        /** Drag from an element's centre by (dx, dy) screen pixels; the positions the webview saved, drawn again. */
+        const drag = async (selector, dx, dy) => {
+            const from = await centre(selector);
+            await page.evaluate(() => { window.hostMessages = []; });
+            await page.mouse.move(from.x, from.y);
+            await page.mouse.down();
+            await page.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 3 });
+            await page.mouse.move(from.x + dx, from.y + dy, { steps: 3 });
+            await page.mouse.up();
+            await page.waitForFunction(() => window.hostMessages.some(m => m.type === 'rendered'));
+            return page.evaluate(() => window.hostMessages.find(m => m.type === 'savePositions').positions);
+        };
+        const clickAt = async (selector, modifiers = []) => {
+            const at = await centre(selector);
+            for (const key of modifiers) await page.keyboard.down(key);
+            await page.mouse.click(at.x, at.y);
+            for (const key of modifiers) await page.keyboard.up(key);
+        };
+        const shapeBox = id => page.evaluate(id => {
+            const b = document.querySelector(`#stage g.sysml-node[data-id="${id}"] > .sysml-node-shape`).getBBox();
+            return { x: b.x, y: b.y, width: b.width, height: b.height };
+        }, id);
+        const part1 = 'Fixture::context::part1';
+        const part2 = 'Fixture::context::part2';
+        const connection = graphOf('t11-connection');
+        await renderEditable(connection);
+        const before = await shapeBox(part1);
+        await clickAt(`#stage g.sysml-node[data-id="${part1}"] > .sysml-node-shape`);
+        assert.equal(await page.evaluate(() => document.querySelectorAll('#stage .sysml-edit-handle').length), 8, 'a selected node has eight resize handles');
+        let saved = await drag('#stage .sysml-edit-handle--se', 60, 40);
+        assert.ok(saved.nodes[part1].width > before.width && saved.nodes[part1].height > before.height, 'resizing saves the node\'s size');
+        const resized = await shapeBox(part1);
+        assert.ok(resized.width > before.width + 20, `the node is drawn with its new size (${before.width} → ${resized.width})`);
+
+        saved = await drag('#stage [data-label^="edge:"]', 0, -40);
+        assert.ok(Object.keys(saved.labels || {}).some(key => key.startsWith('edge:')), 'dragging an edge label saves its offset');
+        assert.ok(saved.nodes[part1].width, 'the node keeps its size when a label moves');
+
+        // A point on the edge's line, a third of the way along (its label sits at the middle).
+        const onEdge = await page.evaluate(() => {
+            const line = document.querySelector('#stage g.sysml-edge .sysml-edge-line');
+            const p = line.getPointAtLength(line.getTotalLength() / 3).matrixTransform(line.getScreenCTM());
+            return { x: p.x, y: p.y };
+        });
+        await page.mouse.click(onEdge.x, onEdge.y);
+        assert.ok(await page.evaluate(() => document.querySelectorAll('#stage .sysml-edit-grip').length > 0), 'a selected edge shows grips on its segments');
+        saved = await drag('#stage .sysml-edit-grip', 30, 30);
+        assert.equal(Object.keys(saved.edges || {}).length, 1, 'dragging a segment saves the edge\'s route');
+
+        // Shift+click selects a second node; Arrange lines them up by the first.
+        await renderEditable(connection);
+        await clickAt(`#stage g.sysml-node[data-id="${part1}"] > .sysml-node-shape`);
+        await clickAt(`#stage g.sysml-node[data-id="${part2}"] > .sysml-node-shape`, ['Shift']);
+        assert.equal(await page.evaluate(() => document.getElementById('arrange').disabled), false, 'Arrange is enabled with two nodes selected');
+        await page.evaluate(() => { window.hostMessages = []; });
+        await page.selectOption('#arrange', 'alignTop');
+        await page.waitForFunction(() => window.hostMessages.some(m => m.type === 'rendered'));
+        const [top1, top2] = [await shapeBox(part1), await shapeBox(part2)];
+        assert.ok(Math.abs(top1.y - top2.y) < 0.5, `Align Top lines the nodes up (${top1.y}, ${top2.y})`);
+
+        // Ctrl+Z and Ctrl+Shift+Z ask the host to undo and redo; the panel keeps the history.
+        await page.evaluate(() => { window.hostMessages = []; });
+        await page.keyboard.press('Control+z');
+        await page.keyboard.press('Control+Shift+z');
+        assert.deepEqual(await page.evaluate(() => window.hostMessages.map(m => m.type)), ['undoLayout', 'redoLayout']);
+        await page.evaluate(() => window.postMessage({ type: 'layoutHistory', canUndo: true, canRedo: false }, '*'));
+        await page.waitForFunction(() => !document.getElementById('undo-layout').disabled && document.getElementById('redo-layout').disabled);
+
+        // Hidden elements are left out, and Show Hidden says how many.
+        await renderEditable(connection, { nodes: {}, hidden: [part2] });
+        assert.equal(await page.evaluate(id => !!document.querySelector(`#stage g.sysml-node[data-id="${id}"]`), part2), false, 'a hidden node is not drawn');
+        assert.equal(await page.evaluate(() => document.querySelectorAll('#stage g.sysml-edge').length), 0, 'nor are its edges');
+        assert.equal(await page.evaluate(() => document.getElementById('show-hidden').textContent), 'Show Hidden (1)');
+
+        // A port dragged onto another side of its node stays there.
+        const ports = graphOf('t09-part-with-ports');
+        await renderEditable(ports);
+        const portSide = () => page.evaluate(() => {
+            // p4: a port without nested ports (a port with them only slides along its side).
+            const port = document.querySelector('#stage g.sysml-port[data-id="Fixture::part1.p4"]');
+            const node = port.closest('g.sysml-node').querySelector(':scope > .sysml-node-shape').getBBox();
+            const b = port.querySelector('.sysml-port-shape').getBBox();
+            return { id: port.getAttribute('data-id'), side: Math.abs(b.x + b.width / 2 - node.x) < 2 ? 'left' : Math.abs(b.x + b.width / 2 - node.x - node.width) < 2 ? 'right' : 'other' };
+        });
+        const port = await portSide();
+        const node = await page.evaluate(id => {
+            const r = document.querySelector(`#stage g.sysml-port[data-id="${id}"]`).closest('g.sysml-node').querySelector(':scope > .sysml-node-shape').getBoundingClientRect();
+            return { x: r.x, y: r.y, width: r.width, height: r.height };
+        }, port.id);
+        const portCentre = await centre(`#stage g.sysml-port[data-id="${port.id}"] .sysml-port-shape`);
+        const targetX = port.side === 'left' ? node.x + node.width : node.x;
+        saved = await drag(`#stage g.sysml-port[data-id="${port.id}"] .sysml-port-shape`, targetX - portCentre.x, 0);
+        const wanted = port.side === 'left' ? 'right' : 'left';
+        assert.equal(saved.ports[port.id].side, wanted, 'the port is saved on the side it was dropped on');
+        assert.equal((await portSide()).side, wanted, 'and drawn there');
+
+        // The editing overlay is not part of an export.
+        await clickAt('#stage g.sysml-node > .sysml-node-shape');
+        await page.evaluate(() => { window.hostMessages = []; window.postMessage({ type: 'export', format: 'svg' }, '*'); });
+        await page.waitForFunction(() => window.hostMessages.some(m => m.type === 'exported'));
+        const plain = await page.evaluate(() => window.hostMessages.find(m => m.type === 'exported').data);
+        assert.ok(!/sysml-edit-|data-vscode-context/.test(plain), 'no handles, hit lines or menu context in an export');
+
         assert.deepEqual(errors, [], 'no page errors');
         console.log('diagram theme tests passed');
     } finally {

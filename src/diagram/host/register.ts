@@ -13,6 +13,7 @@ import { defaultViewName, newViewEdit, viewKindsFor } from '../views/viewAuthori
 import type { CatalogNode } from '../views/viewCatalog';
 import { drillTargets, liveViewFor } from '../views/decomposition';
 import { buildDiagramGraph } from '../pipeline';
+import { ARRANGE_ACTIONS } from '../protocol';
 import { automaticView, declaredViews, defaultViewKind, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
 import { DiagramHost } from './diagramHost';
 import { DiagramPanel, panelTitle } from './diagramPanel';
@@ -123,6 +124,21 @@ export function registerDocumentDiagrams(
         vscode.commands.registerCommand('sysml.diagrams.resetNodePosition', (context?: { nodeId?: string }) => {
             if (context?.nodeId) void DiagramPanel.activePanel?.resetLayout(context.nodeId);
         }),
+        // Fine-tuning the layout by hand (layout/layoutEdits.ts), from the diagram's context menu.
+        vscode.commands.registerCommand('sysml.diagrams.hideElement', (context?: DiagramMenuContext) => {
+            const ids = hideTargets(context);
+            if (ids.length) void DiagramPanel.activePanel?.hide(ids);
+        }),
+        vscode.commands.registerCommand('sysml.diagrams.showHidden', () => DiagramPanel.activePanel?.showHidden()),
+        vscode.commands.registerCommand('sysml.diagrams.resetRoute', (context?: DiagramMenuContext) => {
+            if (context?.edgeId) void DiagramPanel.activePanel?.unpin({ edgeId: context.edgeId });
+        }),
+        vscode.commands.registerCommand('sysml.diagrams.resetLabel', (context?: DiagramMenuContext) => {
+            if (context?.labelKey) void DiagramPanel.activePanel?.unpin({ labelKey: context.labelKey });
+        }),
+        vscode.commands.registerCommand('sysml.diagrams.undoLayout', () => DiagramPanel.activePanel?.undoLayout()),
+        vscode.commands.registerCommand('sysml.diagrams.redoLayout', () => DiagramPanel.activePanel?.redoLayout()),
+        ...ARRANGE_ACTIONS.map(action => vscode.commands.registerCommand(`sysml.diagrams.arrange.${action}`, () => DiagramPanel.activePanel?.arrange(action))),
         vscode.commands.registerCommand('sysml.diagrams.createView', (target?: CatalogNode | CreateViewTarget) => createView(host, target)),
         // From the Model tree: the element's diagram, else the diagram of the nearest owner that has one.
         vscode.commands.registerCommand('sysml.diagrams.openForElement', (item?: ModelTreeTarget) => openForElement(host, item)),
@@ -218,6 +234,24 @@ async function showSource(element: ModelElement): Promise<void> {
 }
 
 /** "Create View" from a code action: the element under the cursor. */
+/** What a diagram's context menu passes: the data-vscode-context of what was clicked and of the diagram. */
+interface DiagramMenuContext {
+    readonly nodeId?: string;
+    readonly edgeId?: string;
+    readonly labelKey?: string;
+    readonly sysmlSelection?: readonly string[];
+}
+
+/** Hiding a node that is selected hides the whole selection; otherwise just what was clicked. */
+export function hideTargets(context: DiagramMenuContext | undefined): string[] {
+    if (!context) return [];
+    if (context.nodeId) {
+        const selection = context.sysmlSelection ?? [];
+        return selection.includes(context.nodeId) ? [...selection] : [context.nodeId];
+    }
+    return context.edgeId ? [context.edgeId] : [];
+}
+
 interface CreateViewTarget {
     readonly uri: string;
     readonly elementId: string;

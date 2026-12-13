@@ -268,7 +268,7 @@ function symbolGroup(laid: LaidOutNode, notation: NodeNotation, nodes: SceneNode
             });
             break;
     }
-    if (laid.label) items.push(...linesAt(laid.label.lines, laid.label.box, 'center', 0));
+    if (laid.label) items.push(group(['sysml-symbol-label'], { 'data-label': `node:${node.id}` }, linesAt(laid.label.lines, laid.label.box, 'center', 0)));
     nodes.push({
         id: node.id, production: node.production, elementId: node.elementId, corner: notation.corner,
         dashed: notation.dashed, box, header: node.header, parentId, compartments: [],
@@ -359,7 +359,7 @@ function portGroup(laid: LaidOutPort, nodeId: string, metrics: LayoutMetrics, po
     }
     if (laid.label) {
         const align = laid.side === 'left' ? (port.labelInside ? 'left' : 'right') : laid.side === 'right' ? (port.labelInside ? 'right' : 'left') : 'center';
-        pItems.push(...linesAt(laid.label.lines, laid.label.box, align === 'center' ? 'center' : align === 'left' ? 'left' : 'right', 0));
+        pItems.push(group(['sysml-port-label'], { 'data-label': `port:${port.id}` }, linesAt(laid.label.lines, laid.label.box, align, 0)));
     }
     ports.push({
         id: port.id, production: port.production, nodeId, side: laid.side, direction: port.direction, glyph,
@@ -464,9 +464,9 @@ function edgeGroup(laid: LaidOutEdge, metrics: LayoutMetrics, edges: SceneEdgeIn
     };
     once(source, notation.sourceMarker, laid.points[0]);
     once(target, notation.targetMarker, laid.points[laid.points.length - 1]);
-    for (const label of laid.labels) {
-        eItems.push(group(['sysml-edge-label', `sysml-edge-label--${label.label.placement}`], {}, linesAt(label.lines, label.box, 'center', 0)));
-    }
+    laid.labels.forEach((label, i) => {
+        eItems.push(group(['sysml-edge-label', `sysml-edge-label--${label.label.placement}`], { 'data-label': `edge:${edge.id}:${i}` }, linesAt(label.lines, label.box, 'center', 0)));
+    });
     edges.push({
         id: edge.id, production: edge.production, source: edge.source, target: edge.target, line: notation.line,
         sourceMarker: notation.sourceMarker, targetMarker: notation.targetMarker, points: laid.points,

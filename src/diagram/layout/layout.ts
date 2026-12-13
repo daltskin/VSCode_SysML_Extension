@@ -57,6 +57,8 @@ export interface LaidOutEdge {
     readonly points: readonly Point[];
     readonly labels: readonly LaidOutLabel[];
     readonly jumps: readonly LineJump[];
+    /** The route was placed by hand (positions.ts `edges`). */
+    readonly pinned?: boolean;
 }
 
 export interface LaidOutFrame {
@@ -499,28 +501,8 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         const elk = elkPort(port.id);
         const origin = shift(elk ?? {});
         const box = { x: origin.x, y: origin.y, width: elk?.width ?? metrics.portSize, height: elk?.height ?? metrics.portSize };
-        if (port.labelInside && lines.length) {
-            // Below the port, inside the node (Table 9, "Part with Graphical Compartment").
-            const width = Math.ceil(blockWidth(lines));
-            const height = blockHeight(lines);
-            const gap = 3;
-            const labelBox = port.side === 'left' ? { x: node.x + box.width / 2 + gap, y: box.y + box.height + 1, width, height }
-                : port.side === 'right' ? { x: node.x + node.width - box.width / 2 - gap - width, y: box.y + box.height + 1, width, height }
-                    : port.side === 'top' ? { x: box.x + box.width + gap, y: node.y + box.height / 2 + 1, width, height }
-                        : { x: box.x + box.width + gap, y: node.y + node.height - box.height / 2 - 1 - height, width, height };
-            return { port, box, side: port.side, label: { box: labelBox, lines }, ports: [] };
-        }
         if (!lines.length) return { port, box, side: port.side, label: undefined, ports: [] };
-        // Outside the node, beside the port and above its centre line, clear of
-        // an edge leaving the port (ELK reserved the room).
-        const width = Math.ceil(blockWidth(lines));
-        const height = blockHeight(lines);
-        const gap = 3;
-        const cy = box.y + box.height / 2 - height - 1;
-        const labelBox = port.side === 'left' ? { x: box.x - gap - width, y: cy, width, height }
-            : port.side === 'right' ? { x: box.x + box.width + gap, y: cy, width, height }
-                : port.side === 'top' ? { x: box.x + box.width + gap, y: box.y - height, width, height }
-                    : { x: box.x + box.width + gap, y: box.y + box.height, width, height };
+        const labelBox = portLabelBox(port.side, !!port.labelInside, box, node, Math.ceil(blockWidth(lines)), blockHeight(lines));
         return { port, box, side: port.side, label: { box: labelBox, lines }, ports: [] };
     };
     /** A lane and its nodes, placed by the lane layout relative to the container's origin. */
@@ -669,3 +651,23 @@ function dedupe(points: Point[]): Point[] {
     return points.filter((p, i) => i === 0 || Math.abs(p.x - points[i - 1].x) > 0.01 || Math.abs(p.y - points[i - 1].y) > 0.01);
 }
 
+/**
+ * Where the name of a port without nested ports goes: outside the node,
+ * beside the port and above its centre line, clear of an edge leaving the
+ * port (ELK reserves the room); or below the port, inside the node, for a
+ * port of a part with a graphical compartment (Table 9).
+ */
+export function portLabelBox(side: PortSide, inside: boolean, box: Box, node: Box, width: number, height: number): Box {
+    const gap = 3;
+    if (inside) {
+        return side === 'left' ? { x: node.x + box.width / 2 + gap, y: box.y + box.height + 1, width, height }
+            : side === 'right' ? { x: node.x + node.width - box.width / 2 - gap - width, y: box.y + box.height + 1, width, height }
+                : side === 'top' ? { x: box.x + box.width + gap, y: node.y + box.height / 2 + 1, width, height }
+                    : { x: box.x + box.width + gap, y: node.y + node.height - box.height / 2 - 1 - height, width, height };
+    }
+    const cy = box.y + box.height / 2 - height - 1;
+    return side === 'left' ? { x: box.x - gap - width, y: cy, width, height }
+        : side === 'right' ? { x: box.x + box.width + gap, y: cy, width, height }
+            : side === 'top' ? { x: box.x + box.width + gap, y: box.y - height, width, height }
+                : { x: box.x + box.width + gap, y: box.y + box.height, width, height };
+}

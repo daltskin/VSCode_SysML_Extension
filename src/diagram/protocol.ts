@@ -9,6 +9,13 @@ export interface DiagramSettings {
     readonly snapGrid: number;
 }
 
+/** Arranging the nodes selected in a diagram (layout/editing.ts). */
+export const ARRANGE_ACTIONS = [
+    'alignLeft', 'alignCenter', 'alignRight', 'alignTop', 'alignMiddle', 'alignBottom',
+    'distributeHorizontally', 'distributeVertically', 'sameWidth', 'sameHeight', 'sameSize',
+] as const;
+export type ArrangeAction = typeof ARRANGE_ACTIONS[number];
+
 export type HostMessage =
     /** Stylesheets to apply, in order: base, theme, user stylesheet. Sent before the first render. */
     | { readonly type: 'styles'; readonly css: readonly string[]; readonly themeClass: string }
@@ -28,6 +35,10 @@ export type HostMessage =
     /** Whether this panel is the live diagram, which follows the editor's cursor. */
     | { readonly type: 'live'; readonly live: boolean }
     | { readonly type: 'export'; readonly format: 'svg' | 'png' }
+    /** Whether layout edits can be undone or redone. */
+    | { readonly type: 'layoutHistory'; readonly canUndo: boolean; readonly canRedo: boolean }
+    /** Arrange the selected nodes (from the context menu). */
+    | { readonly type: 'arrange'; readonly action: ArrangeAction }
     | { readonly type: 'status'; readonly message: string };
 
 export type WebviewMessage =
@@ -44,7 +55,11 @@ export type WebviewMessage =
     | { readonly type: 'exported'; readonly format: 'svg' | 'png'; readonly data: string }
     | { readonly type: 'rendered'; readonly nodes: number; readonly edges: number; readonly width: number; readonly height: number }
     | { readonly type: 'error'; readonly message: string }
-    /** A node was dragged: the positions of every node of the view, to save. */
+    /** The layout was edited by hand: what to save for the view (already drawn). */
     | { readonly type: 'savePositions'; readonly positions: ViewPositions }
     /** Forget the positions of the whole view, or of one node. */
-    | { readonly type: 'resetLayout'; readonly nodeId?: string };
+    | { readonly type: 'resetLayout'; readonly nodeId?: string }
+    | { readonly type: 'undoLayout' }
+    | { readonly type: 'redoLayout' }
+    /** Show the nodes and edges hidden from the view again. */
+    | { readonly type: 'showHidden' };

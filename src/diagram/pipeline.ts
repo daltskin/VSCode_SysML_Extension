@@ -95,10 +95,38 @@ export interface RenderResult {
     readonly svg: string;
 }
 
-export async function renderDiagram(graph: DiagramGraph, options: RenderOptions): Promise<RenderResult> {
+export async function renderDiagram(full: DiagramGraph, options: RenderOptions): Promise<RenderResult> {
     const metrics = options.metrics ?? DEFAULT_METRICS;
+    const graph = withoutHidden(full, options.positions?.hidden);
     const automatic = await layoutDiagram(graph, { elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps });
     const layout = applyPositions(automatic, options.positions, { metrics, lineJumps: options.lineJumps });
     const scene = buildScene(layout, metrics);
     return { layout, scene, svg: renderSvg(scene, options.svg) };
+}
+
+/**
+ * The graph without the nodes and edges hidden from the view by hand
+ * (positions.ts `hidden`), with what lies inside a hidden node and the edges
+ * to it. Hidden before layout, so the rest closes up.
+ */
+export function withoutHidden(graph: DiagramGraph, hidden: readonly string[] | undefined): DiagramGraph {
+    if (!hidden?.length) return graph;
+    const ids = new Set(hidden);
+    const gone = new Set<string>();
+    const dropAll = (node: GraphNode): void => {
+        gone.add(node.id);
+        const ports = (list: readonly GraphPort[]): void => list.forEach(port => { gone.add(port.id); ports(port.ports); });
+        ports(node.ports);
+        node.children.forEach(dropAll);
+    };
+    const keep = (nodes: readonly GraphNode[]): GraphNode[] => nodes.flatMap(node => {
+        if (ids.has(node.id)) {
+            dropAll(node);
+            return [];
+        }
+        return [{ ...node, children: keep(node.children) }];
+    });
+    const nodes = keep(graph.nodes);
+    if (!gone.size && !graph.edges.some(edge => ids.has(edge.id))) return graph;
+    return { ...graph, nodes, edges: graph.edges.filter(edge => !ids.has(edge.id) && !gone.has(edge.source) && !gone.has(edge.target)) };
 }

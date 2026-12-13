@@ -13,7 +13,8 @@
 import * as vscode from 'vscode';
 import type { ModelIndex } from '../model/modelIndex';
 import { buildDiagramGraph } from '../pipeline';
-import type { HostMessage, WebviewMessage } from '../protocol';
+import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
+import { withHidden, withoutNode, type ViewPositions } from '../layout/positions';
 import { NavigationHistory } from '../views/viewAuthoring';
 import { breadcrumb, definitionOf, drillTargets, usagesOf } from '../views/decomposition';
 import { automaticView, parseViewId, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
@@ -39,6 +40,8 @@ export class DiagramPanel implements vscode.Disposable {
     private readonly history: NavigationHistory<string>;
     /** Elements to select once the next render is drawn. */
     private revealAfterRender: readonly string[] | undefined;
+    /** Undo and redo of layout edits, per view shown in this panel. */
+    private readonly layoutHistories = new Map<string, { undo: (ViewPositions | undefined)[]; redo: (ViewPositions | undefined)[] }>();
 
     static open(host: DiagramHost, viewId: string, column = vscode.ViewColumn.Active): DiagramPanel {
         const existing = DiagramPanel.panels.get(viewId);
@@ -229,6 +232,7 @@ export class DiagramPanel implements vscode.Disposable {
             this.post({ type: 'history', canGoBack: this.history.canGoBack, canGoForward: this.history.canGoForward });
             this.post({ type: 'breadcrumb', crumbs: breadcrumb(this.index, view).map(c => ({ label: c.label, ...(c.viewId ? { viewId: c.viewId } : {}) })) });
             this.post({ type: 'live', live: this.isLive });
+            this.postLayoutHistory();
             if (this.revealAfterRender) this.post({ type: 'reveal', elementIds: this.revealAfterRender });
             this.revealAfterRender = undefined;
         } catch (error) {
@@ -249,11 +253,86 @@ export class DiagramPanel implements vscode.Disposable {
 
     /** Forget the positions placed by hand in this view, or of one node, and lay it out again. */
     async resetLayout(nodeId?: string): Promise<void> {
+        await this.changeLayout(current => (nodeId && current ? withoutNode(current, nodeId) : undefined));
+    }
+
+    /** Hide nodes or edges from this view (kept in its layout file). */
+    async hide(ids: readonly string[]): Promise<void> {
+        if (ids.length) await this.changeLayout(current => withHidden(current, ids));
+    }
+
+    /** Show what was hidden from this view again. */
+    async showHidden(): Promise<void> {
+        await this.changeLayout(current => withHidden(current, 'none'));
+    }
+
+    /** An edge's route, or a label, back to where the layout puts it. */
+    async unpin(target: { edgeId?: string; labelKey?: string }): Promise<void> {
+        await this.changeLayout(current => {
+            if (!current) return current;
+            const edges = { ...current.edges };
+            const labels = { ...current.labels };
+            if (target.edgeId) delete edges[target.edgeId];
+            if (target.labelKey) delete labels[target.labelKey];
+            return { ...current, edges, labels };
+        });
+    }
+
+    /** Arrange the nodes selected in the diagram. */
+    arrange(action: ArrangeAction): void {
+        this.post({ type: 'arrange', action });
+    }
+
+    /** Undo the last layout edit of this view (kept while the panel is open). */
+    async undoLayout(): Promise<void> {
+        await this.stepLayout('undo');
+    }
+
+    async redoLayout(): Promise<void> {
+        await this.stepLayout('redo');
+    }
+
+    private layoutHistoryOf(viewId: string): { undo: (ViewPositions | undefined)[]; redo: (ViewPositions | undefined)[] } {
+        let history = this.layoutHistories.get(viewId);
+        if (!history) {
+            history = { undo: [], redo: [] };
+            this.layoutHistories.set(viewId, history);
+        }
+        return history;
+    }
+
+    /**
+     * Save a change to this view's layout, remembering what it replaced for
+     * Undo. `render`: draw it (unless the webview already did).
+     */
+    private async changeLayout(next: (current: ViewPositions | undefined) => ViewPositions | undefined, render = true): Promise<void> {
         const file = this.layoutFile;
         if (!file) return;
-        if (nodeId) await this.host.layouts.resetNode(file, this.viewId, nodeId);
-        else await this.host.layouts.save(file, this.viewId, undefined);
+        const current = await this.host.layouts.positions(file, this.viewId);
+        const history = this.layoutHistoryOf(this.viewId);
+        history.undo.push(current);
+        if (history.undo.length > 100) history.undo.shift();
+        history.redo = [];
+        await this.host.layouts.save(file, this.viewId, next(current));
+        if (render) await this.refresh(true);
+        this.postLayoutHistory();
+    }
+
+    private async stepLayout(direction: 'undo' | 'redo'): Promise<void> {
+        const file = this.layoutFile;
+        const history = this.layoutHistoryOf(this.viewId);
+        const from = direction === 'undo' ? history.undo : history.redo;
+        const to = direction === 'undo' ? history.redo : history.undo;
+        if (!file || !from.length) return;
+        to.push(await this.host.layouts.positions(file, this.viewId));
+        await this.host.layouts.save(file, this.viewId, from.pop());
         await this.refresh(true);
+        this.postLayoutHistory();
+    }
+
+    private postLayoutHistory(): void {
+        const history = this.layoutHistoryOf(this.viewId);
+        this.post({ type: 'layoutHistory', canUndo: history.undo.length > 0, canRedo: history.redo.length > 0 });
     }
 
     /**
@@ -357,13 +436,20 @@ export class DiagramPanel implements vscode.Disposable {
                 break;
             case 'rendered':
                 break;
-            case 'savePositions': {
-                const file = this.layoutFile;
-                if (file) await this.host.layouts.save(file, this.viewId, message.positions);
+            case 'savePositions':
+                await this.changeLayout(() => message.positions, false);
                 break;
-            }
             case 'resetLayout':
                 await this.resetLayout(message.nodeId);
+                break;
+            case 'undoLayout':
+                await this.undoLayout();
+                break;
+            case 'redoLayout':
+                await this.redoLayout();
+                break;
+            case 'showHidden':
+                await this.showHidden();
                 break;
             case 'lockLive':
                 this.lock();

@@ -63,7 +63,9 @@ const { declaredViews, automaticView, parseViewId, VIEW_KIND_TITLES } = requireO
 const { breadcrumb, drillTargets } = requireOut('views/decomposition.js');
 const { buildDiagramGraph } = requireOut('pipeline.js');
 const { webviewHtml } = requireOut('host/webviewHtml.js');
-const { parseLayoutFile, serializeLayoutFile, withViewPositions, withoutNode, LAYOUT_FILE_SUFFIX } = requireOut('layout/positions.js');
+const { parseLayoutFile, serializeLayoutFile, withViewPositions, withoutNode, withHidden, LAYOUT_FILE_SUFFIX } = requireOut('layout/positions.js');
+/** Undo and redo of layout edits per view, as the panel keeps them. */
+const layoutHistories = new Map();
 
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.map': 'application/json' };
 
@@ -165,9 +167,11 @@ async function main() {
       history.back();
     } else if (message.type === 'forward') {
       history.forward();
-    } else if (message.type === 'savePositions' || message.type === 'resetLayout') {
-      fetch('/api/positions?' + params.toString(), { method: 'POST', body: JSON.stringify(message) }).then(() => {
-        if (message.type === 'resetLayout') api.postMessage({ type: 'ready' });
+    } else if (['savePositions', 'resetLayout', 'undoLayout', 'redoLayout', 'showHidden'].includes(message.type)) {
+      // The extension's layout store and undo history (host/diagramPanel.ts), kept by this server.
+      fetch('/api/positions?' + params.toString(), { method: 'POST', body: JSON.stringify(message) }).then(r => r.json()).then(history => {
+        window.postMessage({ type: 'layoutHistory', canUndo: history.canUndo, canRedo: history.canRedo }, '*');
+        if (message.type !== 'savePositions') api.postMessage({ type: 'ready' });
       });
     } else if (message.type === 'exported') {
       const a = document.createElement('a');
@@ -208,14 +212,30 @@ async function main() {
                 });
                 const id = url.searchParams.get('id') || '';
                 const file = layoutFileFor(await loadIndex(), id);
+                const history = layoutHistories.get(id) || { undo: [], redo: [] };
+                layoutHistories.set(id, history);
                 if (file) {
                     const layout = readLayout(file);
-                    const next = body.type === 'savePositions' ? withViewPositions(layout, id, body.positions)
-                        : withViewPositions(layout, id, body.nodeId && layout.views[id] ? withoutNode(layout.views[id], body.nodeId) : undefined);
-                    if (Object.keys(next.views).length) fs.writeFileSync(file, serializeLayoutFile(next));
-                    else if (fs.existsSync(file)) fs.unlinkSync(file);
+                    const current = layout.views[id];
+                    let next;
+                    if (body.type === 'undoLayout' || body.type === 'redoLayout') {
+                        const from = body.type === 'undoLayout' ? history.undo : history.redo;
+                        const to = body.type === 'undoLayout' ? history.redo : history.undo;
+                        if (from.length) {
+                            to.push(current);
+                            next = withViewPositions(layout, id, from.pop());
+                        }
+                    } else {
+                        history.undo.push(current);
+                        history.redo = [];
+                        next = withViewPositions(layout, id, body.type === 'savePositions' ? body.positions
+                            : body.type === 'showHidden' ? (current && withHidden(current, 'none'))
+                                : body.nodeId && current ? withoutNode(current, body.nodeId) : undefined);
+                    }
+                    if (next && Object.keys(next.views).length) fs.writeFileSync(file, serializeLayoutFile(next));
+                    else if (next && fs.existsSync(file)) fs.unlinkSync(file);
                 }
-                send(response, 204, 'text/plain', '');
+                send(response, 200, 'application/json', JSON.stringify({ canUndo: history.undo.length > 0, canRedo: history.redo.length > 0 }));
                 return;
             }
             if (url.pathname === '/api/drill') {

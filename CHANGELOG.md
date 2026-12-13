@@ -26,6 +26,11 @@
   (`*.sysml.layout.json`), with snapping (`sysml.diagrams.snapGrid`), routing
   around placed nodes, line jumps (`sysml.diagrams.lineJumps`), **Reset Diagram
   Layout** and **Reset Position**.
+- Fine-tuning diagrams by hand, saved in the layout file: resize nodes, move
+  ports along their node or to another side, move labels, shape edges by
+  dragging their segments, select several nodes and **Arrange** them (align,
+  distribute, same size), **Hide from View** and **Show Hidden**, nudging with
+  the arrow keys, and undo/redo of layout changes (Ctrl+Z, Ctrl+Shift+Z).
 - **Export All Diagrams as SVG…** and an **Open Diagram** button on Model view items.
 - A getting-started walkthrough for the diagram workflow.
 

@@ -4,13 +4,15 @@
  * extension host sends, and handles pan/zoom, selection, navigation and export.
  */
 
-import type { ElkLike, LaidOutDiagram, LaidOutNode } from '../layout/layout';
-import { isMovable, snapshotPositions, type ViewPositions } from '../layout/positions';
+import type { ElkLike, LaidOutDiagram } from '../layout/layout';
+import { applyEdit, movableNodeIds } from '../layout/layoutEdits';
+import { isEmptyPositions, type ViewPositions } from '../layout/positions';
 import { metricsFromProperties } from '../layout/metrics';
 import { renderDiagram } from '../pipeline';
-import type { HostMessage, WebviewMessage } from '../protocol';
+import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
 import type { DiagramGraph, GraphNode, NodeNavigation } from '../views/graph';
 import { CanvasMeasurer } from './canvasMeasurer.browser';
+import { DiagramEditor } from './editor.browser';
 
 declare const acquireVsCodeApi: () => {
     postMessage(message: WebviewMessage): void;
@@ -84,7 +86,8 @@ async function render(next: Current, preserveView: boolean): Promise<void> {
         const firstRender = !svgElement();
         stage.innerHTML = result.svg;
         laidOut = result.layout;
-        markMovable(next);
+        markContext(next);
+        editor.refresh();
         if (selectedId) select(selectedId, false);
         if (firstRender || !preserveView) fit(); else applyView();
         rendering = false;
@@ -161,6 +164,9 @@ async function exportDiagram(format: 'svg' | 'png'): Promise<void> {
     if (!svg) return;
     const clone = svg.cloneNode(true) as SVGSVGElement;
     for (const element of clone.querySelectorAll('.sysml-selected')) element.classList.remove('sysml-selected');
+    for (const element of clone.querySelectorAll('.sysml-edit-overlay, .sysml-edit-hit')) element.remove();
+    for (const element of clone.querySelectorAll('[data-vscode-context]')) element.removeAttribute('data-vscode-context');
+    for (const element of clone.querySelectorAll('[data-movable]')) element.removeAttribute('data-movable');
     const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
     style.textContent = exportCss();
     clone.insertBefore(style, clone.firstChild);
@@ -226,6 +232,13 @@ window.addEventListener('message', event => {
         case 'export':
             void exportDiagram(message.format);
             break;
+        case 'layoutHistory':
+            undoButton.disabled = !message.canUndo;
+            redoButton.disabled = !message.canRedo;
+            break;
+        case 'arrange':
+            editor.arrange(message.action);
+            break;
         case 'status':
             status.textContent = message.message;
             break;
@@ -233,10 +246,10 @@ window.addEventListener('message', event => {
 });
 
 stage.addEventListener('click', event => {
-    if (suppressClick) {
-        suppressClick = false;
-        return;
-    }
+    if (editor.consumeClick()) return;
+    // Shift+click adds a node to the selection (or takes it away) without opening it.
+    editor.clickAt(event.target, event.shiftKey);
+    if (event.shiftKey) return;
     const elementId = elementAt(event.target);
     select(elementId, false);
     if (elementId) post({ type: 'openElement', elementId });
@@ -272,33 +285,63 @@ viewport.addEventListener('wheel', event => {
     applyView();
 }, { passive: false });
 
-// ---------------------------------------------------------------- moving nodes
+// ---------------------------------------------------------------- editing the layout
+
+const navigationOf = new Map<string, NodeNavigation>();
+
+const editor = new DiagramEditor(stage, {
+    svg: svgElement,
+    layout: () => laidOut,
+    editable: () => !!current?.movable,
+    grid: () => current?.snapGrid ?? 0,
+    commit: edit => {
+        if (!laidOut || !current) return;
+        const positions = applyEdit(laidOut, current.positions, edit);
+        post({ type: 'savePositions', positions });
+        void render({ ...current, positions }, true);
+    },
+    selectionChanged: ids => {
+        arrangeSelect.disabled = !current?.movable || ids.length < 2;
+        markBody();
+    },
+});
+
+/** The diagram's context for its menus (package.json webview/context): the view as a whole. */
+function markBody(): void {
+    const positions = current?.positions;
+    const hidden = positions?.hidden?.length ?? 0;
+    const selection = editor.selectedNodes;
+    document.body.setAttribute('data-vscode-context', JSON.stringify({
+        preventDefaultContextMenuItems: true,
+        sysmlHasLayout: !!positions && !isEmptyPositions({ ...positions, hidden: undefined }),
+        sysmlHasHidden: hidden > 0,
+        sysmlEditable: !!current?.movable,
+        sysmlSelected: selection.length,
+        sysmlSelection: selection,
+    }));
+}
 
 /**
- * Marks the nodes that can be dragged, and gives the diagram's context menu
- * (package.json webview/context) what it needs: which node was clicked and
- * whether the view or the node has positions placed by hand.
+ * Marks the nodes that can be dragged, and gives every node, edge and label
+ * the context its menu needs: which one was clicked and whether it has been
+ * placed by hand.
  */
-function markMovable(state: Current): void {
+function markContext(state: Current): void {
     stage.classList.toggle('movable', state.movable);
-    const pinned = state.positions?.nodes ?? {};
-    document.body.setAttribute('data-vscode-context', JSON.stringify({
-        sysmlHasLayout: Object.keys(pinned).length > 0, preventDefaultContextMenuItems: true,
-    }));
-    resetButton.disabled = !Object.keys(pinned).length;
+    const positions = state.positions;
+    const pinned = positions?.nodes ?? {};
+    const hidden = positions?.hidden?.length ?? 0;
+    resetButton.disabled = !positions || isEmptyPositions({ ...positions, hidden: undefined });
+    showHiddenButton.hidden = hidden === 0;
+    showHiddenButton.textContent = `Show Hidden (${hidden})`;
+    markBody();
     navigationOf.clear();
     const collect = (node: GraphNode): void => {
         if (node.navigation) navigationOf.set(node.id, node.navigation);
         node.children.forEach(collect);
     };
     state.graph.nodes.forEach(collect);
-    if (!laidOut) return;
-    const movable = new Set<string>();
-    const visit = (node: LaidOutNode, parent?: LaidOutNode): void => {
-        if (isMovable(node, parent)) movable.add(node.node.id);
-        node.children.forEach(child => visit(child, node));
-    };
-    laidOut.nodes.forEach(node => visit(node));
+    const movable = laidOut ? movableNodeIds(laidOut) : new Set<string>();
     for (const group of stage.querySelectorAll<SVGGElement>('g.sysml-node[data-id]')) {
         const id = group.getAttribute('data-id') ?? '';
         const navigation = navigationOf.get(id);
@@ -311,84 +354,38 @@ function markMovable(state: Current): void {
         }));
         if (state.movable && movable.has(id)) group.setAttribute('data-movable', '');
     }
-}
-
-const navigationOf = new Map<string, NodeNavigation>();
-let suppressClick = false;
-let move: {
-    pointerId: number; group: SVGGElement; nodeId: string;
-    /** The node's position relative to its parent before the drag. */
-    origin: { x: number; y: number };
-    x: number; y: number; dx: number; dy: number; moving: boolean;
-} | undefined;
-
-/** A node's top-left corner relative to its parent's (or the frame's), as positions are kept. */
-function relativePosition(layout: LaidOutDiagram, nodeId: string): { x: number; y: number } | undefined {
-    const find = (nodes: readonly LaidOutNode[], origin: { x: number; y: number }): { x: number; y: number } | undefined => {
-        for (const node of nodes) {
-            if (node.node.id === nodeId) return { x: node.box.x - origin.x, y: node.box.y - origin.y };
-            const inside = find(node.children, node.box);
-            if (inside) return inside;
-        }
-        return undefined;
-    };
-    return find(layout.nodes, layout.frame.box);
-}
-
-stage.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || !current?.movable || !laidOut) return;
-    const group = (event.target as Element | null)?.closest?.('g.sysml-node[data-movable]') as SVGGElement | null;
-    if (!group) return;
-    event.stopPropagation();
-    const nodeId = group.getAttribute('data-id') ?? '';
-    const origin = relativePosition(laidOut, nodeId);
-    if (!origin) return;
-    move = { pointerId: event.pointerId, group, nodeId, origin, x: event.clientX, y: event.clientY, dx: 0, dy: 0, moving: false };
-});
-stage.addEventListener('pointermove', event => {
-    if (!move || event.pointerId !== move.pointerId) return;
-    const dx = (event.clientX - move.x) / view.k;
-    const dy = (event.clientY - move.y) / view.k;
-    if (!move.moving && Math.hypot(dx, dy) * view.k < 4) return;
-    if (!move.moving) {
-        move.moving = true;
-        stage.setPointerCapture(event.pointerId);
-        move.group.classList.add('sysml-dragging');
-        svgElement()?.classList.add('sysml-drag-active');
+    for (const group of stage.querySelectorAll<SVGGElement>('g.sysml-edge[data-id]')) {
+        const id = group.getAttribute('data-id') ?? '';
+        group.setAttribute('data-vscode-context', JSON.stringify({
+            webviewSection: 'edge', edgeId: id, elementId: group.getAttribute('data-element') ?? undefined,
+            sysmlRoutePinned: !!positions?.edges?.[id],
+        }));
     }
-    // The node's new corner snaps to the grid (Alt: no snapping).
-    const grid = event.altKey ? 0 : current?.snapGrid ?? 0;
-    const snapped = (value: number): number => grid > 0 ? Math.round(value / grid) * grid : Math.round(value);
-    move.dx = snapped(move.origin.x + dx) - move.origin.x;
-    move.dy = snapped(move.origin.y + dy) - move.origin.y;
-    move.group.setAttribute('transform', `translate(${move.dx} ${move.dy})`);
-});
-const endMove = (event: PointerEvent): void => {
-    if (!move || event.pointerId !== move.pointerId) return;
-    const done = move;
-    move = undefined;
-    if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
-    if (!done.moving || !laidOut || !current) return;
-    suppressClick = true;
-    done.group.classList.remove('sysml-dragging');
-    if (!done.dx && !done.dy) {
-        done.group.removeAttribute('transform');
-        svgElement()?.classList.remove('sysml-drag-active');
-        return;
+    for (const group of stage.querySelectorAll<SVGGElement>('[data-label]')) {
+        const key = group.getAttribute('data-label') ?? '';
+        group.setAttribute('data-vscode-context', JSON.stringify({
+            webviewSection: 'label', labelKey: key, sysmlLabelPinned: !!positions?.labels?.[key],
+        }));
     }
-    // Every node's position is saved, so the rest of the view stays where it is.
-    const positions = snapshotPositions(laidOut, { [done.nodeId]: { x: done.dx, y: done.dy } });
-    post({ type: 'savePositions', positions });
-    void render({ ...current, positions }, true);
-};
-stage.addEventListener('pointerup', endMove);
-stage.addEventListener('pointercancel', endMove);
+}
 
 const liveBadge = document.getElementById('live-badge') as HTMLElement;
 const lockButton = document.getElementById('lock-live') as HTMLButtonElement;
 lockButton.addEventListener('click', () => post({ type: 'lockLive' }));
 const resetButton = document.getElementById('reset-layout') as HTMLButtonElement;
 resetButton.addEventListener('click', () => post({ type: 'resetLayout' }));
+const undoButton = document.getElementById('undo-layout') as HTMLButtonElement;
+const redoButton = document.getElementById('redo-layout') as HTMLButtonElement;
+undoButton.addEventListener('click', () => post({ type: 'undoLayout' }));
+redoButton.addEventListener('click', () => post({ type: 'redoLayout' }));
+const showHiddenButton = document.getElementById('show-hidden') as HTMLButtonElement;
+showHiddenButton.addEventListener('click', () => post({ type: 'showHidden' }));
+const arrangeSelect = document.getElementById('arrange') as HTMLSelectElement;
+arrangeSelect.addEventListener('change', () => {
+    const action = arrangeSelect.value as ArrangeAction | '';
+    arrangeSelect.value = '';
+    if (action) editor.arrange(action);
+});
 
 let drag: { x: number; y: number; vx: number; vy: number } | undefined;
 viewport.addEventListener('pointerdown', event => {
@@ -413,7 +410,23 @@ document.getElementById('actual')?.addEventListener('click', () => { view = { ..
 document.getElementById('export-svg')?.addEventListener('click', () => void exportDiagram('svg'));
 document.getElementById('export-png')?.addEventListener('click', () => void exportDiagram('png'));
 window.addEventListener('keydown', event => {
-    if (event.key === '0' && (event.ctrlKey || event.metaKey)) { fit(); event.preventDefault(); }
+    if ((event.target as Element | null)?.closest?.('select, input, textarea')) return;
+    const mod = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+    if (key === '0' && mod) { fit(); event.preventDefault(); return; }
+    // Undo/redo of layout edits. VS Code's own Undo does nothing in a webview, so the keys are handled here.
+    if (mod && key === 'z') { post({ type: event.shiftKey ? 'redoLayout' : 'undoLayout' }); event.preventDefault(); return; }
+    if (mod && key === 'y') { post({ type: 'redoLayout' }); event.preventDefault(); return; }
+    if (mod && key === 'a') { editor.selectAll(); event.preventDefault(); return; }
+    if (event.key === 'Escape') { editor.clear(); return; }
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const arrow = arrows[event.key];
+    if (arrow && !mod && !event.altKey && editor.selectedNodes.length) {
+        // By the grid; Shift: by a pixel (Alt+←/→ are Back and Forward).
+        const step = event.shiftKey ? 1 : Math.max(1, current?.snapGrid ?? 1);
+        editor.nudge(arrow[0] * step, arrow[1] * step);
+        event.preventDefault();
+    }
 });
 
 applyView();

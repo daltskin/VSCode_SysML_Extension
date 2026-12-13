@@ -5,7 +5,7 @@
  * at crossings, and the layout file round-trips.
  */
 import * as assert from 'assert';
-import type { Box, LaidOutDiagram, LaidOutNode, Point } from '../diagram/layout/layout';
+import type { Box, Point } from '../diagram/layout/layout';
 import { findLineJumps } from '../diagram/layout/lineJumps';
 import { routeCrossings, routeOrthogonal } from '../diagram/layout/orthogonalRouter';
 import {
@@ -13,86 +13,7 @@ import {
 } from '../diagram/layout/positions';
 import type { SceneNodeInfo } from '../diagram/notation/scene';
 import { fixtureNames, renderFixture, type Rendered } from './helpers/notationFixtures';
-
-/** The value, failing the test when it is missing. */
-function must<T>(value: T | undefined | null, what: string): T {
-    assert.ok(value !== undefined && value !== null, `missing ${what}`);
-    return value;
-}
-
-const overlaps = (a: Box, b: Box): boolean =>
-    a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
-
-const inside = (inner: Box, outer: Box): boolean =>
-    inner.x >= outer.x - 0.5 && inner.y >= outer.y - 0.5
-    && inner.x + inner.width <= outer.x + outer.width + 0.5 && inner.y + inner.height <= outer.y + outer.height + 0.5;
-
-const onBoundary = (p: Point, b: Box, tolerance = 1.5): boolean => {
-    const inX = p.x >= b.x - tolerance && p.x <= b.x + b.width + tolerance;
-    const inY = p.y >= b.y - tolerance && p.y <= b.y + b.height + tolerance;
-    const nearVertical = Math.abs(p.x - b.x) <= tolerance || Math.abs(p.x - b.x - b.width) <= tolerance;
-    const nearHorizontal = Math.abs(p.y - b.y) <= tolerance || Math.abs(p.y - b.y - b.height) <= tolerance;
-    return inX && inY && (nearVertical || nearHorizontal);
-};
-
-/** Every node of a layout with its parent, depth first. */
-function allNodes(layout: LaidOutDiagram): { node: LaidOutNode; parent?: LaidOutNode }[] {
-    const out: { node: LaidOutNode; parent?: LaidOutNode }[] = [];
-    const visit = (node: LaidOutNode, parent?: LaidOutNode): void => {
-        out.push({ node, parent });
-        node.children.forEach(child => visit(child, node));
-    };
-    layout.nodes.forEach(node => visit(node));
-    return out;
-}
-
-/** The properties every layout must have, automatic or placed by hand. */
-function assertWellFormed(r: Rendered, label: string): void {
-    const nodes = r.scene.nodes;
-    for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-            if (nodes[i].parentId !== nodes[j].parentId) continue;
-            assert.ok(!overlaps(nodes[i].box, nodes[j].box), `${label}: ${nodes[i].id} overlaps ${nodes[j].id}`);
-        }
-    }
-    for (const node of nodes) {
-        const parent = node.parentId ? nodes.find(n => n.id === node.parentId) : undefined;
-        if (parent) assert.ok(inside(node.box, parent.box), `${label}: ${node.id} lies inside ${parent.id}`);
-        else assert.ok(inside(node.box, r.layout.frame.box), `${label}: ${node.id} lies inside the view frame`);
-        if (!node.parentId) assert.ok(!overlaps(node.box, r.layout.frame.tab.box), `${label}: ${node.id} clear of the name tab`);
-    }
-    const boxOf = (id: string): Box | undefined => nodes.find(n => n.id === id)?.box ?? r.scene.ports.find(p => p.id === id)?.box;
-    for (const edge of r.scene.edges) {
-        assert.ok(edge.points.length >= 2, `${label}: ${edge.id} is routed`);
-        assert.ok(onBoundary(edge.points[0], must(boxOf(edge.source), edge.source)), `${label}: ${edge.id} starts on ${edge.source}`);
-        assert.ok(onBoundary(edge.points[edge.points.length - 1], must(boxOf(edge.target), edge.target)), `${label}: ${edge.id} ends on ${edge.target}`);
-        for (let k = 1; k < edge.points.length; k++) {
-            const a = edge.points[k - 1];
-            const b = edge.points[k];
-            assert.ok(Math.abs(a.x - b.x) < 0.5 || Math.abs(a.y - b.y) < 0.5, `${label}: ${edge.id} is orthogonal`);
-        }
-    }
-}
-
-/** Leaf nodes an edge passes through that are not its ends or around its ends. */
-function nodesCrossed(r: Rendered): string[] {
-    const nodes = r.scene.nodes;
-    const ownerOf = new Map(r.scene.ports.map(p => [p.id, p.nodeId]));
-    const ancestors = (id: string): Set<string> => {
-        const out = new Set<string>();
-        for (let current: string | undefined = ownerOf.get(id) ?? id; current; current = nodes.find(n => n.id === current)?.parentId) out.add(current);
-        return out;
-    };
-    const crossed: string[] = [];
-    for (const edge of r.scene.edges) {
-        const ends = new Set([...ancestors(edge.source), ...ancestors(edge.target)]);
-        for (const node of nodes) {
-            if (ends.has(node.id)) continue;
-            if (routeCrossings(edge.points, [node.box])) crossed.push(`${edge.id} through ${node.id}`);
-        }
-    }
-    return crossed;
-}
+import { allNodes, assertWellFormed, must, nodesCrossed, onBoundary, overlaps } from './helpers/layoutChecks';
 
 const relative = (r: Rendered, node: SceneNodeInfo): Point => {
     const parent = node.parentId ? must(r.scene.nodes.find(n => n.id === node.parentId), node.parentId).box : r.layout.frame.box;
@@ -267,7 +188,7 @@ suite('Diagram layout file', () => {
     const positions: ViewPositions = { nodes: { 'Vehicle.engine': { x: 40, y: 80 }, Vehicle: { x: 20, y: 30 } } };
 
     test('round-trips with sorted keys and one node per line', () => {
-        const file = withViewPositions({ version: 1, views: {} }, 'auto:interconnection:Vehicle', positions);
+        const file = withViewPositions({ version: 2, views: {} }, 'auto:interconnection:Vehicle', positions);
         const text = serializeLayoutFile(file);
         assert.deepStrictEqual(parseLayoutFile(text), file);
         assert.ok(text.indexOf('"Vehicle"') < text.indexOf('"Vehicle.engine"'));
@@ -275,15 +196,15 @@ suite('Diagram layout file', () => {
     });
 
     test('malformed files and entries are ignored', () => {
-        assert.deepStrictEqual(parseLayoutFile('not json'), { version: 1, views: {} });
+        assert.deepStrictEqual(parseLayoutFile("not json"), { version: 2, views: {} });
         const parsed = parseLayoutFile(JSON.stringify({ views: { v: { nodes: { a: { x: 1, y: 2 }, b: { x: 'no' }, c: null } } } }));
-        assert.deepStrictEqual(parsed, { version: 1, views: { v: { nodes: { a: { x: 1, y: 2 } } } } });
+        assert.deepStrictEqual(parsed, { version: 2, views: { v: { nodes: { a: { x: 1, y: 2 } } } } });
     });
 
     test('resetting a node forgets it and the nodes inside it; resetting a view removes it', () => {
         assert.deepStrictEqual(withoutNode(positions, 'Vehicle'), { nodes: {} });
         assert.deepStrictEqual(withoutNode(positions, 'Vehicle.engine'), { nodes: { Vehicle: { x: 20, y: 30 } } });
-        const file = withViewPositions({ version: 1, views: {} }, 'v', positions);
-        assert.deepStrictEqual(withViewPositions(file, 'v', undefined), { version: 1, views: {} });
+        const file = withViewPositions({ version: 2, views: {} }, 'v', positions);
+        assert.deepStrictEqual(withViewPositions(file, "v", undefined), { version: 2, views: {} });
     });
 });

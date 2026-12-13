@@ -257,6 +257,91 @@
         "category": "SysML"
       },
       {
+        "command": "sysml.diagrams.hideElement",
+        "title": "Hide from View",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.showHidden",
+        "title": "Show Hidden Elements",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.resetRoute",
+        "title": "Reset Route",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.resetLabel",
+        "title": "Reset Label Position",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.undoLayout",
+        "title": "Undo Layout Change",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.redoLayout",
+        "title": "Redo Layout Change",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.alignLeft",
+        "title": "Align Left",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.alignCenter",
+        "title": "Align Centers",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.alignRight",
+        "title": "Align Right",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.alignTop",
+        "title": "Align Top",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.alignMiddle",
+        "title": "Align Middles",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.alignBottom",
+        "title": "Align Bottom",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.distributeHorizontally",
+        "title": "Distribute Horizontally",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.distributeVertically",
+        "title": "Distribute Vertically",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.sameWidth",
+        "title": "Make Same Width",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.sameHeight",
+        "title": "Make Same Height",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.arrange.sameSize",
+        "title": "Make Same Size",
+        "category": "SysML"
+      },
+      {
         "command": "sysml.diagrams.openDefinitionDiagram",
         "title": "Open Definition Diagram",
         "category": "SysML"
@@ -480,6 +565,11 @@
           "group": "navigation@3"
         },
         {
+          "submenu": "sysml.diagrams.arrange",
+          "when": "webviewId == 'sysml.documentDiagram' && sysmlEditable && sysmlSelected > 1",
+          "group": "layout@0"
+        },
+        {
           "command": "sysml.diagrams.resetNodePosition",
           "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'node' && sysmlPinned",
           "group": "layout@1"
@@ -488,6 +578,26 @@
           "command": "sysml.diagrams.resetLayout",
           "when": "webviewId == 'sysml.documentDiagram' && sysmlHasLayout",
           "group": "layout@2"
+        },
+        {
+          "command": "sysml.diagrams.resetRoute",
+          "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'edge' && sysmlRoutePinned",
+          "group": "layout@3"
+        },
+        {
+          "command": "sysml.diagrams.resetLabel",
+          "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'label' && sysmlLabelPinned",
+          "group": "layout@4"
+        },
+        {
+          "command": "sysml.diagrams.hideElement",
+          "when": "webviewId == 'sysml.documentDiagram' && sysmlEditable && (webviewSection == 'node' || webviewSection == 'edge')",
+          "group": "view@1"
+        },
+        {
+          "command": "sysml.diagrams.showHidden",
+          "when": "webviewId == 'sysml.documentDiagram' && sysmlHasHidden",
+          "group": "view@2"
         }
       ],
       "commandPalette": [
@@ -578,6 +688,120 @@
         {
           "command": "sysml.diagrams.lockLive",
           "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.hideElement",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.resetRoute",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.resetLabel",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.showHidden",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.undoLayout",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.redoLayout",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignLeft",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignCenter",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignRight",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignTop",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignMiddle",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignBottom",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.distributeHorizontally",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.distributeVertically",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.sameWidth",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.sameHeight",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.arrange.sameSize",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        }
+      ],
+      "sysml.diagrams.arrange": [
+        {
+          "command": "sysml.diagrams.arrange.alignLeft",
+          "group": "1_align@0"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignCenter",
+          "group": "1_align@1"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignRight",
+          "group": "1_align@2"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignTop",
+          "group": "1_align@3"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignMiddle",
+          "group": "1_align@4"
+        },
+        {
+          "command": "sysml.diagrams.arrange.alignBottom",
+          "group": "1_align@5"
+        },
+        {
+          "command": "sysml.diagrams.arrange.distributeHorizontally",
+          "group": "2_distribute@6"
+        },
+        {
+          "command": "sysml.diagrams.arrange.distributeVertically",
+          "group": "2_distribute@7"
+        },
+        {
+          "command": "sysml.diagrams.arrange.sameWidth",
+          "group": "3_size@8"
+        },
+        {
+          "command": "sysml.diagrams.arrange.sameHeight",
+          "group": "3_size@9"
+        },
+        {
+          "command": "sysml.diagrams.arrange.sameSize",
+          "group": "3_size@10"
         }
       ]
     },
@@ -822,6 +1046,10 @@
       {
         "id": "sysml.analysis",
         "label": "SysML Analysis"
+      },
+      {
+        "id": "sysml.diagrams.arrange",
+        "label": "Arrange"
       }
     ],
     "walkthroughs": [
@@ -880,7 +1108,7 @@
           {
             "id": "layout",
             "title": "Tidy the layout",
-            "description": "Drag nodes to place them; they snap to a grid (hold **Alt** to place freely). Positions are saved beside the model in a `.layout.json` file that you commit with it, and placed nodes stay put when the model changes. Edges are routed again around them.\n[Reset Diagram Layout](command:sysml.diagrams.resetLayout)",
+            "description": "Drag nodes to place them; they snap to a grid (hold **Alt** to place freely). Select a node to resize it by its handles, drag ports along its border, drag labels, and click an edge to shape it by its segments. Shift+click selects several to **Arrange**. Everything is saved beside the model in a `.layout.json` file that you commit with it; Ctrl+Z undoes a change.\n[Reset Diagram Layout](command:sysml.diagrams.resetLayout)",
             "media": {
               "image": "media/walkthrough/layout.png",
               "altText": "An Interconnection View with nested parts and ports"
