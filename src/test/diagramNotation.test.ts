@@ -577,6 +577,19 @@ suite('Diagram notation conformance: Table 15 (Actions)', () => {
         assert.deepStrictEqual(r.edge('aflow-succession', 'decision1', 'action3').labels, ['[guard2]']);
         assert.deepStrictEqual(r.edge('aflow-succession', 'decision1', 'action4').labels, ['[guard1]']);
         assert.ok(r.svg.includes('sysml-symbol--filled') && r.svg.includes('sysml-symbol-cross'), 'start is filled, terminate crossed');
+        // The branches of a decision leave from separate vertices, and those of a merge arrive at separate vertices.
+        const key = (p: { x: number; y: number }): string => `${Math.round(p.x)},${Math.round(p.y)}`;
+        const starts = ['action3', 'action4'].map(target => key(r.edge('aflow-succession', 'decision1', target).points[0]));
+        assert.notStrictEqual(starts[0], starts[1], 'decision branches leave from different vertices');
+        const ends = ['action3', 'action4'].map(source => { const p = r.edge('aflow-succession', source, 'merge1').points; return key(p[p.length - 1]); });
+        assert.notStrictEqual(ends[0], ends[1], 'merge branches arrive at different vertices');
+        const decision = r.node('decision1').box;
+        for (const start of starts) {
+            const [x, y] = start.split(',').map(Number);
+            const vertex = [[decision.x + decision.width / 2, decision.y], [decision.x + decision.width / 2, decision.y + decision.height],
+                [decision.x + decision.width, decision.y + decision.height / 2]].some(([vx, vy]) => Math.abs(vx - x) <= 1 && Math.abs(vy - y) <= 1);
+            assert.ok(vertex, `a branch leaves from a vertex of the diamond (${start})`);
+        }
     });
 
     test('Perform Actions Swimlanes, p. 90', async () => {

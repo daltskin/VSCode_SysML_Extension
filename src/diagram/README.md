@@ -151,7 +151,7 @@ In a General View an actor is a stick figure with its name below, a subject a «
 `views/actionFlowView.ts` draws each exposed action or action definition with its graphical "action flow" compartment:
 
 - Subactions are nodes (`«action» action2 : Action2`); their parameters are pins on the boundary, `in` and `inout` left, `out` right, labelled without the direction keyword (Table 15 "Action with Parameters"). The exposed action's own parameters sit on its boundary, labelled inside.
-- `first start;`, `then done;` and `then terminate;` give the start (filled circle), done (bull's-eye) and terminate (crossed circle) symbols; `fork`/`join` are bars across the flow, `decide`/`merge` hollow diamonds, named beside the symbol when they have a name.
+- `first start;`, `then done;` and `then terminate;` give the start (filled circle), done (bull's-eye) and terminate (crossed circle) symbols; `fork`/`join` are bars across the flow, `decide`/`merge` hollow diamonds, named beside the symbol when they have a name. A decision's two or three branches leave from separate vertices (the side vertices first, then the far one), and a merge's arrive at separate vertices; the name moves to a free side.
 - Successions are dashed with an open arrow, `[guard]` for `if g then x;`, `[else]` for `else x;`. Flows are solid with a filled arrow (dashed for a succession flow); bindings are labelled `=`.
 - Successions, flows and bindings declared in the action's definition or generals are drawn too.
 - Subactions performed by parts (`perform action0.action1;` in `part1`) are grouped in swimlanes headed `«performer» part0.part1`: dashed bands, edge to edge and equally long. A symbol joins the lane of the node it is connected to. Edges between lanes are routed after layout.

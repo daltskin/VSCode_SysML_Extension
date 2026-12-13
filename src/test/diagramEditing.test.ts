@@ -171,7 +171,9 @@ suite('Diagram editing: applied over the automatic layout', () => {
 
     test('an edge with a dragged segment keeps it, and follows its ends when they move', async () => {
         const automatic = await renderFixture('t15-control-nodes');
-        const edge = must(automatic.layout.edges.find(e => e.edge.id.endsWith('fork1->Fixture::context.action2')), 'edge');
+        // An edge with bends: fork1 → action1 runs down from the fork and then across.
+        const edge = must(automatic.layout.edges.find(e => e.edge.id.endsWith('fork1->Fixture::context.action1')), 'edge');
+        assert.ok(edge.points.length >= 4, 'the edge has bends');
         const route = dragSegment(edge.points, 1, -12);
         const positions = applyEdit(automatic.layout, undefined, { kind: 'route', edgeId: edge.edge.id, points: route });
         const placed = await renderFixture('t15-control-nodes', {}, positions);
@@ -180,8 +182,8 @@ suite('Diagram editing: applied over the automatic layout', () => {
         assert.deepStrictEqual(drawn.points.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })), route.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })));
         assertWellFormed(placed, 'segment dragged');
 
-        const action2 = laidNode(placed.layout, 'action2');
-        const followed = applyEdit(placed.layout, positions, { kind: 'move', moves: { [action2.node.id]: { x: 0, y: -20 } } });
+        const action1 = laidNode(placed.layout, 'action1');
+        const followed = applyEdit(placed.layout, positions, { kind: 'move', moves: { [action1.node.id]: { x: 0, y: 20 } } });
         const after = await renderFixture('t15-control-nodes', {}, followed);
         assertWellFormed(after, 'end moved');
         assert.ok(after.layout.edges.find(e => e.edge.id === edge.edge.id)?.pinned, 'still drawn as placed');

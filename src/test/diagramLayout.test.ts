@@ -69,6 +69,11 @@ suite('Diagram layout: properties over all notation fixtures', () => {
                     const b = edge.points[k];
                     assert.ok(Math.abs(a.x - b.x) < 0.5 || Math.abs(a.y - b.y) < 0.5, `${edge.id} is orthogonal`);
                 }
+                // An arrowhead sits on a straight run at least as long as itself, not on a bend.
+                if (edge.targetMarker !== 'none' && edge.points.length > 2) {
+                    const [a, b] = edge.points.slice(-2);
+                    assert.ok(Math.hypot(b.x - a.x, b.y - a.y) >= 16, `${edge.id}: the segment into its arrowhead is ${Math.round(Math.hypot(b.x - a.x, b.y - a.y))} px`);
+                }
             }
         });
     }

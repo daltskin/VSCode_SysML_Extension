@@ -44,6 +44,13 @@
 - **Export All Diagrams as SVG…** and an **Open Diagram** button on Model view items.
 - A getting-started walkthrough for the diagram workflow.
 
+### Fixed
+
+- Decision and merge diamonds: branches leave or arrive at separate vertices instead of running in
+  parallel from one point, and the node's name is placed clear of them.
+- Edges inside an action, part or state are spaced as at the top level, so an arrowhead no longer sits
+  on a bend just before its node.
+
 ### Changed
 
 - Markdown `sysmlv2-view` fences use the new renderer in the document theme; `view`

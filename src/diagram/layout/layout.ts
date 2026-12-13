@@ -131,6 +131,23 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
     graph.nodes.forEach(collectPortOwners);
     /** Width of the bar of a port with nested ports (Table 9 "Part with Ports"): room for its vertical label. */
     const barWidth = Math.max(metrics.portSize, portLabelHeight + 6);
+    /**
+     * Spacing of a graph's nodes and edges. ELK reads it from the node that
+     * owns the graph, so each compound node carries it too, not only the root.
+     */
+    const spacing: Record<string, string> = {
+        'elk.spacing.nodeNode': String(metrics.nodeSpacing),
+        'elk.layered.spacing.nodeNodeBetweenLayers': String(metrics.layerSpacing),
+        'elk.spacing.edgeEdge': String(metrics.edgeSpacing),
+        'elk.layered.spacing.edgeEdgeBetweenLayers': String(metrics.edgeSpacing),
+        'elk.spacing.edgeNode': String(metrics.edgeNodeSpacing),
+        // Bends keep clear of end markers too (diamond 16, triangle with dots up to 22).
+        'elk.layered.spacing.edgeNodeBetweenLayers': String(metrics.edgeNodeSpacing + MARKER_CLEARANCE),
+        'elk.spacing.edgeLabel': '4',
+        'elk.spacing.labelNode': '6',
+    };
+    // Decision and merge diamonds: their edges leave (or arrive) from separate vertices.
+    const diamondEnds = diamondPorts(graph, direction);
     const root: ElkNode = {
         id: '__root__',
         layoutOptions: {
@@ -144,15 +161,7 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
             'elk.layered.crossingMinimization.forceNodeModelOrder': 'false',
             'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
             'elk.layered.mergeEdges': 'false',
-            'elk.spacing.nodeNode': String(metrics.nodeSpacing),
-            'elk.layered.spacing.nodeNodeBetweenLayers': String(metrics.layerSpacing),
-            'elk.spacing.edgeEdge': String(metrics.edgeSpacing),
-            'elk.layered.spacing.edgeEdgeBetweenLayers': String(metrics.edgeSpacing),
-            'elk.spacing.edgeNode': String(metrics.edgeNodeSpacing),
-            // Bends keep clear of end markers too (diamond 16, triangle with dots up to 22).
-            'elk.layered.spacing.edgeNodeBetweenLayers': String(metrics.edgeNodeSpacing + MARKER_CLEARANCE),
-            'elk.spacing.edgeLabel': '4',
-            'elk.spacing.labelNode': '6',
+            ...spacing,
             'elk.spacing.portPort': String(metrics.portSize),
             'elk.padding': '[top=0,left=0,bottom=0,right=0]',
         },
@@ -175,8 +184,9 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
                 layoutOptions: {
                     // An actor's name is below the figure (8.2.3.21 actor).
                     'elk.nodeSize.constraints': '',
-                    'elk.nodeLabels.placement': node.production === 'actor' ? 'OUTSIDE V_BOTTOM H_CENTER' : 'OUTSIDE V_TOP H_CENTER',
+                    'elk.nodeLabels.placement': node.production === 'actor' ? 'OUTSIDE V_BOTTOM H_CENTER' : symbolLabelPlacement(diamondEnds.nodes.get(node.id)),
                     ...(dot ? { 'elk.portConstraints': 'FIXED_SIDE', 'elk.portAlignment.default': 'CENTER' } : {}),
+                    ...(diamondEnds.nodes.has(node.id) ? { 'elk.portConstraints': 'FIXED_POS' } : {}),
                 },
                 // An n-ary connection's segments branch from one point on each side of its dot.
                 ports: dot ? (['in', 'out'] as const).map((end): ElkPort => ({
@@ -185,7 +195,14 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
                         'elk.port.side': end === 'in' ? (direction === 'DOWN' ? 'NORTH' : 'WEST') : (direction === 'DOWN' ? 'SOUTH' : 'EAST'),
                         'elk.port.borderOffset': '0',
                     },
-                })) : [],
+                })) : (diamondEnds.nodes.get(node.id) ?? []).map((side): ElkPort => {
+                    // A port on a vertex of the diamond: the middle of a side of its box.
+                    const at = { NORTH: [measure.width / 2, 0], SOUTH: [measure.width / 2, measure.height], WEST: [0, measure.height / 2], EAST: [measure.width, measure.height / 2] }[side];
+                    return {
+                        id: `${node.id}#${side}`, x: at[0], y: at[1], width: 0, height: 0,
+                        layoutOptions: { 'elk.port.side': side, 'elk.port.borderOffset': '0' },
+                    };
+                }),
                 labels: measure.header.length ? [{
                     id: `${node.id}#label`,
                     text: node.header.map(lineText).join('\n'),
@@ -229,6 +246,7 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
                     'elk.spacing.portPort': String(portSpacing(node, inside.length > 0)),
                 } : {}),
                 ...(compound ? {
+                    ...spacing,
                     'elk.padding': `[top=${measure.height + metrics.nestedPadding / 2},left=${Math.max(metrics.nestedPadding, left + metrics.portSize)},bottom=${metrics.nestedPadding},right=${Math.max(metrics.nestedPadding, right + metrics.portSize)}]`,
                 } : {}),
             },
@@ -368,9 +386,11 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
     function toElkEdge(edge: GraphEdge): ElkExtendedEdge {
         const measured = edge.labels.map(label => measureLines(measurer, label.lines));
         edgeLabels.set(edge.id, measured);
-        const targetEnd = edge.targetGroup && groupPorts.has(edge.targetGroup) ? groupPortId(edge.targetGroup) : edge.target;
+        const targetEnd = edge.targetGroup && groupPorts.has(edge.targetGroup) ? groupPortId(edge.targetGroup)
+            : diamondEnds.edges.get(edge.id)?.target ?? edge.target;
         // A segment of an n-ary connection leaves its dot from the side facing its end.
-        const sourceEnd = edge.production === 'n-ary-segment' ? `${edge.source}#${edge.layoutReversed ? 'in' : 'out'}` : edge.source;
+        const sourceEnd = edge.production === 'n-ary-segment' ? `${edge.source}#${edge.layoutReversed ? 'in' : 'out'}`
+            : diamondEnds.edges.get(edge.id)?.source ?? edge.source;
         const [source, target] = edge.layoutReversed ? [targetEnd, sourceEnd] : [sourceEnd, targetEnd];
         return {
             id: edge.id,
@@ -693,4 +713,60 @@ export function portLabelBox(side: PortSide, inside: boolean, box: Box, node: Bo
         : side === 'right' ? { x: box.x + box.width + gap, y: cy, width, height }
             : side === 'top' ? { x: box.x + box.width + gap, y: box.y - height, width, height }
                 : { x: box.x + box.width + gap, y: box.y + box.height, width, height };
+}
+
+type Side = 'NORTH' | 'SOUTH' | 'EAST' | 'WEST';
+
+/**
+ * Ports on the vertices of decision and merge diamonds (8.2.3.17), so that
+ * their edges leave or arrive from separate vertices instead of running in
+ * parallel from one: a decision takes its flow in at the vertex facing the
+ * previous layer and sends its branches from the side vertices first, then
+ * from the far vertex; a merge mirrors that. A diamond with one edge each way
+ * keeps the straight-through vertices.
+ */
+function diamondPorts(graph: DiagramGraph, direction: 'DOWN' | 'RIGHT'): {
+    nodes: Map<string, Side[]>;
+    edges: Map<string, { source?: string; target?: string }>;
+} {
+    const nodes = new Map<string, Side[]>();
+    const edges = new Map<string, { source?: string; target?: string }>();
+    const [back, ahead, sideA, sideB]: Side[] = direction === 'DOWN' ? ['NORTH', 'SOUTH', 'WEST', 'EAST'] : ['WEST', 'EAST', 'NORTH', 'SOUTH'];
+    /** Vertices for n edges on the branching side: the two side vertices, the far one between them. */
+    const branching = (n: number): Side[] => n === 1 ? [ahead] : n === 2 ? [sideA, sideB] : [sideA, ahead, sideB];
+    const visit = (node: GraphNode): void => {
+        node.children.forEach(visit);
+        if (node.production !== 'decision-node' && node.production !== 'merge-node') return;
+        const drawn = graph.edges.filter(edge => !edge.overlay && !edge.layoutReversed);
+        const outgoing = drawn.filter(edge => edge.source === node.id);
+        const incoming = drawn.filter(edge => edge.target === node.id);
+        const decision = node.production === 'decision-node';
+        const fanned = decision ? outgoing : incoming;
+        const single = decision ? incoming : outgoing;
+        if (fanned.length < 2 || fanned.length > 3 || single.length > 1) return;
+        const vertices = branching(fanned.length);
+        const singleSide = decision ? back : ahead;
+        nodes.set(node.id, [...new Set([...vertices, ...(single.length ? [singleSide] : [])])]);
+        const port = (side: Side): string => `${node.id}#${side}`;
+        fanned.forEach((edge, i) => {
+            const ends = edges.get(edge.id) ?? {};
+            edges.set(edge.id, decision ? { ...ends, source: port(vertices[i]) } : { ...ends, target: port(vertices[i]) });
+        });
+        for (const edge of single) {
+            const ends = edges.get(edge.id) ?? {};
+            edges.set(edge.id, decision ? { ...ends, target: port(singleSide) } : { ...ends, source: port(singleSide) });
+        }
+    };
+    graph.nodes.forEach(visit);
+    return { nodes, edges };
+}
+
+/** A symbol's name above it, or beside it when an edge meets the top vertex of a diamond. */
+function symbolLabelPlacement(usedSides: readonly Side[] | undefined): string {
+    const free = (side: Side): boolean => !usedSides?.includes(side);
+    if (free('NORTH')) return 'OUTSIDE V_TOP H_CENTER';
+    if (free('EAST')) return 'OUTSIDE V_CENTER H_RIGHT';
+    if (free('WEST')) return 'OUTSIDE V_CENTER H_LEFT';
+    if (free('SOUTH')) return 'OUTSIDE V_BOTTOM H_CENTER';
+    return 'OUTSIDE V_TOP H_LEFT';
 }
