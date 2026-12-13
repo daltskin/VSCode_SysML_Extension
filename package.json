@@ -2,7 +2,7 @@
   "name": "sysml-v2-support",
   "displayName": "SysML v2.0 Language Support",
   "description": "SysML v2 modelling in code with standard-conformant, CSS-styled diagrams (general, interconnection, action flow, state transition), a live diagram that follows the cursor, model tree, properties, validation, formatting and navigation.",
-  "version": "0.64.0",
+  "version": "0.65.0",
   "publisher": "JamieD",
   "license": "MIT",
   "icon": "icon.png",

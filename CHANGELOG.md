@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.65.0]
+
 ### Added
 
 - Document-style diagrams that follow the graphical notation of the SysML v2

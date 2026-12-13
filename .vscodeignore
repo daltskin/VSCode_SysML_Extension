@@ -63,3 +63,6 @@ node_modules/glob/**
 node_modules/c8/**
 node_modules/vitest/**
 vendor/**
+
+# Local Claude Code settings
+.claude/**
