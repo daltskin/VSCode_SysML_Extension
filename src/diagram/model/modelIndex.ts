@@ -10,8 +10,7 @@
  */
 
 import type { RangeDTO, RelationshipDTO, SysMLElementDTO, SysMLModelResult } from '../../providers/sysmlModelTypes';
-import { bindingsInBody } from './sourceBindings';
-import { metadataInBody, type SourceMetadata } from './sourceMetadata';
+import { metadataUsagesOf, type MetadataUsage } from './metadataValues';
 
 export type Direction = 'in' | 'out' | 'inout';
 
@@ -103,34 +102,25 @@ export class ModelIndex {
     private readonly flowEnds = new Map<string, { source: string; target: string; itemType?: string }>();
     private containmentOnly = false;
     private currentUri: string | undefined;
-    private currentSnapshot = -1;
-    private readonly snapshotOf = new Map<string, number>();
-    private readonly texts: readonly (string | undefined)[];
-    private readonly metadataCache = new Map<string, readonly SourceMetadata[]>();
+    private readonly metadataUsages = new Map<string, readonly MetadataUsage[]>();
     private readonly errorIds = new Set<string>();
 
     /**
      * @param model one snapshot, or one per document (merged; namespaces declared
      *              in several documents are combined)
      * @param uris  document URI of each snapshot, for navigation to the source
-     * @param texts source text of each snapshot, for what the server does not
-     *              report (binding connectors, see sourceBindings.ts)
      */
     constructor(
         model: SysMLModelResult | readonly SysMLModelResult[],
         uris: readonly (string | undefined)[] = [],
-        texts: readonly (string | undefined)[] = [],
     ) {
         const snapshots = Array.isArray(model) ? model : [model as SysMLModelResult];
-        this.texts = texts;
         const pending: { element: Mutable<ModelElement>; dto: SysMLElementDTO }[] = [];
         snapshots.forEach((snapshot, i) => {
             this.currentUri = uris[i];
-            this.currentSnapshot = i;
             for (const dto of snapshot.elements ?? []) this.add(dto, undefined, false, pending);
         });
         this.currentUri = undefined;
-        this.currentSnapshot = -1;
         // Two passes: containment-only name lookup first, then again with
         // inherited features for the references that are still unresolved.
         this.containmentOnly = true;
@@ -143,7 +133,6 @@ export class ModelIndex {
             for (const relationship of snapshot.relationships ?? []) this.addConnection(relationship);
         }
         this.collectFlows();
-        this.collectSourceBindings(texts);
         snapshots.forEach((snapshot, i) => this.collectErrors(snapshot, uris[i]));
     }
 
@@ -160,19 +149,9 @@ export class ModelIndex {
         return best;
     }
 
-    /** Metadata usages with feature values on an element, read from its source (sourceMetadata.ts). */
-    metadataValues(id: string): readonly SourceMetadata[] {
-        const cached = this.metadataCache.get(id);
-        if (cached) return cached;
-        const element = this.elements.get(id);
-        const text = element ? this.texts[this.snapshotOf.get(id) ?? -1] : undefined;
-        let result: readonly SourceMetadata[] = [];
-        if (element?.range && text && /[@]|\bmetadata\b/.test(text)) {
-            const excluded = element.childIds.map(child => this.elements.get(child)?.range).filter(isDefined);
-            result = metadataInBody(text, element.range, excluded);
-        }
-        this.metadataCache.set(id, result);
-        return result;
+    /** Metadata usages declared in an element's body, with their feature values (metadataValues.ts). */
+    metadataValues(id: string): readonly MetadataUsage[] {
+        return this.metadataUsages.get(id) ?? [];
     }
 
     /** The element has an error reported by the language server. */
@@ -345,6 +324,7 @@ export class ModelIndex {
             return;
         }
         const attributes = dto.attributes ?? {};
+        const usages = metadataUsagesOf(dto);
         const modifier = String(attributes.modifier ?? '');
         const direction = String(attributes.direction ?? '');
         const element: Mutable<ModelElement> = {
@@ -375,7 +355,11 @@ export class ModelIndex {
             subsets: [],
             redefines: [],
             references: [],
-            metadata: String(attributes.metadataAnnotations ?? '').split(',').map(s => s.trim()).filter(Boolean),
+            // Prefix `#M` annotations and metadata usages in the body alike: a filter `@M` matches either.
+            metadata: [...new Set([
+                ...String(attributes.metadataAnnotations ?? '').split(',').map(s => s.trim()).filter(Boolean),
+                ...usages.map(usage => usage.definition),
+            ])],
             range: dto.range,
             uri: this.currentUri,
             view: kind === 'view' || kind === 'view def' ? {
@@ -385,7 +369,7 @@ export class ModelIndex {
             } : undefined,
         };
         this.elements.set(id, element);
-        if (this.currentSnapshot >= 0) this.snapshotOf.set(id, this.currentSnapshot);
+        if (usages.length > 0) this.metadataUsages.set(id, usages);
         if (dto.symbolId) this.bySymbol.set(dto.symbolId, id);
         if (owner) (owner.childIds as string[]).push(id);
         else this.rootIds.push(id);
@@ -445,37 +429,13 @@ export class ModelIndex {
                                 : undefined;
         if (!kind || !relationship.source) return;
         const element = this.bySymbolId(relationship.symbolId) ?? this.bySymbolId(relationship.sourceId);
-        const contextId = element?.ownerId ?? element?.id;
+        // A relationship with no element of its own (`bind a = b;`) belongs to the body declaring it.
+        const contextId = element?.ownerId ?? element?.id ?? this.bySymbolId(relationship.ownerId)?.id;
         if (!contextId) return;
         this.connectionList.push({
             kind, elementId: element?.id, contextId, name: relationship.name ?? element?.name ?? '',
             source: relationship.source, target: relationship.target,
         });
-    }
-
-    /**
-     * `bind a = b;` statements, which the server does not report: read from
-     * each element's body in the source text, unless already reported.
-     */
-    private collectSourceBindings(texts: readonly (string | undefined)[]): void {
-        if (!texts.some(Boolean)) return;
-        const reported = new Set(this.connectionList.filter(c => c.kind === 'binding').map(c => `${c.contextId}|${c.source}|${c.target}`));
-        for (const element of this.elements.values()) {
-            const text = texts[this.snapshotOf.get(element.id) ?? -1];
-            if (!text || !element.range || !text.includes('bind') || element.kind === 'view') continue;
-            const children = element.childIds.map(id => this.require(id));
-            // A named binding may be reported as a child of kind `binding`: its statement stays in view.
-            const excluded = children.filter(child => child.kind !== 'binding' && child.range).map(child => child.range as RangeDTO);
-            for (const binding of bindingsInBody(text, element.range, excluded)) {
-                if (reported.has(`${element.id}|${binding.source}|${binding.target}`)) continue;
-                const owned = children.find(child => child.kind === 'binding' && child.range
-                    && child.range.start.line <= binding.line && binding.line <= child.range.end.line);
-                this.connectionList.push({
-                    kind: 'binding', elementId: owned?.id, contextId: element.id,
-                    name: binding.name ?? owned?.name ?? '', source: binding.source, target: binding.target,
-                });
-            }
-        }
     }
 
     /** Errors are attached to the innermost element declared at their position. */

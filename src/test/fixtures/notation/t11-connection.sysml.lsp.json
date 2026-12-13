@@ -271,6 +271,14 @@
          "target": "ConnectionDef1",
          "targetId": "13213ac1-1503-5f66-9042-d0b80e0ffaba"
         }
+       ],
+       "ends": [
+        {
+         "path": "part1"
+        },
+        {
+         "path": "part2"
+        }
        ]
       }
      ],

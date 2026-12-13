@@ -8,7 +8,6 @@ import { DEFAULT_METRICS } from '../diagram/layout/metrics';
 import { ModelIndex } from '../diagram/model/modelIndex';
 import { FixedWidthMeasurer } from '../diagram/notation/text';
 import { buildDiagramGraph, renderDiagram } from '../diagram/pipeline';
-import { bindingsInBody } from '../diagram/model/sourceBindings';
 import { exposedElements } from '../diagram/views/common';
 import { portDirection } from '../diagram/views/interconnectionView';
 import { declaredViews, normalizeFilter, passesFilters } from '../diagram/views/viewSpec';
@@ -127,47 +126,23 @@ suite('Diagram views: specializations of one general share its marker', () => {
     });
 });
 
-suite('Diagram model: binding connectors read from the source (7.13.3)', () => {
-    const range = (startLine: number, endLine: number, endCharacter = 1) => ({ start: { line: startLine, character: 0 }, end: { line: endLine, character: endCharacter } });
-
-    test('bind statements in the body, not in child elements or comments', () => {
-        const text = [
-            'part p {',                      // 0
-            '    part a { bind x = y; }',    // 1  child: excluded
-            '    bind a.p1 = b . p2;',        // 2
-            '    // bind no = comment;',     // 3
-            '    /* bind nor = this; */',    // 4
-            '    binding b1 : B bind c = d;', // 5
-            '}',                             // 6
-        ].join('\n');
-        const found = bindingsInBody(text, range(0, 6), [range(1, 1, 26)]);
-        assert.deepStrictEqual(found, [
-            { source: 'a.p1', target: 'b.p2', line: 2 },
-            { name: 'b1', source: 'c', target: 'd', line: 5 },
-        ]);
-    });
-
-    test('a declaration without a body has no bindings', () => {
-        assert.deepStrictEqual(bindingsInBody('part p : P;', range(0, 0, 11), []), []);
-    });
-
-    test('the model index adds them as binding connections of their owner', () => {
-        const text = 'package P {\n    part p {\n        part a;\n        part b;\n        bind a = b;\n    }\n}';
+suite('Diagram model: binding connectors (7.13.3)', () => {
+    test('a `bind a = b;` reported with its owner becomes a binding connection of that owner', () => {
+        const owner = element('part', 'p', {
+            symbolId: 'sym-p',
+            children: [element('part', 'a'), element('part', 'b')],
+        });
         const index = new ModelIndex({
             version: 1,
-            elements: [element('package', 'P', {
-                range: range(0, 6),
-                children: [element('part', 'p', {
-                    range: { start: { line: 1, character: 4 }, end: { line: 5, character: 5 } },
-                    children: [
-                        element('part', 'a', { range: { start: { line: 2, character: 8 }, end: { line: 2, character: 15 } } }),
-                        element('part', 'b', { range: { start: { line: 3, character: 8 }, end: { line: 3, character: 15 } } }),
-                    ],
-                })],
-            })],
-        }, [undefined], [text]);
+            elements: [element('package', 'P', { children: [owner] })],
+            relationships: [
+                { type: 'binding', language: 'sysml', source: 'a', target: 'b', ownerId: 'sym-p' },
+                { type: 'binding', language: 'sysml', source: 'x', target: 'y', name: 'b1', ownerId: 'sym-unknown' },
+            ],
+        }, [undefined]);
         const bindings = index.connections.filter(c => c.kind === 'binding');
-        assert.deepStrictEqual(bindings.map(b => [b.contextId, b.source, b.target]), [['P::p', 'a', 'b']]);
+        assert.deepStrictEqual(bindings.map(b => [b.contextId, b.name, b.source, b.target]), [['P::p', '', 'a', 'b']],
+            'a binding whose owner is not in the model is left out');
     });
 });
 

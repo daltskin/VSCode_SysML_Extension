@@ -128,19 +128,29 @@ Views declared inside the view (`view view1 { view view1_1 { … } }`) are drawn
 
 `render Views::asTreeDiagram` on an Interconnection View draws it as a tree General View instead.
 
-## Language server data gaps (sysml-v2-lsp 0.50.0)
+## Language server
 
-Worked around in `model/modelIndex.ts` unless noted:
+The extension uses the fork [anwestm/sysml-v2-lsp](https://github.com/anwestm/sysml-v2-lsp)
+(branch `fix/model-export`), vendored as `vendor/sysml-v2-lsp-<version>.tgz`.
+After changing the fork (checked out next to this repository), rebuild and
+vendor it with `npm run lsp:vendor`, then `npm run fixtures:update`.
+
+The fork adds to `sysml/model` what the diagrams need:
+
+- SysML binding connectors (`bind a = b;`): `binding` relationships with `ownerId`, the element whose body declares them.
+- Connector ends with their multiplicities (`ends` on connections, also n-ary ones; `sourceMultiplicity`/`targetMultiplicity` on `connection` relationships).
+- Metadata usages in a body with their values (`metadata` on elements: `@ProjectInfo { author = "…"; }`).
+- Alias targets (`aliasTarget`).
+- State actions (`stateActions` on states, `stateAction` on their perform action usages) and transitions' `trigger`, `guard` and `effect`; transitions written after a state (`state s; accept T then t;`) and entry transitions (`entryTransition`).
+- Filter expressions with their spaces.
+
+Still worked around in `model/modelIndex.ts`:
 
 - `resolvedTypes.features` omits inherited features: computed from the specialization graph.
 - `partType` is overloaded with subsetting and specialization targets: typing comes from `typing` relationships.
 - `declaredName` is null for features named by reference (`perform action2;`): shown as the reference.
 - `variant` is not flagged: inferred from a variation owner.
-- SysML binding connectors (`bind a = b;`) are not reported (only KerML bindings are): read from the source text of each element's body (`model/sourceBindings.ts`), outside child elements, comments and strings.
 - Connection ends written with `::` (`connect camera::optics to camera::imaging`) are feature chains: resolved like `camera.optics`.
-- n-ary connectors (`connect (a, b, c)`) are reported with no ends. **Not yet worked around.**
-- Metadata usages report names only (`metadataAnnotations`), not values, and metadata usages in a body (`@ProjectInfo { … }` inside a view) not at all: values are read from the source text of the element's body (`model/sourceMetadata.ts`).
-- `entry`/`do`/`exit` actions are reported as plain `perform action`; transition guards and effects are missing (needed for State Transition views, phase 4).
-- Filter expressions arrive with the spaces removed (`@SysML::PartUsageor@SysML::ConnectionUsage`): restored by `normalizeFilter` in `views/viewSpec.ts`.
-- Alias members (`alias PartDefAlias1 for PartDef1;`) carry no target, so the «alias» lines of a definition's name compartment (Table 4) cannot be shown. **Not yet worked around.**
 - Variants named by reference (`variant part1;`) arrive as `ref` children with no name and no reference subsetting: shown by the referenced name in the `variants` compartment.
+
+Reported but not yet drawn: n-ary connectors (deferred), the «alias» lines of a definition's name compartment (Table 4), end multiplicities on connections.

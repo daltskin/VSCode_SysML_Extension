@@ -5,7 +5,7 @@
 
 import type { FeatureEntry, ModelConnection, ModelElement, ModelIndex } from '../model/modelIndex';
 import { lastSegment, quoteIfNeeded } from '../model/modelIndex';
-import { metadataLabel } from '../model/sourceMetadata';
+import { metadataLabel } from '../model/metadataValues';
 import { compartmentOf, nodeProduction } from '../notation/classify';
 import type { Production } from '../notation/catalogue';
 import { connectionLabel, featureRow, nameCompartment, type LabelContext } from '../notation/labels';
