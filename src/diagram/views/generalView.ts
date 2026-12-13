@@ -132,6 +132,8 @@ function buildScope(
     for (const connection of index.connections) {
         const production = CONNECTION_PRODUCTIONS[connection.kind];
         if (!production) continue;
+        // N-ary connections are drawn in interconnection views (a dot with segments), not between tree nodes.
+        if (connection.ends) continue;
         if (connection.elementId && !exposedConnectionIds.has(connection.elementId)) continue;
         if (connection.elementId && shown.has(connection.elementId)) continue;
         const source = shownEnd(index, connection.source, connection.contextId, shown);

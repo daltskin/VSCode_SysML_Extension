@@ -117,8 +117,8 @@ export interface SysMLElementDTO {
     attributes: Record<string, string | number | boolean>;
     relationships: RelationshipDTO[];
     errors?: string[];
-    /** Connector ends in order, with the multiplicity each declares (anwestm/sysml-v2-lsp). */
-    ends?: { path: string; multiplicity?: string }[];
+    /** Connector ends in order, with the name (role) and multiplicity each declares (anwestm/sysml-v2-lsp). */
+    ends?: { path: string; name?: string; multiplicity?: string }[];
     /** Metadata usages declared in the element's body, values as written (anwestm/sysml-v2-lsp). */
     metadata?: { name?: string; definition: string; values: { feature: string; value: string }[] }[];
     /** A state's `entry`/`do`/`exit` actions, as written without the keyword (anwestm/sysml-v2-lsp). */

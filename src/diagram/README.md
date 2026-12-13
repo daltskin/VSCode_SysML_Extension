@@ -14,6 +14,7 @@ Open one from the **SysML Diagrams** tree in the Explorer, or with **SysML: Open
 - **Click** an element to go to its source. **Double-click** opens its standard view in the same tab (**Ctrl/Cmd+double-click**: a new tab). **Back/Forward**: toolbar arrows, **Alt+←/→** (macOS: Ctrl+- / Ctrl+Shift+-) or the mouse's back and forward buttons.
 - **Following the editor**: the element at the cursor is selected in open diagrams (or its nearest owner the diagram shows).
 - **Create View…** (editor context menu, the light bulb on a package, part, action or state, or the tree): asks for the kind (the element's standard view first) and a name, inserts `view 'Name' : InterconnectionView { expose X; }` as the last member of the element's package, and opens it.
+- **Placing nodes by hand**: drag a node to move it; it snaps to a 10 px grid (`sysml.diagrams.snapGrid`, hold **Alt** to place freely). The positions of all nodes of the view are saved in a layout file beside the model, `Camera.sysml` → `Camera.sysml.layout.json` (the file that declares the view, or for an automatic view the element it shows), so they can be committed and the view looks the same for everyone. When the model changes, placed nodes stay where they are; a new element takes its automatic place, or the nearest free place beside its neighbours. A node dragged beyond its parent's edge makes the parent grow; swimlanes stay side by side. Edges whose ends moved are routed again with right angles around the nodes (`layout/orthogonalRouter.ts`), with line jumps where they cross. **Reset Layout** (toolbar, context menu or command palette) forgets the view's positions; **Reset Position** (a node's context menu) forgets one node's.
 - **Errors** reported by the language server mark their element in red (`sysml-has-error`).
 - **Title block** (Table 25, note to "Nested View"): metadata with values on a view is shown bottom right, `Label: value`, e.g.
 
@@ -45,7 +46,7 @@ sysml/model ─► model/ ─► views/ ─► layout/ ─► notation/scene ─
 | `model/` | `ModelIndex`: elements keyed by qualified name, typing, specialization, subsetting, redefinition, inherited features, connections and flows. |
 | `views/` | `ViewSpec` (declared `view` usages and the automatic views of Table 34) and the view builders that produce a `DiagramGraph`. Every node, compartment, port and edge carries its graphical BNF production name. |
 | `notation/` | `catalogue.ts` (production → shape, corners, dashing, markers), `labels.ts` (name compartments and compartment rows in textual notation), `scene.ts` (graph + layout → scene). Notation is decided here and only here. |
-| `layout/` | Text measurement, ELK layered layout with ports and nesting, orthogonal routing, line jumps (8.2.3.1). |
+| `layout/` | Text measurement, ELK layered layout with ports and nesting, orthogonal routing, line jumps (8.2.3.1); positions placed by hand (`positions.ts`, `pinned.ts`) and the router for edges around them (`orthogonalRouter.ts`). |
 | `render/` | Scene → SVG. Geometry, dashing, classes and `data-*` attributes only, no colours or fonts. |
 | `host/` | VS Code side: one `DiagramPanel` per view, workspace model, settings, commands. |
 | `webview/` | Browser side, bundled by `esbuild.diagram.mjs` to `media/diagram-v2/renderer.js`: measures text with the fonts the CSS gives, lays out, renders, pan/zoom, export. |
@@ -82,6 +83,7 @@ read before layout. Exported SVG embeds the active stylesheets.
 | Command | What it does |
 |---|---|
 | `npm run test:unit` | Includes `diagramNotation.test.ts` (one test per specification table row, against fixtures) and `diagramLayout.test.ts` (layout properties, SVG/CSS separation, BNF coverage). |
+| (in `npm run test:unit`) | `diagramPositions.test.ts`: every node of every fixture dragged in turn keeps a well-formed layout (no overlaps, children inside parents, orthogonal edges that start and end on their ends and pass through no other node), new nodes find a free place, parents grow, swimlanes stay packed, line jumps at the real crossings, deterministic output, the layout file format. |
 | (in `npm run test:unit`) | `diagramWorkflow.test.ts`: the diagram tree, the element at a cursor, Create View text, Back/Forward, error marking, metadata values. |
 | `SYSML_TEST_FILES=diagramWorkflowIntegration.test.js npm test` | In a real VS Code: commands, a panel per view, drill-down with Back/Forward, the Create View code action. |
 | `npm run test:diagram-themes` | Runs the webview in Chromium/Edge: every theme keeps the notation, a user stylesheet changes measured sizes, export embeds CSS. |
@@ -124,7 +126,7 @@ Views declared inside the view (`view view1 { view view1_1 { … } }`) are drawn
 - Connections and bindings join the innermost shown node or port on each end. Their ends are resolved through the connection's owner and the types, specializations, subsettings and redefinitions of each shown part, so connections declared in a definition appear in a usage of it.
 - An end below the shown depth becomes a proxy port, a dot labelled `.part4` on the innermost shown part (Table 11 "Proxy Connection").
 - Bindings are labelled `=`; connections `«connection» name : Def` in the middle.
-- n-ary connections are not drawn: the language server reports no ends for them.
+- An n-ary connection (three or more ends, Table 11 "Connection (n-ary with 3 ends)") is a dot named with the connection's declaration (`connection1 : ConnectionDef1`) and a solid segment to each shown end, with the end's role name and multiplicity at the end (`a1 ::> a` gives `a1`; BNF `n-ary-segment`). Segments branch from one point on either side of the dot, every other end before it. N-ary connection definitions (`n-ary-connection-def`) are not drawn yet.
 
 `render Views::asTreeDiagram` on an Interconnection View draws it as a tree General View instead.
 
@@ -158,7 +160,7 @@ vendor it with `npm run lsp:vendor`, then `npm run fixtures:update`.
 The fork adds to `sysml/model` what the diagrams need:
 
 - SysML binding connectors (`bind a = b;`): `binding` relationships with `ownerId`, the element whose body declares them.
-- Connector ends with their multiplicities (`ends` on connections, also n-ary ones; `sourceMultiplicity`/`targetMultiplicity` on `connection` relationships).
+- Connector ends with their names (roles) and multiplicities (`ends` on connections, also n-ary ones; `sourceMultiplicity`/`targetMultiplicity` on `connection` relationships).
 - Metadata usages in a body with their values (`metadata` on elements: `@ProjectInfo { author = "…"; }`).
 - Alias targets (`aliasTarget`).
 - State actions (`stateActions` on states, `stateAction` on their perform action usages) and transitions' `trigger`, `guard` and `effect`; transitions written after a state (`state s; accept T then t;`) and entry transitions (`entryTransition`).
@@ -175,4 +177,4 @@ Still worked around in `model/modelIndex.ts`:
 - Connection ends written with `::` (`connect camera::optics to camera::imaging`) are feature chains: resolved like `camera.optics`.
 - Variants named by reference (`variant part1;`) arrive as `ref` children with no name and no reference subsetting: shown by the referenced name in the `variants` compartment.
 
-Reported but not yet drawn: n-ary connectors (deferred), the «alias» lines of a definition's name compartment (Table 4), end multiplicities on connections.
+Reported but not yet drawn: the «alias» lines of a definition's name compartment (Table 4), end multiplicities on connections.

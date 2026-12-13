@@ -165,11 +165,23 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         if (node.lanes) return laneContainer(node, measure);
         if (symbolSize(node)) {
             // A symbol keeps its size; its name is a label above it, which ELK keeps clear of edges.
+            const dot = node.production === 'n-ary-connection-dot';
             return {
                 id: node.id,
                 width: measure.width,
                 height: measure.height,
-                layoutOptions: { 'elk.nodeSize.constraints': '', 'elk.nodeLabels.placement': 'OUTSIDE V_TOP H_CENTER' },
+                layoutOptions: {
+                    'elk.nodeSize.constraints': '', 'elk.nodeLabels.placement': 'OUTSIDE V_TOP H_CENTER',
+                    ...(dot ? { 'elk.portConstraints': 'FIXED_SIDE', 'elk.portAlignment.default': 'CENTER' } : {}),
+                },
+                // An n-ary connection's segments branch from one point on each side of its dot.
+                ports: dot ? (['in', 'out'] as const).map((end): ElkPort => ({
+                    id: `${node.id}#${end}`, width: 0, height: 0,
+                    layoutOptions: {
+                        'elk.port.side': end === 'in' ? (direction === 'DOWN' ? 'NORTH' : 'WEST') : (direction === 'DOWN' ? 'SOUTH' : 'EAST'),
+                        'elk.port.borderOffset': '0',
+                    },
+                })) : [],
                 labels: measure.header.length ? [{
                     id: `${node.id}#label`,
                     text: node.header.map(lineText).join('\n'),
@@ -351,7 +363,9 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         const measured = edge.labels.map(label => measureLines(measurer, label.lines));
         edgeLabels.set(edge.id, measured);
         const targetEnd = edge.targetGroup && groupPorts.has(edge.targetGroup) ? groupPortId(edge.targetGroup) : edge.target;
-        const [source, target] = edge.layoutReversed ? [targetEnd, edge.source] : [edge.source, targetEnd];
+        // A segment of an n-ary connection leaves its dot from the side facing its end.
+        const sourceEnd = edge.production === 'n-ary-segment' ? `${edge.source}#${edge.layoutReversed ? 'in' : 'out'}` : edge.source;
+        const [source, target] = edge.layoutReversed ? [targetEnd, sourceEnd] : [sourceEnd, targetEnd];
         return {
             id: edge.id,
             sources: [source],

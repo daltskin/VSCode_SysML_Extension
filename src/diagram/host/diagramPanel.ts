@@ -118,8 +118,14 @@ export class DiagramPanel implements vscode.Disposable {
                 return;
             }
             this.panel.title = panelTitle(view);
-            const graph = buildDiagramGraph(this.index, view, { showInherited: this.host.settings().showInherited, maxRows: 0 });
-            this.post({ type: 'render', graph, settings: { lineJumps: this.host.settings().lineJumps }, preserveView });
+            const settings = this.host.settings();
+            const graph = buildDiagramGraph(this.index, view, { showInherited: settings.showInherited, maxRows: 0 });
+            const file = this.host.layouts.fileFor(this.index, this.viewId);
+            const positions = await this.host.layouts.positions(file, this.viewId);
+            this.post({
+                type: 'render', graph, preserveView, positions, movable: !!file,
+                settings: { lineJumps: settings.lineJumps, snapGrid: settings.snapGrid },
+            });
             this.post({ type: 'history', canGoBack: this.history.canGoBack, canGoForward: this.history.canGoForward });
         } catch (error) {
             this.post({ type: 'status', message: error instanceof Error ? error.message : String(error) });
@@ -130,6 +136,20 @@ export class DiagramPanel implements vscode.Disposable {
         if (!this.ready) return;
         const styles = await this.host.styles();
         this.post({ type: 'styles', css: styles.css, themeClass: styles.themeClass });
+    }
+
+    /** The layout file this view's positions are kept in. */
+    get layoutFile(): vscode.Uri | undefined {
+        return this.index ? this.host.layouts.fileFor(this.index, this.viewId) : undefined;
+    }
+
+    /** Forget the positions placed by hand in this view, or of one node, and lay it out again. */
+    async resetLayout(nodeId?: string): Promise<void> {
+        const file = this.layoutFile;
+        if (!file) return;
+        if (nodeId) await this.host.layouts.resetNode(file, this.viewId, nodeId);
+        else await this.host.layouts.save(file, this.viewId, undefined);
+        await this.refresh(true);
     }
 
     requestExport(format: 'svg' | 'png'): void {
@@ -188,6 +208,14 @@ export class DiagramPanel implements vscode.Disposable {
                 this.host.log(`Diagram ${this.viewId}: ${message.message}`);
                 break;
             case 'rendered':
+                break;
+            case 'savePositions': {
+                const file = this.layoutFile;
+                if (file) await this.host.layouts.save(file, this.viewId, message.positions);
+                break;
+            }
+            case 'resetLayout':
+                await this.resetLayout(message.nodeId);
                 break;
         }
     }

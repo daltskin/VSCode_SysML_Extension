@@ -50,6 +50,7 @@ export function registerDocumentDiagrams(
         { dispose: () => stylesheetWatcher?.dispose() },
         vscode.window.registerTreeDataProvider('sysmlDiagrams', tree),
         host.model.onDidChange(refreshAll),
+        host.layouts.onDidChange(refreshAll),
         host.model.onDidChange(() => tree.refresh()),
         followEditor(),
         vscode.languages.registerCodeActionsProvider(
@@ -60,7 +61,7 @@ export function registerDocumentDiagrams(
         vscode.workspace.onDidChangeConfiguration(event => {
             if (event.affectsConfiguration('sysml.diagrams.stylesheet')) watchStylesheet();
             if (event.affectsConfiguration('sysml.diagrams.theme') || event.affectsConfiguration('sysml.diagrams.stylesheet')) restyleAll();
-            if (event.affectsConfiguration('sysml.diagrams.lineJumps') || event.affectsConfiguration('sysml.diagrams.showInheritedFeatures')) refreshAll();
+            if (['lineJumps', 'showInheritedFeatures', 'snapGrid'].some(key => event.affectsConfiguration(`sysml.diagrams.${key}`))) refreshAll();
         }),
         vscode.window.onDidChangeActiveColorTheme(() => { if (host.settings().theme === 'auto') restyleAll(); }),
         vscode.workspace.onDidSaveTextDocument(document => {
@@ -97,6 +98,11 @@ export function registerDocumentDiagrams(
             const index = node?.elementId ? await loadIndex(host) : undefined;
             const element = index?.get(node?.elementId);
             if (element) await showSource(element);
+        }),
+        // From the diagram's context menu (webview/context: its data-vscode-context) or the command palette.
+        vscode.commands.registerCommand('sysml.diagrams.resetLayout', () => DiagramPanel.activePanel?.resetLayout()),
+        vscode.commands.registerCommand('sysml.diagrams.resetNodePosition', (context?: { nodeId?: string }) => {
+            if (context?.nodeId) void DiagramPanel.activePanel?.resetLayout(context.nodeId);
         }),
         vscode.commands.registerCommand('sysml.diagrams.createView', (target?: CatalogNode | CreateViewTarget) => createView(host, target)),
     );
