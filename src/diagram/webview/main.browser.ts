@@ -158,8 +158,15 @@ window.addEventListener('message', event => {
         case 'render':
             void render(message.graph, message.settings.lineJumps, message.preserveView);
             break;
-        case 'reveal':
-            select(message.elementId, true);
+        case 'reveal': {
+            // The editor's element, else the nearest owner the diagram shows.
+            const shown = message.elementIds.find(id => stage.querySelector(`[data-element="${CSS.escape(id)}"]`));
+            if (shown) select(shown, true);
+            break;
+        }
+        case 'history':
+            backButton.disabled = !message.canGoBack;
+            forwardButton.disabled = !message.canGoForward;
             break;
         case 'export':
             void exportDiagram(message.format);
@@ -178,7 +185,17 @@ stage.addEventListener('click', event => {
 
 stage.addEventListener('dblclick', event => {
     const elementId = elementAt(event.target);
-    if (elementId) post({ type: 'drillDown', elementId });
+    if (elementId) post({ type: 'drillDown', elementId, newTab: event.ctrlKey || event.metaKey });
+});
+
+// Back/Forward: toolbar and the mouse's back and forward buttons (Alt+←/→ are VS Code keybindings).
+const backButton = document.getElementById('back') as HTMLButtonElement;
+const forwardButton = document.getElementById('forward') as HTMLButtonElement;
+backButton.addEventListener('click', () => post({ type: 'back' }));
+forwardButton.addEventListener('click', () => post({ type: 'forward' }));
+window.addEventListener('mouseup', event => {
+    if (event.button === 3) { post({ type: 'back' }); event.preventDefault(); }
+    if (event.button === 4) { post({ type: 'forward' }); event.preventDefault(); }
 });
 
 viewport.addEventListener('wheel', event => {

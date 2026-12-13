@@ -430,6 +430,8 @@ suite('Diagram notation conformance: Table 25 (Diagrams)', () => {
         assert.strictEqual(r.graph.layout, 'nested');
         assert.strictEqual(r.scene.frame.tab, '«view» vehiclePartsInterconnection : PartsInterconnection');
         assert.deepStrictEqual(r.scene.frame.infoTopRight, ['expose vehicle_b::**', 'filter @SysML::PartUsage or @SysML::ConnectionUsage']);
+        // The note to the figure: the info compartment renders the view's ProjectInfo metadata.
+        assert.deepStrictEqual(r.scene.frame.infoBottomRight, ['Date: 2024-06-05', 'Status: Draft', 'Project: My Project XYZ', 'Author: John Doe']);
         const vehicle = r.node('vehicle_b');
         const front = r.node('frontAxleAssembly');
         const rear = r.node('rearAxleAssembly');

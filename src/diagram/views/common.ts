@@ -5,6 +5,7 @@
 
 import type { FeatureEntry, ModelConnection, ModelElement, ModelIndex } from '../model/modelIndex';
 import { lastSegment, quoteIfNeeded } from '../model/modelIndex';
+import { metadataLabel } from '../model/sourceMetadata';
 import { compartmentOf, nodeProduction } from '../notation/classify';
 import type { Production } from '../notation/catalogue';
 import { connectionLabel, featureRow, nameCompartment, type LabelContext } from '../notation/labels';
@@ -152,9 +153,16 @@ export function viewFrame(index: ModelIndex, view: ViewSpec): ViewFrame {
         ...view.filters.map(filter => line('frame-info', seg('filter', 'kw'), ` ${filter}`)),
     ];
     const element = index.get(view.elementId);
-    const infoBottomRight: TextLine[] = element?.metadata.length
-        ? element.metadata.map(name => line('frame-info', `«${name}»`))
-        : [];
+    // Metadata with values is shown as its values, `Label: value` (Table 25, note
+    // to "Nested View"); metadata without values by name.
+    const valued = element ? index.metadataValues(element.id).filter(metadata => metadata.values.length) : [];
+    const infoBottomRight: TextLine[] = [
+        ...valued.flatMap(metadata => metadata.values.map(value =>
+            line('frame-info', seg(`${metadataLabel(value.feature)}:`, 'kw'), ` ${value.value}`))),
+        ...(element?.metadata ?? [])
+            .filter(name => !valued.some(metadata => metadata.definition === lastSegment(name)))
+            .map(name => line('frame-info', `«${name}»`)),
+    ];
     return { viewId: view.id, production: 'framed-view', tab, infoTopRight, infoBottomRight };
 }
 

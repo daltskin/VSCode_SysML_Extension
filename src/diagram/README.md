@@ -5,7 +5,31 @@ Diagrams drawn to the graphical notation of the OMG SysML v2 specification
 existing visualizer (`src/visualization`, `media/diagram-runtime`) and share
 no code with it, so upstream changes there merge cleanly.
 
-Open one with **SysML: Open Diagram…** (editor title bar or command palette).
+Open one from the **SysML Diagrams** tree in the Explorer, or with **SysML: Open Diagram…** (editor title bar or command palette).
+
+## Working with diagrams
+
+- **SysML Diagrams** (Explorer): the views declared in the model, grouped by package, and the automatic views (Table 34): a General View of each package, an Interconnection View of each part, an Action Flow View of each action and a State Transition View of each state. Click to open; the inline buttons open to the side or go to the source.
+- **One tab per view**, titled with the view's name; opening a view that is already open shows its tab. Diagrams update as the model is edited, keeping zoom and position.
+- **Click** an element to go to its source. **Double-click** opens its standard view in the same tab (**Ctrl/Cmd+double-click**: a new tab). **Back/Forward**: toolbar arrows, **Alt+←/→** (macOS: Ctrl+- / Ctrl+Shift+-) or the mouse's back and forward buttons.
+- **Following the editor**: the element at the cursor is selected in open diagrams (or its nearest owner the diagram shows).
+- **Create View…** (editor context menu, the light bulb on a package, part, action or state, or the tree): asks for the kind (the element's standard view first) and a name, inserts `view 'Name' : InterconnectionView { expose X; }` as the last member of the element's package, and opens it.
+- **Errors** reported by the language server mark their element in red (`sysml-has-error`).
+- **Title block** (Table 25, note to "Nested View"): metadata with values on a view is shown bottom right, `Label: value`, e.g.
+
+  ```sysml
+  metadata def ProjectInfo {
+      attribute projectName : String; attribute modifiedAt : String;
+      attribute author : String; attribute status : StatusKind;
+  }
+  view overview : GeneralView {
+      @ProjectInfo { modifiedAt = "2024-06-05"; status = StatusKind::Draft; projectName = "My Project XYZ"; author = "John Doe"; }
+      expose Vehicle::**;
+  }
+  ```
+
+  `projectName` is labelled Project and `modifiedAt` Date, as in the figure; other features by name.
+- `sysml.diagrams.renderer`: `document` (default) shows these diagrams on the editor title button and the SysML Diagrams tree; `legacy` the original Model Visualizer. Both stay in the command palette.
 
 ## Pipeline
 
@@ -58,6 +82,8 @@ read before layout. Exported SVG embeds the active stylesheets.
 | Command | What it does |
 |---|---|
 | `npm run test:unit` | Includes `diagramNotation.test.ts` (one test per specification table row, against fixtures) and `diagramLayout.test.ts` (layout properties, SVG/CSS separation, BNF coverage). |
+| (in `npm run test:unit`) | `diagramWorkflow.test.ts`: the diagram tree, the element at a cursor, Create View text, Back/Forward, error marking, metadata values. |
+| `SYSML_TEST_FILES=diagramWorkflowIntegration.test.js npm test` | In a real VS Code: commands, a panel per view, drill-down with Back/Forward, the Create View code action. |
 | `npm run test:diagram-themes` | Runs the webview in Chromium/Edge: every theme keeps the notation, a user stylesheet changes measured sizes, export embeds CSS. |
 | `npm run fixtures:update [name]` | Re-captures `src/test/fixtures/notation/*.lsp.json` from the language server. |
 | `npm run notation:sheet -- --release <SysML-v2-Release checkout>` | Writes `out/notation-sheet/index.html`: every fixture rendered next to its specification row and the graphical BNF figures of the productions it uses. |
@@ -113,7 +139,7 @@ Worked around in `model/modelIndex.ts` unless noted:
 - SysML binding connectors (`bind a = b;`) are not reported (only KerML bindings are): read from the source text of each element's body (`model/sourceBindings.ts`), outside child elements, comments and strings.
 - Connection ends written with `::` (`connect camera::optics to camera::imaging`) are feature chains: resolved like `camera.optics`.
 - n-ary connectors (`connect (a, b, c)`) are reported with no ends. **Not yet worked around.**
-- Metadata usages report names only (`metadataAnnotations`), not values, so the view's title block cannot show `@ProjectInfo { author = … }` values yet.
+- Metadata usages report names only (`metadataAnnotations`), not values, and metadata usages in a body (`@ProjectInfo { … }` inside a view) not at all: values are read from the source text of the element's body (`model/sourceMetadata.ts`).
 - `entry`/`do`/`exit` actions are reported as plain `perform action`; transition guards and effects are missing (needed for State Transition views, phase 4).
 - Filter expressions arrive with the spaces removed (`@SysML::PartUsageor@SysML::ConnectionUsage`): restored by `normalizeFilter` in `views/viewSpec.ts`.
 - Alias members (`alias PartDefAlias1 for PartDef1;`) carry no target, so the «alias» lines of a definition's name compartment (Table 4) cannot be shown. **Not yet worked around.**

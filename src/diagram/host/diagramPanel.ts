@@ -1,12 +1,15 @@
 /**
  * A document-style diagram in its own editor tab: one panel per view, titled
  * with the view's name. Opening a view that already has a panel reveals it.
+ * Drilling down shows the element's standard view in the same panel, with
+ * Back/Forward as in a browser (Alt+←/→).
  */
 
 import * as vscode from 'vscode';
 import type { ModelIndex } from '../model/modelIndex';
 import { buildDiagramGraph } from '../pipeline';
 import type { HostMessage, WebviewMessage } from '../protocol';
+import { NavigationHistory } from '../views/viewAuthoring';
 import { automaticView, defaultViewKind, parseViewId, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
 import type { DiagramHost } from './diagramHost';
 import { createNonce, webviewHtml } from './webviewHtml';
@@ -20,6 +23,7 @@ export class DiagramPanel implements vscode.Disposable {
     private ready = false;
     private pendingExport: 'svg' | 'png' | undefined;
     private index: ModelIndex | undefined;
+    private readonly history: NavigationHistory<string>;
 
     static open(host: DiagramHost, viewId: string, column = vscode.ViewColumn.Active): DiagramPanel {
         const existing = DiagramPanel.panels.get(viewId);
@@ -45,7 +49,8 @@ export class DiagramPanel implements vscode.Disposable {
         return [...DiagramPanel.panels.values()];
     }
 
-    private constructor(private readonly host: DiagramHost, readonly viewId: string, private readonly panel: vscode.WebviewPanel) {
+    private constructor(private readonly host: DiagramHost, viewId: string, private readonly panel: vscode.WebviewPanel) {
+        this.history = new NavigationHistory(viewId);
         panel.webview.html = this.html();
         panel.iconPath = vscode.Uri.joinPath(host.extensionUri, 'media', 'diagram-v2', 'diagram.svg');
         this.disposables.push(
@@ -57,6 +62,49 @@ export class DiagramPanel implements vscode.Disposable {
             panel.webview.onDidReceiveMessage((message: WebviewMessage) => this.onMessage(message)),
         );
         DiagramPanel.active = this;
+    }
+
+    /** The view shown. */
+    get viewId(): string {
+        return this.history.current;
+    }
+
+    /** The model index of the last render. */
+    get model(): ModelIndex | undefined {
+        return this.index;
+    }
+
+    /**
+     * Show another view in this panel (drill-down). A view open in another
+     * panel is revealed there instead.
+     */
+    navigate(viewId: string): void {
+        if (viewId === this.viewId) return;
+        const other = DiagramPanel.panels.get(viewId);
+        if (other) {
+            other.panel.reveal();
+            return;
+        }
+        this.move(() => this.history.navigate(viewId));
+    }
+
+    goBack(): void {
+        if (this.history.canGoBack) this.move(() => this.history.back());
+    }
+
+    goForward(): void {
+        if (this.history.canGoForward) this.move(() => this.history.forward());
+    }
+
+    /** Change the shown view, keeping the panel registry keyed by view. */
+    private move(step: () => void): void {
+        DiagramPanel.panels.delete(this.viewId);
+        step();
+        // Another panel may have opened the view since it was left: keep one panel per view.
+        const other = DiagramPanel.panels.get(this.viewId);
+        if (other && other !== this) other.dispose();
+        DiagramPanel.panels.set(this.viewId, this);
+        void this.refresh(false);
     }
 
     /** Re-render from the current workspace model. */
@@ -72,6 +120,7 @@ export class DiagramPanel implements vscode.Disposable {
             this.panel.title = panelTitle(view);
             const graph = buildDiagramGraph(this.index, view, { showInherited: this.host.settings().showInherited, maxRows: 0 });
             this.post({ type: 'render', graph, settings: { lineJumps: this.host.settings().lineJumps }, preserveView });
+            this.post({ type: 'history', canGoBack: this.history.canGoBack, canGoForward: this.history.canGoForward });
         } catch (error) {
             this.post({ type: 'status', message: error instanceof Error ? error.message : String(error) });
         }
@@ -88,12 +137,13 @@ export class DiagramPanel implements vscode.Disposable {
         else this.pendingExport = format;
     }
 
-    reveal(elementId: string): void {
-        this.post({ type: 'reveal', elementId });
+    /** Select the first of these elements that the diagram shows. */
+    reveal(elementIds: readonly string[]): void {
+        if (this.ready) this.post({ type: 'reveal', elementIds });
     }
 
     dispose(): void {
-        DiagramPanel.panels.delete(this.viewId);
+        if (DiagramPanel.panels.get(this.viewId) === this) DiagramPanel.panels.delete(this.viewId);
         if (DiagramPanel.active === this) DiagramPanel.active = undefined;
         while (this.disposables.length) this.disposables.pop()?.dispose();
         this.panel.dispose();
@@ -119,10 +169,18 @@ export class DiagramPanel implements vscode.Disposable {
                 const element = this.index?.get(message.elementId);
                 if (element && this.index && defaultViewKind(element)) {
                     const view = automaticView(this.index, element);
-                    if (view && view.id !== this.viewId) DiagramPanel.open(this.host, view.id);
+                    if (!view || view.id === this.viewId) break;
+                    if (message.newTab) DiagramPanel.open(this.host, view.id, vscode.ViewColumn.Active);
+                    else this.navigate(view.id);
                 }
                 break;
             }
+            case 'back':
+                this.goBack();
+                break;
+            case 'forward':
+                this.goForward();
+                break;
             case 'exported':
                 await this.save(message.format, message.data);
                 break;

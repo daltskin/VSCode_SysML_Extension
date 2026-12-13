@@ -11,6 +11,7 @@
 
 import type { RangeDTO, RelationshipDTO, SysMLElementDTO, SysMLModelResult } from '../../providers/sysmlModelTypes';
 import { bindingsInBody } from './sourceBindings';
+import { metadataInBody, type SourceMetadata } from './sourceMetadata';
 
 export type Direction = 'in' | 'out' | 'inout';
 
@@ -104,6 +105,9 @@ export class ModelIndex {
     private currentUri: string | undefined;
     private currentSnapshot = -1;
     private readonly snapshotOf = new Map<string, number>();
+    private readonly texts: readonly (string | undefined)[];
+    private readonly metadataCache = new Map<string, readonly SourceMetadata[]>();
+    private readonly errorIds = new Set<string>();
 
     /**
      * @param model one snapshot, or one per document (merged; namespaces declared
@@ -118,6 +122,7 @@ export class ModelIndex {
         texts: readonly (string | undefined)[] = [],
     ) {
         const snapshots = Array.isArray(model) ? model : [model as SysMLModelResult];
+        this.texts = texts;
         const pending: { element: Mutable<ModelElement>; dto: SysMLElementDTO }[] = [];
         snapshots.forEach((snapshot, i) => {
             this.currentUri = uris[i];
@@ -139,6 +144,40 @@ export class ModelIndex {
         }
         this.collectFlows();
         this.collectSourceBindings(texts);
+        snapshots.forEach((snapshot, i) => this.collectErrors(snapshot, uris[i]));
+    }
+
+    /**
+     * The innermost element declared at a position of a document, for
+     * following the editor's cursor in a diagram.
+     */
+    elementAt(uri: string, position: { readonly line: number; readonly character: number }): ModelElement | undefined {
+        let best: ModelElement | undefined;
+        for (const element of this.elements.values()) {
+            if (element.uri !== uri || !element.range || !contains(element.range, position)) continue;
+            if (!best || (best.range && contains(best.range, element.range.start) && contains(best.range, element.range.end))) best = element;
+        }
+        return best;
+    }
+
+    /** Metadata usages with feature values on an element, read from its source (sourceMetadata.ts). */
+    metadataValues(id: string): readonly SourceMetadata[] {
+        const cached = this.metadataCache.get(id);
+        if (cached) return cached;
+        const element = this.elements.get(id);
+        const text = element ? this.texts[this.snapshotOf.get(id) ?? -1] : undefined;
+        let result: readonly SourceMetadata[] = [];
+        if (element?.range && text && /[@]|\bmetadata\b/.test(text)) {
+            const excluded = element.childIds.map(child => this.elements.get(child)?.range).filter(isDefined);
+            result = metadataInBody(text, element.range, excluded);
+        }
+        this.metadataCache.set(id, result);
+        return result;
+    }
+
+    /** The element has an error reported by the language server. */
+    hasError(id: string | undefined): boolean {
+        return id !== undefined && this.errorIds.has(id);
     }
 
     /** Top-level elements in model order. */
@@ -439,6 +478,16 @@ export class ModelIndex {
         }
     }
 
+    /** Errors are attached to the innermost element declared at their position. */
+    private collectErrors(snapshot: SysMLModelResult, uri: string | undefined): void {
+        if (!uri) return;
+        for (const diagnostic of snapshot.diagnostics ?? []) {
+            if (diagnostic.severity !== 'error') continue;
+            const element = this.elementAt(uri, diagnostic.range.start);
+            if (element) this.errorIds.add(element.id);
+        }
+    }
+
     /** Flow usages carry their ends as attributes rather than relationships. */
     private collectFlows(): void {
         for (const [id, ends] of this.flowEnds) {
@@ -453,6 +502,12 @@ export class ModelIndex {
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+function contains(range: RangeDTO, position: { readonly line: number; readonly character: number }): boolean {
+    const after = position.line > range.start.line || (position.line === range.start.line && position.character >= range.start.character);
+    const before = position.line < range.end.line || (position.line === range.end.line && position.character <= range.end.character);
+    return after && before;
+}
 
 function isDefined<T>(value: T | undefined): value is T {
     return value !== undefined;

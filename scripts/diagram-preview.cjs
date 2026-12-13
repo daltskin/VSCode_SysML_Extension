@@ -132,7 +132,19 @@ async function main() {
         window.postMessage({ type: 'styles', css: data.styles.css, themeClass: data.styles.themeClass }, '*');
         window.postMessage({ type: 'render', graph: data.graph, settings: { lineJumps: params.get('lineJumps') !== 'false' }, preserveView: false }, '*');
         document.title = data.title;
+        window.postMessage({ type: 'history', canGoBack: history.length > 1, canGoForward: true }, '*');
       });
+    } else if (message.type === 'drillDown') {
+      fetch('/api/drill?element=' + encodeURIComponent(message.elementId)).then(r => r.json()).then(data => {
+        if (!data.viewId || data.viewId === params.get('id')) return;
+        const next = new URLSearchParams(params); next.set('id', data.viewId);
+        const href = '/view?' + next.toString();
+        if (message.newTab) window.open(href, '_blank'); else location.href = href;
+      });
+    } else if (message.type === 'back') {
+      history.back();
+    } else if (message.type === 'forward') {
+      history.forward();
     } else if (message.type === 'exported') {
       const a = document.createElement('a');
       a.href = message.format === 'svg' ? URL.createObjectURL(new Blob([message.data], { type: 'image/svg+xml' })) : message.data;
@@ -159,6 +171,13 @@ async function main() {
                 }
                 const graph = buildDiagramGraph(index, view, { showInherited: url.searchParams.get('inherited') !== 'false', maxRows: 0 });
                 send(response, 200, 'application/json', JSON.stringify({ title: view.name, styles: styles(theme), graph }));
+                return;
+            }
+            if (url.pathname === '/api/drill') {
+                const index = await loadIndex();
+                const element = index.get(url.searchParams.get('element') || '');
+                const view = element && automaticView(index, element);
+                send(response, 200, 'application/json', JSON.stringify({ viewId: view ? view.id : null }));
                 return;
             }
             if (url.pathname === '/api/log' && request.method === 'POST') {
