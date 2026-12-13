@@ -4,7 +4,7 @@ import { TelemetryService } from '../telemetry/telemetryService';
 suite('Native telemetry logger contract', () => {
   test('uses real host permissions, prefixes and sanitisation with an in-memory sender', async function () {
     if (typeof vscode.env?.createTelemetryLogger !== 'function') this.skip();
-    const extension = vscode.extensions.getExtension('JamieD.sysml-v2-support');
+    const extension = vscode.extensions.getExtension('anwestm.sysml-v2-support');
     if (!extension) throw new Error('Extension not installed in test host');
     const received: string[] = [];
     const nativeEvents: string[] = [];

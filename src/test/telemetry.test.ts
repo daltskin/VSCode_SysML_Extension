@@ -29,13 +29,13 @@ function harness(
       return { dispose() {} };
     },
     logUsage: (name: string, data: Record<string, unknown>) =>
-      sender.sendEventData(`JamieD.sysml-v2-support/${name}`, data),
+      sender.sendEventData(`anwestm.sysml-v2-support/${name}`, data),
     logError: (name: string, data: Record<string, unknown>) =>
-      sender.sendEventData(`JamieD.sysml-v2-support/${name}`, data),
+      sender.sendEventData(`anwestm.sysml-v2-support/${name}`, data),
     dispose() {},
   } as unknown as TelemetryLogger;
   const service = new TelemetryService({
-    extensionId: 'JamieD.sysml-v2-support',
+    extensionId: 'anwestm.sysml-v2-support',
     identity,
     connectionString, enabled: () => permissions.enabled, now,
     metadata: { extensionVersion: '0.49.0', lspVersion: '0.30.0', vscodeVersion: '1.125.0',
@@ -94,12 +94,12 @@ suite('Telemetry privacy and consent', () => {
     const state = harness();
     for (const component of ['architecture', 'markdown']) {
       for (const extra of ['path', 'selectedId', 'targetId', 'question', 'model', 'message']) {
-        state.sender().sendEventData(`JamieD.sysml-v2-support/sysml.${component}.operation`, {
+        state.sender().sendEventData(`anwestm.sysml-v2-support/sysml.${component}.operation`, {
           action: component === 'architecture' ? 'trace' : 'preview', outcome: 'success',
           [extra]: '/private/model.sysml SecretRequirement',
         });
       }
-      state.sender().sendEventData(`JamieD.sysml-v2-support/sysml.${component}.operation`, {
+      state.sender().sendEventData(`anwestm.sysml-v2-support/sysml.${component}.operation`, {
         action: 'SecretRequirement', outcome: 'success',
       });
     }
@@ -139,7 +139,7 @@ suite('Telemetry privacy and consent', () => {
     const sensitive = '/home/private/model.sysml user@example.com SecretRequirement';
     state.service.operation('visualizer', 'change-view', 'success', 5, sensitive);
     state.sender().sendEventData(sensitive, { action: 'change-view', outcome: 'success' });
-    state.sender().sendEventData('JamieD.sysml-v2-support/sysml.visualizer.operation', {
+    state.sender().sendEventData('anwestm.sysml-v2-support/sysml.visualizer.operation', {
       action: 'change-view', outcome: 'success', model: sensitive,
     });
     state.sender().sendErrorData(new Error(sensitive));
@@ -184,7 +184,7 @@ suite('Telemetry privacy and consent', () => {
     assert.deepStrictEqual(baseData.measurements, {
       durationMs: 40, parseTimeMs: 12, modelBuildTimeMs: 28, sequence: 1,
     });
-    state.sender().sendEventData('JamieD.sysml-v2-support/sysml.visualizer.operation', {
+    state.sender().sendEventData('anwestm.sysml-v2-support/sysml.visualizer.operation', {
       action: 'change-view', outcome: 'success', parseTimeMs: 12,
     });
     await tick();

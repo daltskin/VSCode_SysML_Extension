@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.65.1]
+
+### Changed
+
+- The fork has its own extension id, `anwestm.sysml-v2-support` (display name *SysML v2.0 Language Support
+  (anwestm)*), so it is installed beside the original `JamieD.sysml-v2-support` and never replaced by its
+  Marketplace updates. While the original is enabled the fork does not start and shows a warning with a link
+  to it, instead of failing to register the same commands. Settings (`sysml.*`) carry over; saved per-extension
+  state, such as the diagram kind chosen for an element, starts afresh.
+
 ## [0.65.0]
 
 ### Added

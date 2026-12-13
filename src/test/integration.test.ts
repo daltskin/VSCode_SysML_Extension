@@ -52,7 +52,7 @@ suite('Extension Integration Test Suite', () => {
     vscode.window.showInformationMessage('Running Integration tests...');
 
     test('Extension should be present', () => {
-        assert.ok(vscode.extensions.getExtension('jamied.sysml-v2-support'));
+        assert.ok(vscode.extensions.getExtension('anwestm.sysml-v2-support'));
     });
 
     test('Folder startup activates and loads models without opening a SysML document', async function() {
@@ -60,7 +60,7 @@ suite('Extension Integration Test Suite', () => {
         this.timeout(90000);
         assert.ok(vscode.workspace.workspaceFolders?.length);
         assert.ok(!vscode.workspace.textDocuments.some(document => document.languageId === 'sysml'));
-        const extension = vscode.extensions.getExtension('jamied.sysml-v2-support');
+        const extension = vscode.extensions.getExtension('anwestm.sysml-v2-support');
         assert.ok(extension);
         await new Promise<void>((resolve, reject) => {
             const timer = globalThis.setInterval(() => {
@@ -81,7 +81,7 @@ suite('Extension Integration Test Suite', () => {
     test('Extension should activate', async function() {
         this.timeout(10000);
 
-        const ext = vscode.extensions.getExtension('jamied.sysml-v2-support');
+        const ext = vscode.extensions.getExtension('anwestm.sysml-v2-support');
         if (ext) {
             await ext.activate();
             assert.strictEqual(ext.isActive, true);

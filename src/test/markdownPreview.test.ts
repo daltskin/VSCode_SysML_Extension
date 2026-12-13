@@ -55,6 +55,8 @@ suite('Markdown diagram fences', () => {
                 registrations.registerCommand('sysml.test', (...args) => args);
             },
             getLanguageClient: () => ({ start: async () => { started++; } }),
+            enabledOriginal: () => undefined,
+            warnAboutOriginal: async () => undefined,
         };
         vm.runInNewContext(ts.transpileModule(activation.getText(source), {
             compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -71,6 +73,32 @@ suite('Markdown diagram fences', () => {
         assert.strictEqual(started, 1);
         assert.strictEqual(mcpRegistrations, 1);
     });
+    test('activation stays idle and warns while the original extension is enabled', () => {
+        const source = ts.createSourceFile('extension.ts',
+            fs.readFileSync(path.join(__dirname, '../../src/extension.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+        const activation = source.statements.find(statement => ts.isFunctionDeclaration(statement)
+            && statement.name?.text === 'activate');
+        assert.ok(activation);
+        const warned: unknown[] = [];
+        let touched = 0;
+        const original = { id: 'JamieD.sysml-v2-support' };
+        const scope = {
+            exports: {} as { activate: (context: unknown) => unknown },
+            enabledOriginal: () => original,
+            warnAboutOriginal: async (extension: unknown) => { warned.push(extension); },
+            registerMcpServer: async () => { touched++; },
+            registerMarkdownPreview: () => { touched++; },
+            initializeSysML: () => { touched++; },
+            vscode: { env: { uiKind: 1 }, UIKind: { Desktop: 1 } },
+        };
+        vm.runInNewContext(ts.transpileModule(activation.getText(source), {
+            compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+        }).outputText, scope);
+        assert.strictEqual(scope.exports.activate({ subscriptions: [] }), undefined);
+        assert.deepStrictEqual(warned, [original]);
+        assert.strictEqual(touched, 0, 'no commands, server or preview are registered');
+    });
+
     test('export rejects symlink files and directory components before writing', async function () {
         if (!(vscode as unknown as { _isMock?: boolean })._isMock) { this.skip(); }
         const originalStat = vscode.workspace.fs.stat;
@@ -341,7 +369,7 @@ suite('Native Markdown preview integration', () => {
         try {
             await vscode.workspace.fs.writeFile(uri, new globalThis.TextEncoder().encode(content));
             const document = await vscode.workspace.openTextDocument(uri);
-            await vscode.extensions.getExtension('JamieD.sysml-v2-support')?.activate();
+            await vscode.extensions.getExtension('anwestm.sysml-v2-support')?.activate();
             await vscode.extensions.getExtension('vscode.markdown-language-features')?.activate();
             const html = await pollForResult(
                 () => vscode.commands.executeCommand<string>('markdown.api.render', document),

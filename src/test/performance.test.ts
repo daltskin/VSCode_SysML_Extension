@@ -40,7 +40,7 @@ suite('Performance Test Suite', () => {
         if (_isUnitTest) { return this.skip(); }
         this.timeout(ACTIVATION_BUDGET_MS + 5000);
 
-        const ext = vscode.extensions.getExtension('jamied.sysml-v2-support');
+        const ext = vscode.extensions.getExtension('anwestm.sysml-v2-support');
         assert.ok(ext, 'Extension should be present');
         if (!ext) {
             return;

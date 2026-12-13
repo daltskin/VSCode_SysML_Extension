@@ -8,7 +8,7 @@
  */
 import * as vscode from 'vscode';
 
-const EXTENSION_ID = 'JamieD.sysml-v2-support';
+const EXTENSION_ID = 'anwestm.sysml-v2-support';
 
 /** Minimal browser-safe assertions (Node's `assert` is unavailable here). */
 const assert = {

@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { enabledOriginal, warnAboutOriginal } from './originalExtension';
 import { ModelExplorerProvider, ModelTreeItem } from './explorer/modelExplorerProvider';
 import { getLanguageClient, startLanguageClient, stopLanguageClient } from './lsp/client';
 import { registerMarkdownPreview } from './markdown/markdownPreview';
@@ -111,6 +112,11 @@ async function registerMcpServer(
 }
 
 export function activate(context: vscode.ExtensionContext) {
+    const original = enabledOriginal(context);
+    if (original) {
+        void warnAboutOriginal(original);
+        return;
+    }
     if (vscode.env.uiKind === vscode.UIKind.Desktop) {
         void registerMcpServer(context);
     }

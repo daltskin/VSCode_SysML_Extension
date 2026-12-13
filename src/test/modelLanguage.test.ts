@@ -204,7 +204,7 @@ suite('VS Code language-mode routing', function () {
         if (Reflect.get(vscode, '_isMock')) return this.skip();
         ({ getLanguageClient } = require('../lsp/client'));
         folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sysml-language-routing-'));
-        const extension = vscode.extensions.getExtension('JamieD.sysml-v2-support');
+        const extension = vscode.extensions.getExtension('anwestm.sysml-v2-support');
         assert.ok(extension);
         await extension.activate();
     });

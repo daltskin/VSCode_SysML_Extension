@@ -19,7 +19,7 @@ suite('LSP Client Integration Tests', () => {
     // Ensure the extension is activated before running LSP-dependent tests
     suiteSetup(async function () {
         this.timeout(10000);
-        const ext = vscode.extensions.getExtension('jamied.sysml-v2-support');
+        const ext = vscode.extensions.getExtension('anwestm.sysml-v2-support');
         if (ext && !ext.isActive) {
             await ext.activate();
         }

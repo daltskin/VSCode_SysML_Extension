@@ -583,7 +583,7 @@ export const languages = {
 
 export const extensions = {
     getExtension: (id: string) => {
-        if (id === 'jamied.sysml-v2-support') {
+        if (id === 'anwestm.sysml-v2-support') {
             return {
                 id,
                 extensionUri: Uri.parse('file:///mock-extension'),

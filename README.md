@@ -23,6 +23,12 @@ npm run package:install     # builds sysml-v2-support-<version>.vsix and install
 ```
 
 Or build the package with `npm run package` and install it with **Extensions › ⋯ › Install from VSIX…**.
+A packaged `.vsix` is also attached to each [release](https://github.com/anwestm/VSCode_SysML_Extension/releases).
+
+The fork has its own extension id, `anwestm.sysml-v2-support`, so the Marketplace never updates it with the
+original *SysML v2.0 Language Support* (`JamieD.sysml-v2-support`). The two share commands, settings and the
+`sysml` language and cannot run together: while the original is enabled, the fork stays off and says so.
+Disable or uninstall the original and reload the window.
 
 Open a folder with `.sysml` or `.kerml` files and click the **SysML** icon in the activity bar.
 **Help › Welcome › Walkthroughs › Get started with SysML v2 diagrams** takes you through the
