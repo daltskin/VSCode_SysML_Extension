@@ -20,7 +20,10 @@ async function main() {
         fs.cpSync(path.join(extensionDevelopmentPath, 'samples', 'Camera Example'),
             path.join(workspaceDir, 'Camera Example'), { recursive: true });
 
+        // SYSML_TEST_VSCODE_VERSION=1.91.1 runs the tests in the oldest supported VS Code (package.json engines).
+        const version = process.env.SYSML_TEST_VSCODE_VERSION?.trim();
         await runTests({
+            ...(version ? { version } : {}),
             extensionDevelopmentPath,
             extensionTestsPath,
             launchArgs: [

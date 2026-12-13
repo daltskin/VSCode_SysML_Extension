@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.65.2]
+
+### Changed
+
+- Runs in VS Code 1.91 and later (was 1.125). The SysML MCP server for chat agents is offered from VS Code
+  1.101, where the MCP API arrived; everything else works from 1.91. `SYSML_TEST_VSCODE_VERSION` runs the
+  integration tests in a given VS Code version.
+
 ## [0.65.1]
 
 ### Changed

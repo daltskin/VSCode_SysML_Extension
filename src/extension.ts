@@ -93,13 +93,20 @@ async function registerMcpServer(
         return;
     }
 
+    // The MCP API arrived in VS Code 1.101; the extension supports 1.91, where
+    // everything else works and the MCP server is simply not offered.
+    const mcp = mcpApi();
+    if (!mcp) {
+        outputChannel?.appendLine('MCP server not registered: this VS Code has no MCP server API (1.101 or later).');
+        return;
+    }
     const emitter = new vscode.EventEmitter<void>();
     context.subscriptions.push(emitter);
     context.subscriptions.push(
-        vscode.lm.registerMcpServerDefinitionProvider('sysml-v2-mcp', {
+        mcp.lm.registerMcpServerDefinitionProvider('sysml-v2-mcp', {
             onDidChangeMcpServerDefinitions: emitter.event,
             provideMcpServerDefinitions: async () => [
-                new vscode.McpStdioServerDefinition(
+                new mcp.McpStdioServerDefinition(
                     'SysML v2 Model Context',
                     'node',
                     [mcpServerUri.fsPath],
@@ -109,6 +116,27 @@ async function registerMcpServer(
         }),
     );
     outputChannel?.appendLine(`MCP server registered: ${mcpServerUri.fsPath}`);
+}
+
+/** The parts of the VS Code 1.101 MCP API this extension uses (not in the 1.91 typings). */
+interface McpApi {
+    readonly lm: {
+        registerMcpServerDefinitionProvider(id: string, provider: {
+            readonly onDidChangeMcpServerDefinitions: vscode.Event<void>;
+            provideMcpServerDefinitions(): Promise<unknown[]>;
+        }): vscode.Disposable;
+    };
+    readonly McpStdioServerDefinition: new (
+        label: string, command: string, args: string[], env: Record<string, string>,
+    ) => unknown;
+}
+
+/** The MCP API when this VS Code has it (1.101 or later). */
+function mcpApi(): McpApi | undefined {
+    const api = vscode as unknown as Partial<McpApi>;
+    return typeof api.lm?.registerMcpServerDefinitionProvider === 'function'
+        && typeof api.McpStdioServerDefinition === 'function'
+        ? api as McpApi : undefined;
 }
 
 export function activate(context: vscode.ExtensionContext) {

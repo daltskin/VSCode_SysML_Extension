@@ -2,7 +2,7 @@
   "name": "sysml-v2-support",
   "displayName": "SysML v2.0 Language Support (anwestm)",
   "description": "SysML v2 modelling in code with standard-conformant, CSS-styled diagrams (general, interconnection, action flow, state transition), a live diagram that follows the cursor, model tree, properties, validation, formatting and navigation.",
-  "version": "0.65.1",
+  "version": "0.65.2",
   "publisher": "anwestm",
   "license": "MIT",
   "icon": "icon.png",
@@ -11,7 +11,7 @@
     "url": "https://github.com/anwestm/VSCode_SysML_Extension.git"
   },
   "engines": {
-    "vscode": "^1.125.0"
+    "vscode": "^1.91.0"
   },
   "main": "./out/extension.js",
   "browser": "./dist/web/extension.js",
@@ -1239,7 +1239,7 @@
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.6",
     "@types/papaparse": "^5.5.2",
-    "@types/vscode": "1.125.0",
+    "@types/vscode": "1.91.0",
     "@typescript-eslint/eslint-plugin": "^8.73.0",
     "@typescript-eslint/parser": "^8.72.2",
     "@vscode/codicons": "^0.0.46-24",
