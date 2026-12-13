@@ -22,6 +22,8 @@ const USAGES: Readonly<Record<string, Production>> = {
     'calc': 'calc', 'constraint': 'constraint', 'requirement': 'requirement', 'use case': 'use-case',
     'view': 'view', 'viewpoint': 'viewpoint', 'occurrence': 'occurrence',
     'send action': 'send-action-node', 'accept action': 'accept-action-node',
+    'assign action': 'assign-action-node', 'if action': 'if-else-action-node',
+    'while loop action': 'while-loop-action-node', 'for loop action': 'for-loop-action-node',
     'actor': 'actor', 'subject': 'subject', 'stakeholder': 'stakeholder', 'include use case': 'include-use-case-usage',
 };
 
@@ -41,6 +43,8 @@ const COMPARTMENTS: Readonly<Record<string, Production>> = {
     'attribute': 'attributes-compartment', 'port': 'ports-compartment', 'part': 'parts-compartment',
     'item': 'items-compartment', 'perform action': 'perform-actions-compartment', 'action': 'actions-compartment',
     'send action': 'actions-compartment', 'accept action': 'actions-compartment',
+    'assign action': 'actions-compartment', 'if action': 'actions-compartment',
+    'while loop action': 'actions-compartment', 'for loop action': 'actions-compartment',
     'state': 'states-compartment', 'exhibit state': 'exhibit-states-compartment',
     'connection': 'connections-compartment', 'interface': 'interfaces-compartment', 'flow': 'flows-compartment',
     'occurrence': 'occurrences-compartment', 'requirement': 'requirements-compartment',

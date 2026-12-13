@@ -39,6 +39,12 @@
 - Send and accept actions (8.2.3.17, Table 15 "Send Action", "Accept Action"): a flag at the top left and
   what they send or accept under the name, with `to`, `via` and `when` in bold; a state's `entry send …`
   and `do accept …` in its state actions compartment.
+- The rest of Table 15 in the Action Flow View: «assign» nodes (`x := 1`), «loop» nodes with their
+  `while condition`, `until condition` or `for iterator` and `loop body`, and «if» nodes with
+  `if condition`, `then body` and `else body`, bodies as text with keywords in bold. An action's
+  attributes are listed above its titled action flow. A flow to or from a send or accept action ends at
+  a pin for its payload; a parameter bound by its value (`in item scene = trigger.scene;`) is a binding
+  `=` to what it names, also to a port of an exposed part.
 - Flows on connections (8.2.3.16 `flow-on-connection`): a flow between the same two ports as a connection
   is drawn as an arrowhead on that connection, with its payload in the label.
 - **Export All Diagrams as SVG…** and an **Open Diagram** button on Model view items.
@@ -60,7 +66,8 @@
 - Command titles no longer repeat the SysML category; the status bar shows
   `SysML ✓` or the number of problems, without a coloured background.
 - The language server is a fork of `sysml-v2-lsp` (anwestm/sysml-v2-lsp) that
-  reports successions with guards, parallel states, connector end names and send and accept actions.
+  reports successions with guards, parallel states, connector end names, and send, accept, assign, if
+  and loop actions.
 - **Report Issue** and the repository links point to this fork.
 
 ### Removed

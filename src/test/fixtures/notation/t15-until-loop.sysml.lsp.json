@@ -1,0 +1,427 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 17,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "action",
+     "language": "sysml",
+     "name": "actionWithLoop1",
+     "declaredName": "actionWithLoop1",
+     "declaredShortName": null,
+     "displayName": "actionWithLoop1",
+     "symbolId": "2ac5f14e-c2c3-5f4f-b991-162db3722329",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 13,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "x",
+       "declaredName": "x",
+       "declaredShortName": null,
+       "displayName": "x",
+       "symbolId": "7c98c923-fa6e-5519-8b7b-253076a8d15c",
+       "range": {
+        "start": {
+         "line": 3,
+         "character": 8
+        },
+        "end": {
+         "line": 3,
+         "character": 30
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Integer"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "x",
+         "sourceId": "7c98c923-fa6e-5519-8b7b-253076a8d15c",
+         "target": "Integer"
+        }
+       ]
+      },
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "increment",
+       "declaredName": "increment",
+       "declaredShortName": null,
+       "displayName": "increment",
+       "symbolId": "14a210b3-b841-5412-aa9d-29931c4478b3",
+       "range": {
+        "start": {
+         "line": 4,
+         "character": 8
+        },
+        "end": {
+         "line": 4,
+         "character": 42
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Integer",
+        "value": "1"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "increment",
+         "sourceId": "14a210b3-b841-5412-aa9d-29931c4478b3",
+         "target": "Integer"
+        }
+       ]
+      },
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "y",
+       "declaredName": "y",
+       "declaredShortName": null,
+       "displayName": "y",
+       "symbolId": "ed3178eb-2d77-5662-adf2-6e95a977f895",
+       "range": {
+        "start": {
+         "line": 5,
+         "character": 8
+        },
+        "end": {
+         "line": 5,
+         "character": 30
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Integer"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "y",
+         "sourceId": "ed3178eb-2d77-5662-adf2-6e95a977f895",
+         "target": "Integer"
+        }
+       ]
+      },
+      {
+       "type": "assign action",
+       "language": "sysml",
+       "name": "",
+       "declaredName": null,
+       "declaredShortName": null,
+       "displayName": "assign x := 1",
+       "symbolId": "bbc99074-96b4-59d1-84b5-8ac69bbd6013",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 13
+        },
+        "end": {
+         "line": 7,
+         "character": 27
+        }
+       },
+       "children": [],
+       "attributes": {
+        "actionExpression": "x := 1",
+        "isAnonymous": true
+       },
+       "relationships": []
+      },
+      {
+       "type": "while loop action",
+       "language": "sysml",
+       "name": "loop1",
+       "declaredName": "loop1",
+       "declaredShortName": null,
+       "displayName": "loop1",
+       "symbolId": "b78c3a95-118c-5665-a34f-83041a18895b",
+       "range": {
+        "start": {
+         "line": 8,
+         "character": 13
+        },
+        "end": {
+         "line": 11,
+         "character": 24
+        }
+       },
+       "children": [
+        {
+         "type": "assign action",
+         "language": "sysml",
+         "name": "",
+         "declaredName": null,
+         "declaredShortName": null,
+         "displayName": "assign y := 2*x",
+         "symbolId": "aab067c7-7da8-5e47-b7d5-5c3047a94607",
+         "range": {
+          "start": {
+           "line": 9,
+           "character": 12
+          },
+          "end": {
+           "line": 9,
+           "character": 28
+          }
+         },
+         "children": [],
+         "attributes": {
+          "actionExpression": "y := 2*x",
+          "isAnonymous": true
+         },
+         "relationships": []
+        },
+        {
+         "type": "assign action",
+         "language": "sysml",
+         "name": "",
+         "declaredName": null,
+         "declaredShortName": null,
+         "displayName": "assign x := x + increment",
+         "symbolId": "6964f17e-8426-5619-a775-471bf0eb6723",
+         "range": {
+          "start": {
+           "line": 10,
+           "character": 17
+          },
+          "end": {
+           "line": 10,
+           "character": 43
+          }
+         },
+         "children": [],
+         "attributes": {
+          "actionExpression": "x := x + increment",
+          "isAnonymous": true
+         },
+         "relationships": []
+        }
+       ],
+       "attributes": {
+        "untilCondition": "x >= 10",
+        "body": "assign y := 2*x\nthen assign x := x + increment"
+       },
+       "relationships": [
+        {
+         "type": "succession",
+         "language": "sysml",
+         "source": "assign#1",
+         "target": "assign#2",
+         "ownerId": "b78c3a95-118c-5665-a34f-83041a18895b"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": [
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "start",
+       "target": "assign#1",
+       "ownerId": "2ac5f14e-c2c3-5f4f-b991-162db3722329"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "assign#1",
+       "target": "loop1",
+       "ownerId": "2ac5f14e-c2c3-5f4f-b991-162db3722329"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "loop1",
+       "target": "done",
+       "ownerId": "2ac5f14e-c2c3-5f4f-b991-162db3722329"
+      }
+     ]
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 14,
+       "character": 4
+      },
+      "end": {
+       "line": 16,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::ActionFlowView",
+      "exposeTargets": "actionWithLoop1"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::ActionFlowView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "start",
+   "target": "assign#1",
+   "ownerId": "2ac5f14e-c2c3-5f4f-b991-162db3722329"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "assign#1",
+   "target": "loop1",
+   "ownerId": "2ac5f14e-c2c3-5f4f-b991-162db3722329"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "loop1",
+   "target": "done",
+   "ownerId": "2ac5f14e-c2c3-5f4f-b991-162db3722329"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "x",
+   "sourceId": "7c98c923-fa6e-5519-8b7b-253076a8d15c",
+   "target": "Integer"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "increment",
+   "sourceId": "14a210b3-b841-5412-aa9d-29931c4478b3",
+   "target": "Integer"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "y",
+   "sourceId": "ed3178eb-2d77-5662-adf2-6e95a977f895",
+   "target": "Integer"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "assign#1",
+   "target": "assign#2",
+   "ownerId": "b78c3a95-118c-5665-a34f-83041a18895b"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::ActionFlowView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::actionWithLoop1::x": {
+   "qualifiedName": "Fixture::actionWithLoop1::x",
+   "simpleName": "x",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Integer"
+   ],
+   "specializes": [
+    "Integer"
+   ],
+   "features": []
+  },
+  "Fixture::actionWithLoop1::increment": {
+   "qualifiedName": "Fixture::actionWithLoop1::increment",
+   "simpleName": "increment",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Integer"
+   ],
+   "specializes": [
+    "Integer"
+   ],
+   "features": []
+  },
+  "Fixture::actionWithLoop1::y": {
+   "qualifiedName": "Fixture::actionWithLoop1::y",
+   "simpleName": "y",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Integer"
+   ],
+   "specializes": [
+    "Integer"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

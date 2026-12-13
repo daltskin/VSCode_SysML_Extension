@@ -119,6 +119,10 @@ Sequence. Each is available for an element (the automatic views), for a `view` u
   actions carry their flag and what they send or accept (`req to server`, `scene : Scene via viewPort`),
   also as `entry send …` / `do accept …` in a state. A flow between the same ports as a connection is an
   arrowhead on that connection, with its payload in the label.
+- **Assign, if and loop actions.** The Action Flow View draws all of the specification's Table 15:
+  «assign» nodes, «loop» nodes with their while or until condition, for iterator and loop body, «if» nodes
+  with their condition and then and else bodies, payload pins on send and accept actions, and parameters
+  bound by their values (`in item scene = trigger.scene;`) as `=` bindings, also to ports of exposed parts.
 - **Validation.** Elements with errors from the language server are marked in the diagram.
 
 ### Themes and your own CSS

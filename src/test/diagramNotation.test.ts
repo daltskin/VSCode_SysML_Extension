@@ -721,6 +721,104 @@ suite('Diagram notation conformance: send and accept actions (8.2.3.17)', () => 
         const rows = r.graph.nodes[0].children[0].compartments[0].rows;
         assert.deepStrictEqual(rows.map(keywords), [['entry', 'send', 'to'], ['do', 'accept'], ['exit']]);
     });
+
+    test('Action with Until Loop (body in textual notation), p. 93', async () => {
+        const r = await renderFixture('t15-until-loop');
+        const outer = r.node('actionWithLoop1');
+        assert.deepStrictEqual(outer.compartments.map(c => c.title), ['attributes', 'action flow'],
+            'the action\'s attributes above its titled action flow');
+        assert.deepStrictEqual(compartment(outer, 'attributes'), ['x : Integer', 'increment : Integer = 1', 'y : Integer']);
+        const assign = r.scene.nodes.find(node => node.production === 'assign-action-node');
+        assert.ok(assign, 'an «assign» node');
+        assert.deepStrictEqual(texts(assign.header), ['«assign»', 'x := 1']);
+        assert.strictEqual(assign.corner, 'rounded');
+        const loop = r.node('loop1');
+        assert.strictEqual(loop.production, 'while-loop-action-node');
+        assert.deepStrictEqual(texts(loop.header), ['«loop»', 'loop1']);
+        assert.deepStrictEqual(loop.compartments.map(c => c.title), ['loop body', 'until condition']);
+        assert.deepStrictEqual(compartment(loop, 'loop body'), ['assign y := 2*x', 'then assign x := x + increment']);
+        assert.deepStrictEqual(compartment(loop, 'until condition'), ['x >= 10']);
+        assert.deepStrictEqual(loop.compartments[0].rows.map(keywords), [['assign'], ['then', 'assign']], 'keywords of the body in bold');
+        // start → «assign» → loop1 → done; the loop's own body is text, not nodes.
+        assert.strictEqual(r.scene.edges.filter(edge => edge.production === 'aflow-succession').length, 3);
+        r.edge('aflow-succession', assign.id.split('.').pop() as string, 'loop1');
+        assert.strictEqual(r.scene.nodes.filter(node => node.production === 'assign-action-node').length, 1);
+    });
+
+    test('Action with While Loop (body in textual notation), p. 95', async () => {
+        const r = await renderFixture('t15-while-loop');
+        const loop = r.node('loop2');
+        assert.deepStrictEqual(loop.compartments.map(c => c.title), ['while condition', 'loop body']);
+        assert.deepStrictEqual(compartment(loop, 'while condition'), ['x < 10']);
+        assert.deepStrictEqual(compartment(r.node('actionWithLoop2'), 'attributes'), ['increment : Integer = 1'],
+            'directed attributes are parameters on the boundary, not attributes');
+        assert.deepStrictEqual(r.scene.ports.map(port => [port.label, port.side]).sort(), [['x : Integer', 'left'], ['y : Integer', 'right']]);
+    });
+
+    test('Action with For Loop, p. 96', async () => {
+        const r = await renderFixture('t15-for-loop');
+        const loop = r.node('forLoop1');
+        assert.strictEqual(loop.production, 'for-loop-action-node');
+        assert.deepStrictEqual(texts(loop.header), ['«loop»', 'forLoop1']);
+        assert.deepStrictEqual(loop.compartments.map(c => c.title), ['for iterator', 'loop body']);
+        assert.deepStrictEqual(compartment(loop, 'for iterator'), ['i : Integer in 1..n']);
+        assert.deepStrictEqual(keywords(loop.compartments[0].rows[0]), ['in']);
+        assert.deepStrictEqual(compartment(loop, 'loop body'), ['assign y := y + i']);
+        assert.deepStrictEqual(r.node('actionWithLoop3').compartments, [], 'no attributes: the action flow is untitled');
+    });
+
+    test('If-Then and If-Then-Else Structured Control Actions, pp. 96-97', async () => {
+        const r = await renderFixture('t15-if-then');
+        const ifThen = r.node('ifThenAction');
+        assert.strictEqual(ifThen.production, 'if-else-action-node');
+        assert.deepStrictEqual(texts(ifThen.header), ['«if»', 'ifThenAction']);
+        assert.deepStrictEqual(ifThen.compartments.map(c => [c.title, texts(c.rows)]), [
+            ['if condition', ['a < 0']], ['then body', ['assign a := -a']],
+        ]);
+        assert.deepStrictEqual(r.node('ifThenElseAction').compartments.map(c => [c.title, texts(c.rows)]), [
+            ['if condition', ['a >= 20']], ['then body', ['assign b := 100']], ['else body', ['assign b := 0']],
+        ]);
+    });
+
+    test('Accept Action (with succession flow to next action), p. 97', async () => {
+        const r = await renderFixture('t15-accept-succession-flow');
+        assert.deepStrictEqual(texts(r.node('trigger1').header), ['«accept action»', 'trigger1', 'scene : Scene via viewPort']);
+        const payload = r.port('trigger1.scene');
+        assert.deepStrictEqual([payload.label, payload.side], ['scene : Scene', 'right'], 'the payload leaves on a pin');
+        const flow = r.edge('succession-flow', 'trigger1.scene', 'action2.scene');
+        assert.strictEqual(flow.line, 'dashed');
+        assert.strictEqual(r.scene.edges.length, 1, 'a succession flow is drawn once, not also as a succession');
+    });
+
+    test('Send Action (with succession flow from other action), p. 98', async () => {
+        const r = await renderFixture('t15-send-succession-flow');
+        assert.deepStrictEqual(texts(r.node('send1').header), ['«send action»', 'send1', 'shoot.picture via displayPort'],
+            'what flows into the payload is shown as what is sent');
+        const payload = r.port('send1.payload');
+        assert.deepStrictEqual([payload.label, payload.side], ['payload', 'left']);
+        r.edge('succession-flow', 'shoot.picture', 'send1.payload');
+        assert.strictEqual(r.scene.edges.length, 1);
+    });
+
+    test('Accept and Send Action Flow, p. 99', async () => {
+        const r = await renderFixture('t15-accept-send-flow');
+        assert.strictEqual(r.node('camera').production, 'part');
+        assert.strictEqual(r.node('screen').production, 'part');
+        const bindings = r.scene.edges.filter(edge => edge.production === 'binding-connection');
+        assert.deepStrictEqual(bindings.map(edge => `${edge.source.split('::').pop()} = ${edge.target.split('::').pop()}`).sort(), [
+            'camera.viewPort = takePicture.trigger.receiver',
+            'screen.displayPort = takePicture.sendPicture.sender',
+            'takePicture.shoot.picture = takePicture.sendPicture.picture',
+            'takePicture.trigger.scene = takePicture.focus.scene',
+        ]);
+        for (const binding of bindings) assert.deepStrictEqual(binding.labels, ['=']);
+        // Pins show their own names: no `:>> payload`, no `= shoot.picture` (the binding shows it).
+        assert.deepStrictEqual(['trigger.receiver', 'focus.scene', 'sendPicture.picture', 'sendPicture.sender'].map(name => r.port(name).label),
+            ['receiver', 'scene', 'picture', 'sender']);
+        r.edge('succession-flow', 'focus.image', 'shoot.image');
+        r.edge('aflow-succession', 'trigger', 'focus');
+        r.edge('aflow-succession', 'shoot', 'sendPicture');
+    });
 });
 
 suite('Diagram notation conformance: flows on connections (8.2.3.16)', () => {

@@ -23,6 +23,17 @@ export interface ModelRef {
     readonly notation?: string;
 }
 
+export interface StructuredAction {
+    readonly ifCondition?: string;
+    readonly whileCondition?: string;
+    readonly untilCondition?: string;
+    /** `i : Integer in 1..n` */
+    readonly forIterator?: string;
+    /** The then body of an if action, or the body of a loop. */
+    readonly body?: readonly string[];
+    readonly elseBody?: readonly string[];
+}
+
 export interface ModelElement {
     /** Unique, stable id: the qualified name; anonymous elements get `<owner>::#<symbolId>`. */
     readonly id: string;
@@ -53,6 +64,12 @@ export interface ModelElement {
     readonly stateAction?: 'entry' | 'do' | 'exit';
     /** What a send or accept action declares after its keyword, as written: `x to server`, `r : Reply` (8.2.2.17.3). */
     readonly actionExpression?: string;
+    /**
+     * The textual parts of an if or loop action (8.2.2.17.3), as written: its
+     * conditions, a for loop's iterator, and the statements of its then, else
+     * or loop body, one per entry.
+     */
+    readonly structured?: StructuredAction;
     /** A state declared `parallel`: its substates run concurrently (SysML 7.18.2). */
     readonly isParallel: boolean;
     readonly multiplicity?: string;
@@ -381,6 +398,7 @@ export class ModelIndex {
                 ? attributes.stateAction : undefined,
             isParallel: attributes.isParallel === true,
             actionExpression: attributes.actionExpression === undefined ? undefined : String(attributes.actionExpression),
+            structured: structuredOf(attributes),
             multiplicity: attributes.multiplicity === undefined ? undefined : String(attributes.multiplicity),
             value: attributes.value === undefined ? undefined : String(attributes.value),
             types: [],
@@ -483,6 +501,8 @@ export class ModelIndex {
             return;
         }
         const element = this.bySymbolId(relationship.symbolId) ?? this.bySymbolId(relationship.sourceId);
+        // A succession flow is also reported as a succession; its flow ends draw it once.
+        if (kind === 'succession' && element?.kind === 'succession flow' && this.flowEnds.has(element.id)) return;
         // A relationship with no element of its own (`bind a = b;`) belongs to the body declaring it.
         const contextId = element?.ownerId ?? element?.id ?? this.bySymbolId(relationship.ownerId)?.id;
         if (!contextId) return;
@@ -576,4 +596,18 @@ function unquote(name: string): string {
 /** Names that are not basic identifiers are written in single quotes (KerML 8.2.2.1). */
 export function quoteIfNeeded(name: string): string {
     return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `'${name.replace(/'/g, '\\\'')}'`;
+}
+
+/** An if or loop action's conditions, iterator and bodies, from the language server's attributes. */
+function structuredOf(attributes: Readonly<Record<string, unknown>>): StructuredAction | undefined {
+    const text = (key: string): string | undefined => attributes[key] === undefined ? undefined : String(attributes[key]);
+    const statements = (key: string): string[] | undefined => {
+        const value = text(key);
+        return value === undefined ? undefined : value.split('\n').filter(row => row.trim() !== '');
+    };
+    const structured: StructuredAction = {
+        ifCondition: text('ifCondition'), whileCondition: text('whileCondition'), untilCondition: text('untilCondition'),
+        forIterator: text('forIterator'), body: statements('body'), elseBody: statements('elseBody'),
+    };
+    return Object.values(structured).some(value => value !== undefined) ? structured : undefined;
 }

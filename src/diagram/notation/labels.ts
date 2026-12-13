@@ -31,8 +31,13 @@ export function keywordOf(element: ModelElement): string {
         const prefix = element.isAbstract ? 'abstract ' : element.isVariation ? 'variation ' : '';
         return `${prefix}${element.kind}`;
     }
-    return [...usagePrefix(element), element.isVariant ? 'variant' : '', element.kind].filter(Boolean).join(' ');
+    return [...usagePrefix(element), element.isVariant ? 'variant' : '', ACTION_NODE_KEYWORDS[element.kind] ?? element.kind].filter(Boolean).join(' ');
 }
+
+/** Keywords of the action node name compartments (8.2.3.17): «assign», «if», «loop». */
+const ACTION_NODE_KEYWORDS: Readonly<Record<string, string>> = {
+    'assign action': 'assign', 'if action': 'if', 'while loop action': 'loop', 'for loop action': 'loop',
+};
 
 /** UsagePrefix keywords in textual order (8.2.2.6: direction, derived, abstract|variation, constant, ref). */
 function usagePrefix(element: ModelElement, includeRef = true): string[] {
@@ -103,8 +108,38 @@ function actionNodeLines(element: ModelElement, context: LabelContext, inherited
     if (element.name && !namesPayload) {
         lines.push(line('name', ...(inherited ? [seg('^', 'prefix')] : []), seg(displayedName(element, context), 'name')));
     }
-    if (expression) lines.push(line('detail', ...actionExpressionSegments(expression)));
+    if (expression) lines.push(line('detail', ...(element.kind === 'assign action' ? codeSegments(expression) : actionExpressionSegments(expression))));
     return lines;
+}
+
+/** SysML keywords bolded in a statement of a textual action body (Table 15). */
+const BODY_KEYWORDS = new Set([
+    'accept', 'action', 'after', 'and', 'assign', 'at', 'decide', 'do', 'done', 'else', 'first', 'for', 'fork',
+    'if', 'implies', 'in', 'join', 'loop', 'merge', 'new', 'not', 'or', 'perform', 'send', 'start', 'terminate',
+    'then', 'to', 'until', 'via', 'when', 'while', 'xor',
+]);
+
+/** Text in the textual notation with its keywords in bold; quoted names and strings are left alone. */
+export function codeSegments(text: string): TextSegment[] {
+    return text.split(/('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\b[A-Za-z_]\w*\b)/).filter(Boolean)
+        .map(part => BODY_KEYWORDS.has(part) ? seg(part, 'kw') : seg(part));
+}
+
+/**
+ * The statements of a textual action body (8.2.3.17 action-body-textual),
+ * one row per line, nested blocks indented, keywords in bold.
+ */
+export function actionBodyRows(statements: readonly string[]): TextLine[] {
+    const rows: TextLine[] = [];
+    let depth = 0;
+    for (const raw of statements.flatMap(statement => statement.split('\n'))) {
+        const text = raw.trim().replace(/\s+/g, ' ');
+        if (!text) continue;
+        const indent = Math.max(0, depth - (text.startsWith('}') ? 1 : 0));
+        rows.push(line('row', '\u2003'.repeat(indent), ...codeSegments(text)));
+        depth = Math.max(0, depth + (text.match(/\{/g)?.length ?? 0) - (text.match(/\}/g)?.length ?? 0));
+    }
+    return rows;
 }
 
 /** An action expression with its keywords (`to`, `via`, `when`, `at`, `after`) in bold. */

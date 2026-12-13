@@ -212,6 +212,22 @@ export const CATALOGUE = {
     // what it sends or accepts below its name (send-/accept-action-expression).
     'send-action-node': { ...usage('send action', '8.2.3.17', 'Table 15', 'behavior'), icon: 'send' },
     'accept-action-node': { ...usage('accept action', '8.2.3.17', 'Table 15', 'behavior'), icon: 'accept' },
+    // Assignment, if and loop actions: action nodes headed «assign», «if» or
+    // «loop». An assignment shows `target := value` below its keyword; an if
+    // or loop action has its condition, iterator and bodies in textual
+    // compartments (if-else-, while-loop-, for-loop-action-node; Table 15
+    // "Action with Until/While/For Loop", "If-Then(-Else) Structured Control Action").
+    'assign-action-node': usage('assign', '8.2.3.17', 'Table 15', 'behavior'),
+    'if-else-action-node': usage('if', '8.2.3.17', 'Table 15', 'behavior'),
+    'while-loop-action-node': usage('loop', '8.2.3.17', 'Table 15', 'behavior'),
+    'for-loop-action-node': usage('loop', '8.2.3.17', 'Table 15', 'behavior'),
+    'if-condition': compartment('if condition', '8.2.3.17', 'Table 15'),
+    'then-body': compartment('then body', '8.2.3.17', 'Table 15'),
+    'else-body': compartment('else body', '8.2.3.17', 'Table 15'),
+    'while-condition': compartment('while condition', '8.2.3.17', 'Table 15'),
+    'until-condition': compartment('until condition', '8.2.3.17', 'Table 15'),
+    'iteration': compartment('for iterator', '8.2.3.17', 'Table 15'),
+    'loop-body': compartment('loop body', '8.2.3.17', 'Table 15'),
     'actions-compartment': compartment('actions', '8.2.3.17', 'Table 15'),
     'perform-actions-compartment': compartment('perform actions', '8.2.3.17', 'Table 15'),
     'parameters-compartment': compartment('parameters', '8.2.3.17', 'Table 15'),
@@ -347,8 +363,6 @@ export const NOT_RENDERED: Readonly<Record<string, string>> = {
     'do-action-name-comp': 'text (labels.ts)', 'action-body-textual': 'text (labels.ts)',
     'condition-expression': 'text (labels.ts)', 'iteration-expression': 'text (labels.ts)',
     'send-action-expression': 'text (labels.ts)', 'accept-action-expression': 'text (labels.ts)',
-    'while-condition': 'text (labels.ts)', 'until-condition': 'text (labels.ts)', 'iteration': 'text (labels.ts)',
-    'if-condition': 'text (labels.ts)',
     // Compartment row productions: rendered as rows of their compartment.
     ...Object.fromEntries([
         'features', 'variants', 'parts', 'directed-features', 'ports', 'connections', 'flows', 'actions',
@@ -381,14 +395,11 @@ export const NOT_RENDERED: Readonly<Record<string, string>> = {
     'n-ary-connection': 'drawn as its n-ary-connection-dot and an n-ary-segment to each end (interconnectionView.ts)',
     'flow-on-connection': 'drawn as a flow node glyph on its connection line (interconnectionView.ts flowsOnConnections, scene.ts flowGlyph)',
     'performed-by-compartment': 'deferred: performed-by compartment',
-    // Structured and communication actions are drawn as action nodes for now (deferred).
+    // Send, accept, assignment, if and loop actions (8.2.3.17).
     'send-action-name-compartment': 'text (labels.ts)', 'accept-action-name-compartment': 'text (labels.ts)',
-    'while-loop-action-node': 'deferred: drawn as an action node', 'while-loop-action-name-compartment': 'deferred: drawn as an action node',
-    'for-loop-action-node': 'deferred: drawn as an action node', 'for-loop-action-name-compartment': 'deferred: drawn as an action node',
-    'loop-body': 'deferred: loop body', 'if-else-action-node': 'deferred: drawn as an action node', 'then-body': 'deferred: if body',
-    'else-body': 'deferred: else body', 'ifelse-action-name-compartment': 'deferred: drawn as an action node',
-    'action-body': 'deferred: textual action body', 'assign-action-node': 'deferred: drawn as an action node',
-    'assign-action-name-compartment': 'deferred: drawn as an action node',
+    'while-loop-action-name-compartment': 'text (labels.ts)', 'for-loop-action-name-compartment': 'text (labels.ts)',
+    'ifelse-action-name-compartment': 'text (labels.ts)', 'assign-action-name-compartment': 'text (labels.ts)',
+    'action-body': 'aggregate: drawn as action-body-textual (the action-flow-view alternative is not drawn)',
     // Use cases (8.2.3.25) and distinguished parameters (8.2.3.21).
     'use-case-def-name-compartment': 'text (labels.ts)', 'use-case-name-compartment': 'text (labels.ts)',
     'include-use-case-name-compartment': 'text (labels.ts)', 'subject-name': 'text (labels.ts)',
