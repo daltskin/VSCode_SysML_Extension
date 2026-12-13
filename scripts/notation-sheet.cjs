@@ -11,7 +11,7 @@
  *
  * Usage:
  *   npm run compile
- *   node scripts/notation-sheet.cjs [--release ../SysML-v2-Release] [--theme document|omg-spec|dark] [--filter t09] [--out out/notation-sheet]
+ *   node scripts/notation-sheet.cjs [--release ../SysML-v2-Release] [--theme document|omg-spec|dark] [--filter t09|t25] [--out out/notation-sheet]
  *
  * Then open out/notation-sheet/index.html.
  */
@@ -84,7 +84,7 @@ async function main() {
     const css = fs.readFileSync(path.join(THEMES, 'base.css'), 'utf8') + '\n' + fs.readFileSync(path.join(THEMES, `${theme}.css`), 'utf8');
 
     const rows = [];
-    const sources = fs.readdirSync(FIXTURES).filter(name => name.endsWith('.sysml') && name.includes(options.filter)).sort();
+    const sources = fs.readdirSync(FIXTURES).filter(name => name.endsWith('.sysml') && options.filter.split('|').some(part => name.includes(part))).sort();
     for (const source of sources) {
         const text = fs.readFileSync(path.join(FIXTURES, source), 'utf8');
         const spec = /^\/\/ spec: (.*)$/m.exec(text)?.[1] ?? '(no specification row)';

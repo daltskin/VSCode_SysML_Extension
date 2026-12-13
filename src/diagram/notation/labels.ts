@@ -15,6 +15,8 @@ export interface LabelContext {
     readonly viewNamespaceId?: string;
     /** Elements drawn as nodes in this view; their members need no qualification. */
     readonly shown?: ReadonlySet<string>;
+    /** Namespaces whose members the view exposes (`expose X::*`); their members need no qualification either. */
+    readonly exposedNamespaces?: ReadonlySet<string>;
 }
 
 /** «keyword» line of a name compartment (BNF *-name-compartment). */
@@ -60,13 +62,18 @@ export function nameLines(element: ModelElement, context: LabelContext, inherite
     if (inherited) name.push(seg('^', 'prefix'));
     if (element.shortName) name.push(seg(`<${quoteIfNeeded(element.shortName)}> `, 'name'));
     name.push(seg(displayedName(element, context), 'name'));
-    if (element.isDefinition) return [line('name', ...name)];
+    // A relationship drawn as an edge in this view is not repeated as text.
+    const notDrawn = (ref: ModelRef): boolean => !ref.id || !context.shown?.has(ref.id);
+    if (element.isDefinition) {
+        // `PartDef1 :> PartDef0` (Table 4, Name Compartment - Definition).
+        const generals = element.specializes.filter(notDrawn);
+        if (generals.length) name.push(seg(` ${generals[0].notation ?? ':>'} `, 'kw'), seg(generals.map(g => g.text).join(', '), 'type'));
+        return [line('name', ...name)];
+    }
 
     name.push(...typePart(element));
     if (element.multiplicity) name.push(seg(` [${element.multiplicity}]`));
-    // A relationship drawn as an edge in this view is not repeated as text.
     const details: TextLine[] = [];
-    const notDrawn = (ref: ModelRef): boolean => !ref.id || !context.shown?.has(ref.id);
     for (const subset of element.subsets.filter(notDrawn)) details.push(line('detail', seg('subsets', 'kw'), ` ${subset.text}`));
     for (const reference of element.references.filter(notDrawn)) details.push(line('detail', seg('references', 'kw'), ` ${reference.text}`));
     for (const redefined of element.redefines.filter(notDrawn)) details.push(line('detail', seg('redefines', 'kw'), ` ${redefined.text}`));
@@ -88,7 +95,7 @@ export function displayedName(element: ModelElement, context: LabelContext): str
     const own = element.name ? quoteIfNeeded(element.name) : element.displayName;
     const path: string[] = [own];
     let owner = context.index.owner(element);
-    while (owner && owner.id !== context.viewNamespaceId && !context.shown?.has(owner.id)) {
+    while (owner && owner.id !== context.viewNamespaceId && !context.shown?.has(owner.id) && !context.exposedNamespaces?.has(owner.id)) {
         if (!owner.name) break;
         path.unshift(quoteIfNeeded(owner.name));
         owner = context.index.owner(owner);
@@ -108,14 +115,15 @@ function typePart(element: ModelElement): TextSegment[] {
  * Compartment"): `el-prefix? UsagePrefix name : Type [m] ordered nonunique
  * specializations = value`.
  */
-export function featureRow(entry: FeatureEntry): TextLine {
+export function featureRow(entry: FeatureEntry, options: { variantKeyword?: boolean } = {}): TextLine {
     const element = entry.element;
     const segments: TextSegment[] = [];
     if (entry.inherited) segments.push(seg('^', 'prefix'));
     else if (element.isDerived) segments.push(seg('/', 'prefix'));
     const prefix = usagePrefix(element).filter(keyword => keyword !== 'derived');
     for (const keyword of prefix) segments.push(seg(keyword, 'kw'), seg(' '));
-    if (element.isVariant) segments.push(seg('variant', 'kw'), seg(' '));
+    // Rows of a variants compartment do not repeat the keyword (Table 4).
+    if (element.isVariant && options.variantKeyword !== false) segments.push(seg('variant', 'kw'), seg(' '));
     if (element.shortName) segments.push(seg(`<${quoteIfNeeded(element.shortName)}> `, 'name'));
     // `perform action2;` names the usage after the action it references: show it as written.
     const namedByReference = !element.hasDeclaredName && element.references.length === 1;

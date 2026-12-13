@@ -114,7 +114,8 @@ export function buildScene(diagram: LaidOutDiagram, metrics: LayoutMetrics): Sce
     items.push(frameGroup(diagram, metrics));
     const nodeLayer: SceneItem[] = [];
     for (const node of diagram.nodes) nodeLayer.push(nodeGroup(node, metrics, nodes, ports));
-    const edgeLayer: SceneItem[] = diagram.edges.map(edge => edgeGroup(edge, metrics, edges));
+    const drawnMarkers = new Set<string>();
+    const edgeLayer: SceneItem[] = diagram.edges.map(edge => edgeGroup(edge, metrics, edges, drawnMarkers));
     items.push(group(['sysml-layer-nodes'], {}, nodeLayer));
     items.push(group(['sysml-layer-edges'], {}, edgeLayer));
 
@@ -183,6 +184,7 @@ function frameGroup(diagram: LaidOutDiagram, metrics: LayoutMetrics): SceneGroup
 function nodeGroup(
     laid: LaidOutNode, metrics: LayoutMetrics, nodes: SceneNodeInfo[], ports: ScenePortInfo[], parentId?: string,
 ): SceneGroup {
+    if (laid.node.production === 'framed-view') return nestedFrameGroup(laid, metrics, nodes, ports, parentId);
     const { node, box, measure } = laid;
     const notation = CATALOGUE[node.production] as NodeNotation;
     const rounded = notation.corner === 'rounded';
@@ -219,6 +221,33 @@ function nodeGroup(
 
     const kindClass = `sysml-${node.production}`;
     return group(['sysml-node', kindClass, `sysml-category-${notation.category}`, ...node.classes], {
+        'data-id': node.id,
+        'data-production': node.production,
+        ...(node.elementId ? { 'data-element': node.elementId } : {}),
+    }, groupItems);
+}
+
+/** A view nested in the diagram (Table 25 "General View"): a frame with a name tab, its contents inside. */
+function nestedFrameGroup(
+    laid: LaidOutNode, metrics: LayoutMetrics, nodes: SceneNodeInfo[], ports: ScenePortInfo[], parentId?: string,
+): SceneGroup {
+    const { node, box, measure } = laid;
+    const tab = { x: box.x, y: box.y, width: Math.min(box.width, measure.width - metrics.nestedPadding), height: measure.headerHeight };
+    const r = Math.min(8, tab.height / 2);
+    const groupItems: SceneItem[] = [
+        { type: 'rect', x: box.x, y: box.y, width: box.width, height: box.height, rx: 4, classes: ['sysml-frame-border'] },
+        {
+            type: 'path', classes: ['sysml-frame-tab'],
+            d: `M${round(tab.x)},${round(tab.y)} H${round(tab.x + tab.width)} V${round(tab.y + tab.height - r)} A${r},${r} 0 0 1 ${round(tab.x + tab.width - r)},${round(tab.y + tab.height)} H${round(tab.x)} Z`,
+        },
+        ...linesAt(measure.header, tab, 'left', metrics.frameTabPaddingX),
+    ];
+    nodes.push({
+        id: node.id, production: node.production, elementId: node.elementId, corner: 'rounded', dashed: false,
+        box, header: node.header, parentId, compartments: [],
+    });
+    for (const child of laid.children) groupItems.push(nodeGroup(child, metrics, nodes, ports, node.id));
+    return group(['sysml-node', 'sysml-framed-view', 'sysml-frame', 'sysml-frame--nested', ...node.classes], {
         'data-id': node.id,
         'data-production': node.production,
         ...(node.elementId ? { 'data-element': node.elementId } : {}),
@@ -307,7 +336,7 @@ interface MarkerGeometry {
 const TRI_L = 12;
 const TRI_W = 12;
 
-function edgeGroup(laid: LaidOutEdge, metrics: LayoutMetrics, edges: SceneEdgeInfo[]): SceneGroup {
+function edgeGroup(laid: LaidOutEdge, metrics: LayoutMetrics, edges: SceneEdgeInfo[], drawnMarkers: Set<string>): SceneGroup {
     const { edge } = laid;
     const notation = CATALOGUE[edge.production] as EdgeNotation;
     let points = [...laid.points];
@@ -321,8 +350,16 @@ function edgeGroup(laid: LaidOutEdge, metrics: LayoutMetrics, edges: SceneEdgeIn
     }
     const dash = notation.line === 'dashed' ? EDGE_DASH : undefined;
     eItems.push({ type: 'path', d: routePath(points, laid.jumps, metrics.lineJumpRadius), dash, classes: ['sysml-edge-line'] });
-    if (source) eItems.push(...source.items);
-    if (target) eItems.push(...target.items);
+    // Edges that meet at a shared end (merged specializations) draw its marker once.
+    const once = (geometry: MarkerGeometry | undefined, kind: MarkerKind, tip: Point | undefined): void => {
+        if (!geometry || !tip) return;
+        const key = `${kind}@${Math.round(tip.x)},${Math.round(tip.y)}`;
+        if (kind !== 'none' && drawnMarkers.has(key)) return;
+        drawnMarkers.add(key);
+        eItems.push(...geometry.items);
+    };
+    once(source, notation.sourceMarker, laid.points[0]);
+    once(target, notation.targetMarker, laid.points[laid.points.length - 1]);
     for (const label of laid.labels) {
         eItems.push(group(['sysml-edge-label', `sysml-edge-label--${label.label.placement}`], {}, linesAt(label.lines, label.box, 'center', 0)));
     }

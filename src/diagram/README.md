@@ -66,6 +66,26 @@ read before layout. Exported SVG embeds the active stylesheets.
 A fixture is a `.sysml` file whose first line names its specification row,
 `// spec: Table 9 | Part with Ports | p. 59`, and which declares the view to render.
 
+## General View (Table 25)
+
+`views/generalView.ts` draws a General View in one of two styles:
+
+- **Tree** (default, `render Views::asTreeDiagram`): every shown element is a node; ownership is a composite (◆) or noncomposite (◇) membership edge from the owner, laid out top-down. Specializations, typings, subsettings and redefinitions of one general meet in a single marker. Connections between shown parts are drawn over the finished tree (`layout/overlayRouter.ts`) so they do not reshape it, with their labels placed clear of nodes.
+- **Nested** (`render Views::asInterconnectionDiagram`, or an Interconnection View): owned elements are drawn inside their owner's graphical compartment, and connections join the innermost shown parts.
+
+Views declared inside the view (`view view1 { view view1_1 { … } }`) are drawn as framed views with their own content, as in the General View figure of Table 25.
+
+`expose` follows KerML's recursive import rules:
+
+| Written | Shows |
+|---|---|
+| `expose X;` | X |
+| `expose X::*;` | the members of X |
+| `expose X::**;` | X and all its members, recursively (a package itself is not drawn) |
+| `expose X::*::**;` | all members of X, recursively, but not X |
+
+`filter` expressions are evaluated for metaclass terms (`@SysML::PartUsage`), metadata terms (`@Safety`) and `and`/`or`/`xor`/`not`/parentheses. An expression that cannot be evaluated lets everything pass. Members of an exposed namespace are named relative to it, so `expose context::*` shows `part1`, not `context::part1`.
+
 ## Language server data gaps (sysml-v2-lsp 0.50.0)
 
 Worked around in `model/modelIndex.ts` unless noted:
@@ -77,3 +97,6 @@ Worked around in `model/modelIndex.ts` unless noted:
 - Binding connectors (`bind a = b;`) are not reported. **Not yet worked around.**
 - Metadata usages report names only (`metadataAnnotations`), not values, so the view's title block cannot show `@ProjectInfo { author = … }` values yet.
 - `entry`/`do`/`exit` actions are reported as plain `perform action`; transition guards and effects are missing (needed for State Transition views, phase 4).
+- Filter expressions arrive with the spaces removed (`@SysML::PartUsageor@SysML::ConnectionUsage`): restored by `normalizeFilter` in `views/viewSpec.ts`.
+- Alias members (`alias PartDefAlias1 for PartDef1;`) carry no target, so the «alias» lines of a definition's name compartment (Table 4) cannot be shown. **Not yet worked around.**
+- Variants named by reference (`variant part1;`) arrive as `ref` children with no name and no reference subsetting: shown by the referenced name in the `variants` compartment.

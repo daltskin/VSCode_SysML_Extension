@@ -55,6 +55,8 @@ export interface CompartmentChoice {
 /** The compartment of `owner` that lists `feature`. */
 export function compartmentOf(owner: ModelElement, feature: ModelElement, ownerIsVariation = owner.isVariation): CompartmentChoice {
     if (ownerIsVariation) {
+        // `variant part1;` names an existing usage: listed under "variants" (Table 4).
+        if (feature.kind === 'ref' || !feature.kind) return { production: 'variants-compartment', title: 'variants' };
         return { production: 'variant-elementusages-compartment', title: `variant ${plural(feature.kind)}` };
     }
     if (feature.direction) {

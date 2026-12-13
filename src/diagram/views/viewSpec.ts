@@ -16,8 +16,12 @@ export type ViewKind = 'general' | 'interconnection' | 'actionFlow' | 'stateTran
 export interface ExposeSpec {
     /** As written, e.g. "Vehicle::*". */
     readonly text: string;
-    /** `X` exposes X; `X::*` its members; `X::**` all members recursively (7.26.3). */
-    readonly mode: 'element' | 'members' | 'recursive';
+    /**
+     * `X` exposes X; `X::*` its members; `X::*::**` its members recursively;
+     * `X::**` X itself and its members recursively (a recursive membership
+     * import, KerML 7.4.12; 7.26.3).
+     */
+    readonly mode: 'element' | 'members' | 'recursive' | 'subtree';
     readonly targetId?: string;
 }
 
@@ -71,9 +75,9 @@ export function viewSpecOf(index: ModelIndex, element: ModelElement): ViewSpec {
         kind,
         viewDefinition: element.types[0]?.text,
         rendering: renderingOf(renderingText),
-        namespaceId: element.ownerId,
+        namespaceId: namespaceOf(index, element),
         exposes: exposes.map(text => exposeSpec(index, text, element.id)),
-        filters,
+        filters: filters.map(normalizeFilter),
         elementId: element.id,
         automatic: false,
     };
@@ -116,10 +120,31 @@ export function parseViewId(index: ModelIndex, id: string): ViewSpec | undefined
 }
 
 function exposeSpec(index: ModelIndex, text: string, viewId: string): ExposeSpec {
-    const mode = text.endsWith('::**') ? 'recursive' : text.endsWith('::*') ? 'members' : 'element';
-    const base = mode === 'recursive' ? text.slice(0, -4) : mode === 'members' ? text.slice(0, -3) : text;
+    const [mode, base]: [ExposeSpec['mode'], string] = text.endsWith('::*::**') ? ['recursive', text.slice(0, -7)]
+        : text.endsWith('::**') ? ['subtree', text.slice(0, -4)]
+            : text.endsWith('::*') ? ['members', text.slice(0, -3)]
+                : ['element', text];
     const target = index.resolveName(base, viewId);
     return { text, mode, ...(target ? { targetId: target.id } : {}) };
+}
+
+/** The namespace a view's names are relative to: its nearest owner that is not itself a view. */
+function namespaceOf(index: ModelIndex, view: ModelElement): string | undefined {
+    let owner = index.owner(view);
+    while (owner && owner.kind === 'view') owner = index.owner(owner);
+    return owner?.id;
+}
+
+/**
+ * Filter expression with spaces around its operators. The language server
+ * reports filter text with whitespace removed (`@A::Bor@C::D`).
+ */
+export function normalizeFilter(text: string): string {
+    return text.trim()
+        .replace(/\s*(?:\b|(?<=[\w)]))(or|and|xor)\s*(?=@|not\b|\()/g, ' $1 ')
+        .replace(/(^|[\s(])not\s*(?=@|\()/g, '$1not ')
+        .replace(/\s+/g, ' ')
+        .trim();
 }
 
 function renderingOf(text: string | undefined): ViewSpec['rendering'] {
@@ -157,23 +182,63 @@ function viewDefinitionChain(index: ModelIndex, view: ModelElement): {
 }
 
 /**
- * Whether an element passes the view's filter conditions. Supported forms:
- * `@SysML::<Metaclass>` (e.g. PartUsage, PartDefinition) and `@<Metadata>`;
- * other expressions are not evaluated and let every element pass.
+ * Whether an element passes the view's filter conditions (7.26.3). Supported
+ * terms: `@SysML::<Metaclass>` (e.g. PartUsage, PartDefinition) and
+ * `@<Metadata>`, combined with `or`, `and`, `not` and parentheses. A filter
+ * that cannot be evaluated lets every element pass.
  */
 export function passesFilters(element: ModelElement, filters: readonly string[]): boolean {
-    return filters.every(filter => {
-        const match = /^@\s*([A-Za-z_][\w:]*)$/.exec(filter.trim());
-        if (!match) return true;
-        const name = lastSegment(match[1]);
-        const metaclass = /^(\w+?)(Usage|Definition)$/.exec(name);
-        if (metaclass && match[1].startsWith('SysML')) {
-            const kind = metaclass[1].replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-            const isDefinition = metaclass[2] === 'Definition';
-            if (element.isDefinition !== isDefinition) return false;
-            const base = element.kind.replace(/ def$/, '').replace(/^(perform|exhibit) /, '');
-            return base === kind;
+    return filters.every(filter => evaluateFilter(element, normalizeFilter(filter)) ?? true);
+}
+
+function evaluateFilter(element: ModelElement, text: string): boolean | undefined {
+    const tokens = text.match(/\(|\)|@\s*[A-Za-z_][\w:]*|\bor\b|\band\b|\bxor\b|\bnot\b|\S+/g) ?? [];
+    let position = 0;
+    let failed = false;
+    const peek = (): string | undefined => tokens[position];
+    const term = (): boolean => {
+        const token = tokens[position++];
+        if (token === 'not') return !term();
+        if (token === '(') {
+            const value = disjunction();
+            if (tokens[position++] !== ')') failed = true;
+            return value;
         }
-        return element.metadata.includes(name);
-    });
+        if (token?.startsWith('@')) return matchesClassifier(element, token.slice(1).trim());
+        failed = true;
+        return true;
+    };
+    const conjunction = (): boolean => {
+        let value = term();
+        while (peek() === 'and') {
+            position++;
+            const right = term();
+            value = value && right;
+        }
+        return value;
+    };
+    const disjunction = (): boolean => {
+        let value = conjunction();
+        while (peek() === 'or' || peek() === 'xor') {
+            const operator = tokens[position++];
+            const right = conjunction();
+            value = operator === 'or' ? value || right : value !== right;
+        }
+        return value;
+    };
+    const value = disjunction();
+    return failed || position !== tokens.length ? undefined : value;
+}
+
+function matchesClassifier(element: ModelElement, qualifiedName: string): boolean {
+    const name = lastSegment(qualifiedName);
+    const metaclass = /^(\w+?)(Usage|Definition)$/.exec(name);
+    if (metaclass && qualifiedName.startsWith('SysML')) {
+        const kind = metaclass[1].replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+        const isDefinition = metaclass[2] === 'Definition';
+        if (element.isDefinition !== isDefinition) return false;
+        const base = element.kind.replace(/ def$/, '').replace(/^(perform|exhibit) /, '');
+        return base === kind;
+    }
+    return element.metadata.includes(name);
 }

@@ -24,14 +24,35 @@ export const DEFAULT_NODE_OPTIONS: NodeOptions = { showInherited: true, maxRows:
 
 /** Kinds that are diagrams or relationships rather than nodes of a general view. */
 const NOT_NODES = new Set(['view', 'import', 'alias', 'comment', 'doc', 'metadata', 'dependency', 'expose',
-    'connection', 'flow', 'succession flow', 'binding', 'succession', 'transition', 'allocation']);
+    'flow', 'succession flow', 'binding', 'succession', 'transition', 'allocation']);
 
-/** Elements a view exposes, in model order, honouring its filters (7.26.3). */
+/** Connection usages: drawn as edges between their ends (Table 11), as nodes only when exposed by name. */
+export const CONNECTION_KINDS = new Set(['connection', 'interface', 'flow', 'succession flow', 'binding', 'allocation']);
+
+/**
+ * Elements a view exposes, in model order, honouring its filters (7.26.3).
+ * Connection usages are included only when exposed directly (`expose c1;`);
+ * otherwise they are drawn as edges. A package exposed with `P::**` is the
+ * view's context and is not drawn itself.
+ */
 export function exposedElements(index: ModelIndex, view: ViewSpec): ModelElement[] {
+    return collectExposed(index, view, (element, direct) => {
+        if (NOT_NODES.has(element.kind)) return false;
+        return !CONNECTION_KINDS.has(element.kind) || (direct && !!element.name);
+    });
+}
+
+/** Connection usages a view exposes (and its filters pass), drawn as edges when both ends are shown. */
+export function exposedConnections(index: ModelIndex, view: ViewSpec): Set<string> {
+    return new Set(collectExposed(index, view, element => CONNECTION_KINDS.has(element.kind)).map(element => element.id));
+}
+
+function collectExposed(
+    index: ModelIndex, view: ViewSpec, accept: (element: ModelElement, direct: boolean) => boolean,
+): ModelElement[] {
     const result = new Map<string, ModelElement>();
-    const add = (element: ModelElement): void => {
-        if (NOT_NODES.has(element.kind) && !(element.kind === 'connection' && element.name)) return;
-        if (!passesFilters(element, view.filters)) return;
+    const add = (element: ModelElement, direct = false): void => {
+        if (!accept(element, direct) || !passesFilters(element, view.filters)) return;
         result.set(element.id, element);
     };
     const descend = (element: ModelElement): void => {
@@ -43,9 +64,12 @@ export function exposedElements(index: ModelIndex, view: ViewSpec): ModelElement
     for (const expose of view.exposes) {
         const target = index.get(expose.targetId);
         if (!target) continue;
-        if (expose.mode === 'element') add(target);
-        else if (expose.mode === 'members') index.children(target.id).forEach(add);
-        else descend(target);
+        if (expose.mode === 'element') add(target, true);
+        else if (expose.mode === 'members') index.children(target.id).forEach(child => add(child));
+        else {
+            if (expose.mode === 'subtree' && target.kind !== 'package' && target.kind !== 'library package') add(target, true);
+            descend(target);
+        }
     }
     return [...result.values()];
 }
@@ -108,7 +132,7 @@ function compartments(
                 id: `${nodeId}#${production}`,
                 production,
                 title: group.title,
-                rows: entries.slice(0, limit).map(featureRow),
+                rows: entries.slice(0, limit).map(entry => featureRow(entry, { variantKeyword: !element.isVariation })),
                 truncated: entries.length > limit,
             };
         });

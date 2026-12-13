@@ -1,0 +1,746 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 2,
+     "character": 0
+    },
+    "end": {
+     "line": 26,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Vehicle",
+     "declaredName": "Vehicle",
+     "declaredShortName": null,
+     "displayName": "Vehicle",
+     "symbolId": "b03150b1-c0a1-5363-9123-fcdf54e22cd8",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 21
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Axle",
+     "declaredName": "Axle",
+     "declaredShortName": null,
+     "displayName": "Axle",
+     "symbolId": "0e0cd159-d2b0-5935-9924-f42cf6da397e",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 18
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Wheel",
+     "declaredName": "Wheel",
+     "declaredShortName": null,
+     "displayName": "Wheel",
+     "symbolId": "4ea7200f-bfa2-59c0-bbb5-0f4a6ec59e78",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 5,
+       "character": 19
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part",
+     "language": "sysml",
+     "name": "vehicle_b",
+     "declaredName": "vehicle_b",
+     "declaredShortName": null,
+     "displayName": "vehicle_b",
+     "symbolId": "64db6668-90a2-5b44-bd5d-71aa0d681ae1",
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 4
+      },
+      "end": {
+       "line": 18,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "mass",
+       "declaredName": "mass",
+       "declaredShortName": null,
+       "displayName": "mass",
+       "symbolId": "8cae189c-b74e-5ea4-a054-e7acd005ce86",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 8
+        },
+        "end": {
+         "line": 7,
+         "character": 44
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "ScalarValues::Real"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "mass",
+         "sourceId": "8cae189c-b74e-5ea4-a054-e7acd005ce86",
+         "target": "ScalarValues::Real"
+        }
+       ]
+      },
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "frontAxleAssembly",
+       "declaredName": "frontAxleAssembly",
+       "declaredShortName": null,
+       "displayName": "frontAxleAssembly",
+       "symbolId": "7c88f92a-2157-5322-960b-43b8d40c2298",
+       "range": {
+        "start": {
+         "line": 8,
+         "character": 8
+        },
+        "end": {
+         "line": 12,
+         "character": 9
+        }
+       },
+       "children": [
+        {
+         "type": "part",
+         "language": "sysml",
+         "name": "frontAxle",
+         "declaredName": "frontAxle",
+         "declaredShortName": null,
+         "displayName": "frontAxle",
+         "symbolId": "6275f0e4-6457-53d1-949d-609472a2daa9",
+         "range": {
+          "start": {
+           "line": 9,
+           "character": 12
+          },
+          "end": {
+           "line": 9,
+           "character": 34
+          }
+         },
+         "children": [],
+         "attributes": {
+          "partType": "Axle"
+         },
+         "relationships": [
+          {
+           "type": "typing",
+           "language": "kerml",
+           "source": "frontAxle",
+           "sourceId": "6275f0e4-6457-53d1-949d-609472a2daa9",
+           "target": "Axle",
+           "targetId": "0e0cd159-d2b0-5935-9924-f42cf6da397e"
+          }
+         ]
+        },
+        {
+         "type": "part",
+         "language": "sysml",
+         "name": "frontWheel",
+         "declaredName": "frontWheel",
+         "declaredShortName": null,
+         "displayName": "frontWheel",
+         "symbolId": "7ca6f70b-f2e1-5924-8968-a9dc45cbd54f",
+         "range": {
+          "start": {
+           "line": 10,
+           "character": 12
+          },
+          "end": {
+           "line": 10,
+           "character": 39
+          }
+         },
+         "children": [],
+         "attributes": {
+          "partType": "Wheel",
+          "multiplicity": "2"
+         },
+         "relationships": [
+          {
+           "type": "typing",
+           "language": "kerml",
+           "source": "frontWheel",
+           "sourceId": "7ca6f70b-f2e1-5924-8968-a9dc45cbd54f",
+           "target": "Wheel",
+           "targetId": "4ea7200f-bfa2-59c0-bbb5-0f4a6ec59e78"
+          }
+         ]
+        },
+        {
+         "type": "connection",
+         "language": "sysml",
+         "name": "",
+         "declaredName": null,
+         "declaredShortName": null,
+         "displayName": "frontAxle→frontWheel",
+         "symbolId": "f64fe212-4d72-5980-9a37-f7eed1cb4bb0",
+         "range": {
+          "start": {
+           "line": 11,
+           "character": 12
+          },
+          "end": {
+           "line": 11,
+           "character": 44
+          }
+         },
+         "children": [],
+         "attributes": {
+          "isAnonymous": true
+         },
+         "relationships": []
+        }
+       ],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "rearAxleAssembly",
+       "declaredName": "rearAxleAssembly",
+       "declaredShortName": null,
+       "displayName": "rearAxleAssembly",
+       "symbolId": "8abd685a-6c42-5974-9993-f34492b23ccd",
+       "range": {
+        "start": {
+         "line": 13,
+         "character": 8
+        },
+        "end": {
+         "line": 17,
+         "character": 9
+        }
+       },
+       "children": [
+        {
+         "type": "part",
+         "language": "sysml",
+         "name": "rearAxle",
+         "declaredName": "rearAxle",
+         "declaredShortName": null,
+         "displayName": "rearAxle",
+         "symbolId": "be2ad4d4-ac37-5fd1-b17e-56e133b2cd7c",
+         "range": {
+          "start": {
+           "line": 14,
+           "character": 12
+          },
+          "end": {
+           "line": 14,
+           "character": 33
+          }
+         },
+         "children": [],
+         "attributes": {
+          "partType": "Axle"
+         },
+         "relationships": [
+          {
+           "type": "typing",
+           "language": "kerml",
+           "source": "rearAxle",
+           "sourceId": "be2ad4d4-ac37-5fd1-b17e-56e133b2cd7c",
+           "target": "Axle",
+           "targetId": "0e0cd159-d2b0-5935-9924-f42cf6da397e"
+          }
+         ]
+        },
+        {
+         "type": "part",
+         "language": "sysml",
+         "name": "rearWheel",
+         "declaredName": "rearWheel",
+         "declaredShortName": null,
+         "displayName": "rearWheel",
+         "symbolId": "198b5c03-e98e-53b5-8e1b-d8f151adffd2",
+         "range": {
+          "start": {
+           "line": 15,
+           "character": 12
+          },
+          "end": {
+           "line": 15,
+           "character": 38
+          }
+         },
+         "children": [],
+         "attributes": {
+          "partType": "Wheel",
+          "multiplicity": "2"
+         },
+         "relationships": [
+          {
+           "type": "typing",
+           "language": "kerml",
+           "source": "rearWheel",
+           "sourceId": "198b5c03-e98e-53b5-8e1b-d8f151adffd2",
+           "target": "Wheel",
+           "targetId": "4ea7200f-bfa2-59c0-bbb5-0f4a6ec59e78"
+          }
+         ]
+        },
+        {
+         "type": "connection",
+         "language": "sysml",
+         "name": "",
+         "declaredName": null,
+         "declaredShortName": null,
+         "displayName": "rearAxle→rearWheel",
+         "symbolId": "687d7072-6d80-5e11-b285-65d4549583fd",
+         "range": {
+          "start": {
+           "line": 16,
+           "character": 12
+          },
+          "end": {
+           "line": 16,
+           "character": 42
+          }
+         },
+         "children": [],
+         "attributes": {
+          "isAnonymous": true
+         },
+         "relationships": []
+        }
+       ],
+       "attributes": {},
+       "relationships": []
+      }
+     ],
+     "attributes": {
+      "partType": "Vehicle"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "vehicle_b",
+       "sourceId": "64db6668-90a2-5b44-bd5d-71aa0d681ae1",
+       "target": "Vehicle",
+       "targetId": "b03150b1-c0a1-5363-9123-fcdf54e22cd8"
+      }
+     ]
+    },
+    {
+     "type": "view def",
+     "language": "sysml",
+     "name": "PartsInterconnection",
+     "declaredName": "PartsInterconnection",
+     "declaredShortName": null,
+     "displayName": "PartsInterconnection",
+     "symbolId": "8e8fe56b-a10f-5767-a4d8-2d66be40bf61",
+     "range": {
+      "start": {
+       "line": 19,
+       "character": 4
+      },
+      "end": {
+       "line": 21,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "rendering",
+       "language": "sysml",
+       "name": "",
+       "declaredName": null,
+       "declaredShortName": null,
+       "displayName": "Views::asInterconnectionDiagram",
+       "symbolId": "ac4fb322-6dc3-57d2-8845-a0f7f620ef28",
+       "range": {
+        "start": {
+         "line": 20,
+         "character": 15
+        },
+        "end": {
+         "line": 20,
+         "character": 47
+        }
+       },
+       "children": [],
+       "attributes": {
+        "isAnonymous": true
+       },
+       "relationships": [
+        {
+         "type": "referenceSubsetting",
+         "language": "kerml",
+         "source": "",
+         "sourceId": "ac4fb322-6dc3-57d2-8845-a0f7f620ef28",
+         "target": "Views::asInterconnectionDiagram"
+        }
+       ]
+      }
+     ],
+     "attributes": {
+      "partType": "StandardViewDefinitions::GeneralView",
+      "viewRendering": "Views::asInterconnectionDiagram"
+     },
+     "relationships": [
+      {
+       "type": "specializes",
+       "language": "kerml",
+       "source": "PartsInterconnection",
+       "sourceId": "8e8fe56b-a10f-5767-a4d8-2d66be40bf61",
+       "target": "StandardViewDefinitions::GeneralView",
+       "notation": ":>"
+      }
+     ]
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "vehiclePartsInterconnection",
+     "declaredName": "vehiclePartsInterconnection",
+     "declaredShortName": null,
+     "displayName": "vehiclePartsInterconnection",
+     "symbolId": "178d29d7-bccb-5917-ac2c-3f5eb87c45c7",
+     "range": {
+      "start": {
+       "line": 22,
+       "character": 4
+      },
+      "end": {
+       "line": 25,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "PartsInterconnection",
+      "exposeTargets": "vehicle_b::**",
+      "viewFilters": "@SysML::PartUsageor@SysML::ConnectionUsage",
+      "viewRendering": "Views::asInterconnectionDiagram"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "vehiclePartsInterconnection",
+       "sourceId": "178d29d7-bccb-5917-ac2c-3f5eb87c45c7",
+       "target": "PartsInterconnection",
+       "targetId": "8e8fe56b-a10f-5767-a4d8-2d66be40bf61"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "vehicle_b",
+   "sourceId": "64db6668-90a2-5b44-bd5d-71aa0d681ae1",
+   "target": "Vehicle",
+   "targetId": "b03150b1-c0a1-5363-9123-fcdf54e22cd8"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "mass",
+   "sourceId": "8cae189c-b74e-5ea4-a054-e7acd005ce86",
+   "target": "ScalarValues::Real"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "frontAxle",
+   "sourceId": "6275f0e4-6457-53d1-949d-609472a2daa9",
+   "target": "Axle",
+   "targetId": "0e0cd159-d2b0-5935-9924-f42cf6da397e"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "frontWheel",
+   "sourceId": "7ca6f70b-f2e1-5924-8968-a9dc45cbd54f",
+   "target": "Wheel",
+   "targetId": "4ea7200f-bfa2-59c0-bbb5-0f4a6ec59e78"
+  },
+  {
+   "type": "connection",
+   "language": "sysml",
+   "source": "frontAxle",
+   "target": "frontWheel",
+   "name": "",
+   "symbolId": "f64fe212-4d72-5980-9a37-f7eed1cb4bb0"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "rearAxle",
+   "sourceId": "be2ad4d4-ac37-5fd1-b17e-56e133b2cd7c",
+   "target": "Axle",
+   "targetId": "0e0cd159-d2b0-5935-9924-f42cf6da397e"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "rearWheel",
+   "sourceId": "198b5c03-e98e-53b5-8e1b-d8f151adffd2",
+   "target": "Wheel",
+   "targetId": "4ea7200f-bfa2-59c0-bbb5-0f4a6ec59e78"
+  },
+  {
+   "type": "connection",
+   "language": "sysml",
+   "source": "rearAxle",
+   "target": "rearWheel",
+   "name": "",
+   "symbolId": "687d7072-6d80-5e11-b285-65d4549583fd"
+  },
+  {
+   "type": "specializes",
+   "language": "kerml",
+   "source": "PartsInterconnection",
+   "sourceId": "8e8fe56b-a10f-5767-a4d8-2d66be40bf61",
+   "target": "StandardViewDefinitions::GeneralView",
+   "notation": ":>"
+  },
+  {
+   "type": "referenceSubsetting",
+   "language": "kerml",
+   "source": "",
+   "sourceId": "ac4fb322-6dc3-57d2-8845-a0f7f620ef28",
+   "target": "Views::asInterconnectionDiagram"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "vehiclePartsInterconnection",
+   "sourceId": "178d29d7-bccb-5917-ac2c-3f5eb87c45c7",
+   "target": "PartsInterconnection",
+   "targetId": "8e8fe56b-a10f-5767-a4d8-2d66be40bf61"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::Vehicle": {
+   "qualifiedName": "Fixture::Vehicle",
+   "simpleName": "Vehicle",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Axle": {
+   "qualifiedName": "Fixture::Axle",
+   "simpleName": "Axle",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Wheel": {
+   "qualifiedName": "Fixture::Wheel",
+   "simpleName": "Wheel",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::vehicle_b": {
+   "qualifiedName": "Fixture::vehicle_b",
+   "simpleName": "vehicle_b",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Vehicle"
+   ],
+   "specializes": [
+    "Vehicle"
+   ],
+   "features": [
+    {
+     "name": "mass",
+     "kind": "AttributeUsage",
+     "type": "ScalarValues::Real",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "frontAxleAssembly",
+     "kind": "PartUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "rearAxleAssembly",
+     "kind": "PartUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::vehicle_b::mass": {
+   "qualifiedName": "Fixture::vehicle_b::mass",
+   "simpleName": "mass",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ScalarValues::Real"
+   ],
+   "specializes": [
+    "ScalarValues::Real"
+   ],
+   "features": []
+  },
+  "Fixture::vehicle_b::frontAxleAssembly::frontAxle": {
+   "qualifiedName": "Fixture::vehicle_b::frontAxleAssembly::frontAxle",
+   "simpleName": "frontAxle",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Axle"
+   ],
+   "specializes": [
+    "Axle"
+   ],
+   "features": []
+  },
+  "Fixture::vehicle_b::frontAxleAssembly::frontWheel": {
+   "qualifiedName": "Fixture::vehicle_b::frontAxleAssembly::frontWheel",
+   "simpleName": "frontWheel",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Wheel"
+   ],
+   "specializes": [
+    "Wheel"
+   ],
+   "features": []
+  },
+  "Fixture::vehicle_b::rearAxleAssembly::rearAxle": {
+   "qualifiedName": "Fixture::vehicle_b::rearAxleAssembly::rearAxle",
+   "simpleName": "rearAxle",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Axle"
+   ],
+   "specializes": [
+    "Axle"
+   ],
+   "features": []
+  },
+  "Fixture::vehicle_b::rearAxleAssembly::rearWheel": {
+   "qualifiedName": "Fixture::vehicle_b::rearAxleAssembly::rearWheel",
+   "simpleName": "rearWheel",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Wheel"
+   ],
+   "specializes": [
+    "Wheel"
+   ],
+   "features": []
+  },
+  "Fixture::PartsInterconnection": {
+   "qualifiedName": "Fixture::PartsInterconnection",
+   "simpleName": "PartsInterconnection",
+   "kind": "view def",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::GeneralView"
+   ],
+   "features": [
+    {
+     "name": "",
+     "kind": "RenderingUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::vehiclePartsInterconnection": {
+   "qualifiedName": "Fixture::vehiclePartsInterconnection",
+   "simpleName": "vehiclePartsInterconnection",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "PartsInterconnection"
+   ],
+   "specializes": [
+    "PartsInterconnection"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

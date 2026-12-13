@@ -85,6 +85,17 @@ export interface GraphEdge {
      * the general end.
      */
     readonly layoutReversed: boolean;
+    /**
+     * Edges with the same group meet the target at one point, so their
+     * markers coincide: one triangle for all specializations of a general
+     * (a shared target style, 8.2.3.1).
+     */
+    readonly targetGroup?: string;
+    /**
+     * Routed after layout instead of by the layered algorithm, so it does not
+     * move nodes (connections between parts of a tree view).
+     */
+    readonly overlay?: boolean;
     readonly classes: readonly string[];
 }
 
