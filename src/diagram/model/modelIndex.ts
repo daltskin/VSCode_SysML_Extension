@@ -94,6 +94,20 @@ export interface ModelConnection {
     readonly effect?: string;
     /** A succession written `else x;` after a decision. */
     readonly isElse?: boolean;
+    /**
+     * An n-ary connection's ends (three or more), in order; `source` and
+     * `target` are its first two. Drawn as a dot with a segment to each end
+     * (8.2.3.13, `n-ary-connection`).
+     */
+    readonly ends?: readonly ConnectionEnd[];
+}
+
+export interface ConnectionEnd {
+    /** Feature path of the end, relative to the connection's context. */
+    readonly path: string;
+    /** The end's own name, its role (`a1` in `connect (a1 ::> a, …)`). */
+    readonly name?: string;
+    readonly multiplicity?: string;
 }
 
 const NON_FEATURE_KINDS = new Set([
@@ -110,6 +124,7 @@ export class ModelIndex {
     private readonly connectionList: ModelConnection[] = [];
     private readonly featureCache = new Map<string, readonly FeatureEntry[]>();
     private readonly flowEnds = new Map<string, { source: string; target: string; itemType?: string }>();
+    private readonly naryEnds = new Map<string, ConnectionEnd[]>();
     private containmentOnly = false;
     private currentUri: string | undefined;
     private readonly metadataUsages = new Map<string, readonly MetadataUsage[]>();
@@ -143,6 +158,7 @@ export class ModelIndex {
             for (const relationship of snapshot.relationships ?? []) this.addConnection(relationship);
         }
         this.collectFlows();
+        this.collectNaryConnections();
         snapshots.forEach((snapshot, i) => this.collectErrors(snapshot, uris[i]));
     }
 
@@ -393,6 +409,12 @@ export class ModelIndex {
                 itemType: attributes.itemType === undefined ? undefined : String(attributes.itemType),
             });
         }
+        // An n-ary connection has no connection relationship: its ends come with the element.
+        if ((kind === 'connection' || kind === 'interface') && (dto.ends?.length ?? 0) > 2) {
+            this.naryEnds.set(id, (dto.ends ?? []).map(end => ({
+                path: end.path, ...(end.name ? { name: end.name } : {}), ...(end.multiplicity ? { multiplicity: end.multiplicity } : {}),
+            })));
+        }
         for (const child of dto.children ?? []) this.add(child, element, element.isVariation, pending);
     }
 
@@ -471,6 +493,18 @@ export class ModelIndex {
             if (diagnostic.severity !== 'error') continue;
             const element = this.elementAt(uri, diagnostic.range.start);
             if (element) this.errorIds.add(element.id);
+        }
+    }
+
+    /** N-ary connections (three or more ends) from the ends reported with their elements. */
+    private collectNaryConnections(): void {
+        for (const [id, ends] of this.naryEnds) {
+            const element = this.require(id);
+            if (!element.ownerId) continue;
+            this.connectionList.push({
+                kind: element.kind === 'interface' ? 'interface' : 'connection', elementId: id, contextId: element.ownerId,
+                name: element.name, source: ends[0].path, target: ends[1].path, ends,
+            });
         }
     }
 

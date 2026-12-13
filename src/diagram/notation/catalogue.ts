@@ -166,6 +166,9 @@ export const CATALOGUE = {
     'connection-graphical-directed': edge('solid', 'none', 'arrow-open', '8.2.3.13', 'Table 11'),
     'binding-connection': edge('solid', 'none', 'none', '8.2.3.13', 'Table 11', { fixedLabel: '=' }),
     'n-ary-connection-dot': symbol('dot', '8.2.3.13', 'Table 11'),
+    // A leg of an n-ary connection: a solid line from the dot to an end, with
+    // the end's role name above and its multiplicity below at the end.
+    'n-ary-segment': edge('solid', 'none', 'none', '8.2.3.13', 'Table 11'),
     'connections-compartment': compartment('connections', '8.2.3.13', 'Table 11'),
 
     // 8.2.3.14 Interfaces
@@ -331,7 +334,7 @@ export const NOT_RENDERED: Readonly<Record<string, string>> = {
     'a-direction': 'connection end adornment', 'a-subsetting': 'connection end adornment',
     'a-redefinition': 'connection end adornment', 'connection-end': 'edge end', 'flow-end-node': 'edge end',
     'msg-end-node': 'edge end', 'state-source': 'edge end', 'performer-node': 'edge end', 'exhibitor': 'edge end',
-    'n-ary-segment': 'leg of an n-ary connection dot', 'n-ary-def-segment': 'leg of an n-ary connection dot',
+    'n-ary-def-segment': 'leg of an n-ary connection definition dot (deferred with n-ary-connection-def)',
     'flow-node-r': 'flow node glyph', 'flow-node-l': 'flow node glyph', 'sflow-node-r': 'flow node glyph',
     'sflow-node-l': 'flow node glyph', 'message-node-r': 'flow node glyph', 'message-node-l': 'flow node glyph',
     'connection-definition-elaboration': 'connection def drawn as a node',
@@ -343,7 +346,7 @@ export const NOT_RENDERED: Readonly<Record<string, string>> = {
     'connection-def-graphical': 'deferred: connection definition as an edge',
     'n-ary-connection-def': 'deferred: n-ary connection definition',
     'n-ary-def-connection-dot': 'deferred: n-ary connection definition dot',
-    'n-ary-connection': 'deferred: n-ary connection (phase 2)',
+    'n-ary-connection': 'drawn as its n-ary-connection-dot and an n-ary-segment to each end (interconnectionView.ts)',
     'message': 'deferred: sequence view messages (out of scope)',
     'flow-on-connection': 'deferred: flow drawn on a connection (phase 2)',
     'performed-by-compartment': 'deferred: performed-by compartment',

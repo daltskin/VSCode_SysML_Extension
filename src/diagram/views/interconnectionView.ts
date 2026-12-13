@@ -21,7 +21,7 @@
 
 import type { FeatureEntry, ModelConnection, ModelElement, ModelIndex } from '../model/modelIndex';
 import type { Production } from '../notation/catalogue';
-import { featureRow, type LabelContext } from '../notation/labels';
+import { connectionLabel, featureRow, type LabelContext } from '../notation/labels';
 import { line, type TextLine } from '../notation/text';
 import { CONNECTION_PRODUCTIONS, connectionLabels, elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
 import type { DiagramGraph, GraphEdge, GraphNode, GraphPort, PortSide } from './graph';
@@ -173,6 +173,11 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
         if (!production) return;
         const connectionElement = index.get(connection.elementId);
         if (connectionElement && !passesFilters(connectionElement, view.filters)) return;
+        if (connection.ends) {
+            const ends = connection.ends.map(end => endOf(nodeId, element, end.path));
+            naryConnection(nodes.get(nodeId)?.children, nodeId, connection, connectionElement, ends);
+            return;
+        }
         const source = endOf(nodeId, element, connection.source);
         const target = endOf(nodeId, element, connection.target);
         if (!source || !target || source === target) return;
@@ -187,6 +192,43 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
         });
         vote(source, target, 'source');
         vote(target, source, 'target');
+    };
+    /**
+     * An n-ary connection (8.2.3.13 `n-ary-connection`): a dot named with the
+     * connection's declaration, inside the node that declares it, and a segment
+     * from the dot to each end shown, labelled with the end's role name and
+     * multiplicity at the end. Drawn when at least two ends are shown.
+     */
+    const naryConnection = (
+        siblings: NodeDraft[] | undefined, scope: string, connection: ModelConnection,
+        connectionElement: ModelElement | undefined, ends: readonly (string | undefined)[],
+    ): void => {
+        if (!siblings || !connection.ends || !connectionElement || ends.filter(Boolean).length < 2) return;
+        const dotId = `${scope}.#nary:${connection.elementId ?? connection.name}`;
+        if (drawn.has(dotId)) return;
+        drawn.add(dotId);
+        const label = connectionLabel(connectionElement);
+        const dot: GraphNode = {
+            id: dotId, production: 'n-ary-connection-dot', elementId: connection.elementId,
+            header: label ? [label] : [], compartments: [], children: [], ports: [],
+            classes: semanticClasses(connectionElement).filter(c => c.startsWith('sysml-meta-')),
+        };
+        siblings.push({ element: connectionElement, node: dot, ports: [], children: [] });
+        connection.ends.forEach((end, i) => {
+            const target = ends[i];
+            if (!target) return;
+            const lines = [
+                ...(end.name ? [line('edge-label', end.name)] : []),
+                ...(end.multiplicity ? [line('edge-label', end.multiplicity)] : []),
+            ];
+            edges.push({
+                id: `n-ary-segment:${dotId}->${target}#${i}`, production: 'n-ary-segment', elementId: connection.elementId,
+                source: dotId, target, labels: lines.length ? [{ placement: 'target', lines }] : [],
+                // Every other end before the dot, so the dot sits among its ends as in Table 11.
+                layoutReversed: i % 2 === 1, classes: [],
+            });
+            vote(target, dotId, 'target');
+        });
     };
     const ownerNode = (endId: string): string => ports.get(endId)?.nodeId ?? endId;
     const vote = (end: string, other: string, role: 'source' | 'target'): void => {
@@ -213,6 +255,16 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
                 const first = index.resolvePath(path.replace(/::/g, '.'), namespaceId)?.[0];
                 return first && nodes.has(first.id) ? first.id : undefined;
             };
+            if (connection.ends) {
+                const ends = connection.ends.map(end => {
+                    const root = rootOf(end.path);
+                    const rest = end.path.replace(/::/g, '.').split('.').slice(1).join('.');
+                    const rootDraft = root ? nodes.get(root) : undefined;
+                    return !root ? undefined : !rest ? root : rootDraft ? endOf(root, rootDraft.element, rest) : undefined;
+                });
+                naryConnection(drafts, namespaceId, connection, index.get(connection.elementId), ends);
+                continue;
+            }
             const source = rootOf(connection.source);
             const target = rootOf(connection.target);
             if (!source || !target) continue;

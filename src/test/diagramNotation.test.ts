@@ -7,7 +7,14 @@
 import * as assert from 'assert';
 import type { Box } from '../diagram/layout/layout';
 import type { SceneNodeInfo, ScenePortInfo } from '../diagram/notation/scene';
-import { compartment, keywords, renderFixture, texts } from './helpers/notationFixtures';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { ModelIndex } from '../diagram/model/modelIndex';
+import { lineText } from '../diagram/notation/text';
+import { buildDiagramGraph } from '../diagram/pipeline';
+import { DEFAULT_NODE_OPTIONS } from '../diagram/views/common';
+import { declaredViews } from '../diagram/views/viewSpec';
+import { compartment, FIXTURE_DIR, keywords, renderFixture, texts } from './helpers/notationFixtures';
 
 suite('Diagram notation conformance: Table 4 (Definition and Usage)', () => {
     test('Name Compartment - Definition (without and with short name), p. 34', async () => {
@@ -386,6 +393,50 @@ suite('Diagram notation conformance: Table 11 (Connections)', () => {
         assert.ok(!r.scene.nodes.some(node => node.id.endsWith('::connection1')), 'the connection is an edge, not a node');
         assert.deepStrictEqual(texts(r.node('part1').header), ['«part»', 'part1 : Part1'], 'members of an exposed namespace are not qualified');
         assert.deepStrictEqual(texts(r.node('part2').header), ['«part»', 'part2 : Part2']);
+    });
+});
+
+suite('Diagram notation conformance: Table 11 n-ary connections', () => {
+    test('Connection (n-ary with 3 ends), p. 66', async () => {
+        const r = await renderFixture('t11-nary-connection');
+        const dots = r.scene.nodes.filter(node => node.production === 'n-ary-connection-dot');
+        assert.strictEqual(dots.length, 1, 'one dot for the connection');
+        const dot = dots[0];
+        assert.deepStrictEqual(texts(dot.header), ['connection1 : ConnectionDef1'], 'the dot is named with the declaration, no keyword');
+        assert.ok(dot.box.width <= 16 && Math.abs(dot.box.width - dot.box.height) < 0.5, 'a small round dot');
+        const segments = r.scene.edges.filter(edge => edge.production === 'n-ary-segment');
+        assert.strictEqual(segments.length, 3, 'a segment to each end');
+        for (const part of ['part1', 'part2', 'part3']) {
+            const segment = r.edge('n-ary-segment', dot.id, part);
+            assert.strictEqual(segment.line, 'solid');
+            assert.strictEqual(segment.sourceMarker, 'none');
+            assert.strictEqual(segment.targetMarker, 'none');
+            assert.deepStrictEqual(segment.labels, [], 'no role names written, none shown');
+        }
+        assert.ok(!r.scene.edges.some(edge => edge.production === 'connection-graphical'), 'not drawn as a binary connection');
+    });
+
+    test('role names and multiplicities of the ends label the segments at the ends', async () => {
+        const model = JSON.parse(readFileSync(join(FIXTURE_DIR, 't11-nary-connection.sysml.lsp.json'), 'utf8'));
+        const visit = (elements: { name?: string; ends?: { path: string; name?: string; multiplicity?: string }[]; children?: unknown[] }[]): void => {
+            for (const element of elements) {
+                if (element.name === 'connection1' && element.ends) {
+                    element.ends[0].name = 'end1';
+                    element.ends[0].multiplicity = '[0..1]';
+                    element.ends[2].name = 'end3';
+                }
+                visit((element.children ?? []) as typeof elements);
+            }
+        };
+        visit(model.elements);
+        const index = new ModelIndex(model, [undefined]);
+        const graph = buildDiagramGraph(index, declaredViews(index)[0], DEFAULT_NODE_OPTIONS);
+        const segments = graph.edges.filter(edge => edge.production === 'n-ary-segment');
+        const labelOf = (end: string): string[] => segments.find(edge => edge.target.endsWith(end))?.labels.flatMap(l => l.lines.map(lineText)) ?? [];
+        assert.deepStrictEqual(labelOf('part1'), ['end1', '[0..1]']);
+        assert.deepStrictEqual(labelOf('part2'), []);
+        assert.deepStrictEqual(labelOf('part3'), ['end3']);
+        assert.ok(segments.every(edge => edge.labels.every(label => label.placement === 'target')), 'labels sit at the end, not at the dot');
     });
 });
 

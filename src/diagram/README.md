@@ -126,7 +126,7 @@ Views declared inside the view (`view view1 { view view1_1 { … } }`) are drawn
 - Connections and bindings join the innermost shown node or port on each end. Their ends are resolved through the connection's owner and the types, specializations, subsettings and redefinitions of each shown part, so connections declared in a definition appear in a usage of it.
 - An end below the shown depth becomes a proxy port, a dot labelled `.part4` on the innermost shown part (Table 11 "Proxy Connection").
 - Bindings are labelled `=`; connections `«connection» name : Def` in the middle.
-- n-ary connections are not drawn: the language server reports no ends for them.
+- An n-ary connection (three or more ends, Table 11 "Connection (n-ary with 3 ends)") is a dot named with the connection's declaration (`connection1 : ConnectionDef1`) and a solid segment to each shown end, with the end's role name and multiplicity at the end (`a1 ::> a` gives `a1`; BNF `n-ary-segment`). Segments branch from one point on either side of the dot, every other end before it. N-ary connection definitions (`n-ary-connection-def`) are not drawn yet.
 
 `render Views::asTreeDiagram` on an Interconnection View draws it as a tree General View instead.
 
@@ -160,7 +160,7 @@ vendor it with `npm run lsp:vendor`, then `npm run fixtures:update`.
 The fork adds to `sysml/model` what the diagrams need:
 
 - SysML binding connectors (`bind a = b;`): `binding` relationships with `ownerId`, the element whose body declares them.
-- Connector ends with their multiplicities (`ends` on connections, also n-ary ones; `sourceMultiplicity`/`targetMultiplicity` on `connection` relationships).
+- Connector ends with their names (roles) and multiplicities (`ends` on connections, also n-ary ones; `sourceMultiplicity`/`targetMultiplicity` on `connection` relationships).
 - Metadata usages in a body with their values (`metadata` on elements: `@ProjectInfo { author = "…"; }`).
 - Alias targets (`aliasTarget`).
 - State actions (`stateActions` on states, `stateAction` on their perform action usages) and transitions' `trigger`, `guard` and `effect`; transitions written after a state (`state s; accept T then t;`) and entry transitions (`entryTransition`).
@@ -177,4 +177,4 @@ Still worked around in `model/modelIndex.ts`:
 - Connection ends written with `::` (`connect camera::optics to camera::imaging`) are feature chains: resolved like `camera.optics`.
 - Variants named by reference (`variant part1;`) arrive as `ref` children with no name and no reference subsetting: shown by the referenced name in the `variants` compartment.
 
-Reported but not yet drawn: n-ary connectors (deferred), the «alias» lines of a definition's name compartment (Table 4), end multiplicities on connections.
+Reported but not yet drawn: the «alias» lines of a definition's name compartment (Table 4), end multiplicities on connections.
