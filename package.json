@@ -1159,6 +1159,7 @@
     "build:diagram": "node ./esbuild.diagram.mjs",
     "fixtures:update": "node scripts/update-notation-fixtures.cjs",
     "notation:sheet": "node scripts/notation-sheet.cjs",
+    "diagrams:gallery": "npm run compile && node scripts/diagram-gallery.cjs",
     "run:web": "npm run build:web && npm run build:webview-assets && vscode-test-web --browserType=chromium --extensionDevelopmentPath=. .",
     "test:web": "node ./esbuild.web.mjs --tests && npm run build:webview-assets && vscode-test-web --browserType=chromium --headless --extensionDevelopmentPath=. --extensionTestsPath=dist/web/test/suite/index.js",
     "pretest": "npm run compile",

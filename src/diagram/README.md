@@ -98,6 +98,7 @@ read before layout. Exported SVG embeds the active stylesheets.
 | `npm run test:diagram-themes` | Runs the webview in Chromium/Edge: every theme keeps the notation (the decomposition mark only outside `omg-spec`), the live badge and Lock button, a user stylesheet changes measured sizes, export embeds CSS. |
 | `npm run fixtures:update [name]` | Re-captures `src/test/fixtures/notation/*.lsp.json` from the language server (`-- --dir navigation` for `fixtures/navigation`). |
 | `npm run notation:sheet -- --release <SysML-v2-Release checkout>` | Writes `out/notation-sheet/index.html`: every fixture rendered next to its specification row and the graphical BNF figures of the productions it uses. |
+| `npm run diagrams:gallery` | Writes `out/diagram-gallery/index.html`: every notation fixture and the declared and automatic views of every sample model, drawn in a browser and saved as one self-contained page for review. |
 | `npm run preview:diagrams -- <folder>` | Serves the webview page at http://127.0.0.1:47820/ for a folder of SysML files, without VS Code. |
 
 A fixture is a `.sysml` file whose first line names its specification row,
