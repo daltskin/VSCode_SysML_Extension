@@ -58,6 +58,7 @@ export function nameCompartment(element: ModelElement, context: LabelContext, op
  * usage `^<short> name : Type [m]`, then `subsets x` / `redefines x = v`.
  */
 export function nameLines(element: ModelElement, context: LabelContext, inherited = false): TextLine[] {
+    if (element.actionExpression !== undefined) return actionNodeLines(element, context, inherited);
     const name: TextSegment[] = [];
     if (inherited) name.push(seg('^', 'prefix'));
     if (element.shortName) name.push(seg(`<${quoteIfNeeded(element.shortName)}> `, 'name'));
@@ -88,6 +89,32 @@ export function nameLines(element: ModelElement, context: LabelContext, inherite
         }
     }
     return [line('name', ...name), ...details];
+}
+
+/**
+ * A send or accept action's name, when it has one of its own, then what it
+ * sends or accepts (8.2.3.17 send-/accept-action-expression): `x to server`,
+ * `r : Reply`. An accept action named after its payload shows the payload only.
+ */
+function actionNodeLines(element: ModelElement, context: LabelContext, inherited: boolean): TextLine[] {
+    const expression = element.actionExpression ?? '';
+    const lines: TextLine[] = [];
+    const namesPayload = element.name !== '' && new RegExp(`^${escapeRegExp(element.name)}\\b`).test(expression);
+    if (element.name && !namesPayload) {
+        lines.push(line('name', ...(inherited ? [seg('^', 'prefix')] : []), seg(displayedName(element, context), 'name')));
+    }
+    if (expression) lines.push(line('detail', ...actionExpressionSegments(expression)));
+    return lines;
+}
+
+/** An action expression with its keywords (`to`, `via`, `when`, `at`, `after`) in bold. */
+export function actionExpressionSegments(expression: string): TextSegment[] {
+    return expression.split(/\b(to|via|when|at|after)\b/).filter(Boolean)
+        .map(part => /^(to|via|when|at|after)$/.test(part) ? seg(part, 'kw') : seg(part));
+}
+
+function escapeRegExp(text: string): string {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /** The name as shown in a name compartment: qualified relative to the view namespace when needed (Table 4). */

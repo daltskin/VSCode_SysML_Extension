@@ -662,3 +662,62 @@ suite('Diagram notation conformance: Table 17 (States)', () => {
         assert.ok(!r.scene.edges.some(edge => edge.source.startsWith(state1.id) && edge.target.startsWith(state2.id)), 'no transitions between regions');
     });
 });
+
+suite('Diagram notation conformance: send and accept actions (8.2.3.17)', () => {
+    test('Accept Action, p. 97', async () => {
+        const r = await renderFixture('t15-accept-action');
+        const trigger = r.node('trigger1');
+        assert.strictEqual(trigger.production, 'accept-action-node');
+        assert.deepStrictEqual(texts(trigger.header), ['«accept action»', 'trigger1', 'scene : Scene via viewPort']);
+        assert.ok(r.svg.includes('sysml-action-flag-accept'));
+    });
+
+    test('Send Action, p. 97', async () => {
+        const r = await renderFixture('t15-send-action');
+        const send = r.node('send1');
+        assert.strictEqual(send.production, 'send-action-node');
+        assert.deepStrictEqual(texts(send.header), ['«send action»', 'send1', 'new Picture() via displayPort']);
+        assert.ok(r.svg.includes('sysml-action-flag-send'));
+    });
+
+    test('send-action-node and accept-action-node: flag, keyword and expression', async () => {
+        const r = await renderFixture('t15-send-accept');
+        const nodes = r.scene.nodes.filter(node => node.production === 'send-action-node' || node.production === 'accept-action-node');
+        assert.deepStrictEqual(nodes.map(node => [node.production, texts(node.header)]).sort(), [
+            ['accept-action-node', ['«accept action»', 'reply : Reply']],
+            ['accept-action-node', ['«accept action»', 'when limit > 10']],
+            ['send-action-node', ['«send action»', 'notify', 'reply via server']],
+            ['send-action-node', ['«send action»', 'req to server']],
+        ].sort());
+        for (const node of nodes) assert.strictEqual(node.corner, 'rounded', 'an action usage has rounded corners');
+        const notify = r.node('notify');
+        assert.deepStrictEqual(keywords(notify.header[2]), ['via'], 'to, via and when are keywords');
+        assert.strictEqual((r.svg.match(/sysml-action-flag-send/g) ?? []).length, 2);
+        assert.strictEqual((r.svg.match(/sysml-action-flag-accept/g) ?? []).length, 2);
+        // Unnamed send and accept actions are wired by the names the server gives their successions (`send#1`, `accept#1`).
+        const flow = r.scene.edges.filter(edge => edge.production === 'aflow-succession');
+        assert.strictEqual(flow.length, 5, 'start → send → accept → notify → accept → done');
+        assert.ok(flow.some(edge => edge.source.endsWith('#start')) && flow.some(edge => edge.target.endsWith('#done')));
+    });
+
+    test('a state\'s entry send and do accept are state actions', async () => {
+        const r = await renderFixture('t17-state-send-accept');
+        assert.deepStrictEqual(compartment(r.node('waiting'), 'state actions'), [
+            'entry send Ping() to peer', 'do accept pong : Pong', 'exit action1',
+        ]);
+        const rows = r.graph.nodes[0].children[0].compartments[0].rows;
+        assert.deepStrictEqual(rows.map(keywords), [['entry', 'send', 'to'], ['do', 'accept'], ['exit']]);
+    });
+});
+
+suite('Diagram notation conformance: flows on connections (8.2.3.16)', () => {
+    test('flow-on-connection: a flow node glyph on the connection, not a second line', async () => {
+        const r = await renderFixture('t14-flow-on-connection');
+        assert.strictEqual(r.scene.edges.length, 1, 'both flows are drawn on the one connection');
+        const connection = r.edge('connection-graphical', 'tank.supply', 'engine.intake');
+        assert.deepStrictEqual(connection.labels, ['Fuel Heat']);
+        const edge = r.graph.edges[0];
+        assert.deepStrictEqual(edge.flows?.map(flow => flow.forward), [true, false], 'Fuel flows tank → engine, Heat back');
+        assert.strictEqual((r.svg.match(/sysml-flow-glyph/g) ?? []).length, 2);
+    });
+});

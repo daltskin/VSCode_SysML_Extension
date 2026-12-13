@@ -379,7 +379,8 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
             labels: edge.labels.map((label, i): ElkLabel => ({
                 id: `${edge.id}#label${i}`,
                 text: label.lines.map(lineText).join('\n'),
-                width: Math.ceil(blockWidth(measured[i])) + 4,
+                // A connection carrying flows keeps room for their glyphs beside the label (scene.ts flowGlyph).
+                width: Math.max(Math.ceil(blockWidth(measured[i])) + 4, label.placement === 'center' && edge.flows?.length ? 24 + 20 * edge.flows.length : 0),
                 height: blockHeight(measured[i]),
                 layoutOptions: {
                     'elk.edgeLabels.placement': label.placement === 'center' ? 'CENTER'

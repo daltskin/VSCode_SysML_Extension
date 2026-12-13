@@ -31,6 +31,16 @@
   dragging their segments, select several nodes and **Arrange** them (align,
   distribute, same size), **Hide from View** and **Show Hidden**, nudging with
   the arrow keys, and undo/redo of layout changes (Ctrl+Z, Ctrl+Shift+Z).
+- **Sequence View** (8.2.3.9, 8.2.3.16): lifelines with event dots, messages in order with
+  `name of Payload`, successions between events and self-messages; an automatic view of an occurrence or
+  part that owns messages, under it in the Diagrams tree, and `view … : SequenceView`.
+- Use case notation in the General View (8.2.3.21, 8.2.3.25): actors as stick figures, subject and actor
+  links to their use case, and `include use case` as an «include» arrow.
+- Send and accept actions (8.2.3.17, Table 15 "Send Action", "Accept Action"): a flag at the top left and
+  what they send or accept under the name, with `to`, `via` and `when` in bold; a state's `entry send …`
+  and `do accept …` in its state actions compartment.
+- Flows on connections (8.2.3.16 `flow-on-connection`): a flow between the same two ports as a connection
+  is drawn as an arrowhead on that connection, with its payload in the label.
 - **Export All Diagrams as SVG…** and an **Open Diagram** button on Model view items.
 - A getting-started walkthrough for the diagram workflow.
 
@@ -43,7 +53,7 @@
 - Command titles no longer repeat the SysML category; the status bar shows
   `SysML ✓` or the number of problems, without a coloured background.
 - The language server is a fork of `sysml-v2-lsp` (anwestm/sysml-v2-lsp) that
-  reports successions with guards, parallel states and connector end names.
+  reports successions with guards, parallel states, connector end names and send and accept actions.
 - **Report Issue** and the repository links point to this fork.
 
 ### Removed

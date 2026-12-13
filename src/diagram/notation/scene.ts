@@ -215,6 +215,7 @@ function nodeGroup(
     }
 
     if (node.classes.includes('sysml-has-decomposition')) groupItems.push(rake(box));
+    if (notation.icon) groupItems.push(actionFlag(box, notation.icon));
 
     nodes.push({
         id: node.id, production: node.production, elementId: node.elementId, corner: notation.corner,
@@ -370,6 +371,22 @@ function rake(box: Box): ScenePath {
     };
 }
 
+/**
+ * The flag at the top left of a send action (a pentagon pointing right) or an
+ * accept action (a notched flag), as the graphical BNF draws them (8.2.3.17).
+ * Fits in ACTION_ICON_ROOM (measure.ts).
+ */
+function actionFlag(box: Box, icon: 'send' | 'accept'): ScenePath {
+    const x = round(box.x + 9);
+    const y = round(box.y + 7);
+    const w = 10;
+    const h = 8;
+    const d = icon === 'send'
+        ? `M${x},${y} H${x + w - 3} L${x + w},${y + h / 2} L${x + w - 3},${y + h} H${x} Z`
+        : `M${x},${y} H${x + w} V${y + h} H${x} L${x + 3},${y + h / 2} Z`;
+    return { type: 'path', d, classes: ['sysml-action-flag', `sysml-action-flag-${icon}`] };
+}
+
 /** Path of the name compartment area; follows the node's rounded top corners. */
 function headerPath(box: Box, height: number, rx: number, hasBelow: boolean): string {
     const x = round(box.x);
@@ -509,6 +526,7 @@ function edgeGroup(laid: LaidOutEdge, metrics: LayoutMetrics, edges: SceneEdgeIn
     };
     once(source, notation.sourceMarker, laid.points[0]);
     once(target, notation.targetMarker, laid.points[laid.points.length - 1]);
+    (edge.flows ?? []).forEach((flow, i, all) => eItems.push(...flowGlyph(laid.points, (i + 1) / (all.length + 1), flow.forward)));
     laid.labels.forEach((label, i) => {
         eItems.push(group(['sysml-edge-label', `sysml-edge-label--${label.label.placement}`], { 'data-label': `edge:${edge.id}:${i}` }, linesAt(label.lines, label.box, 'center', 0)));
     });
@@ -521,6 +539,28 @@ function edgeGroup(laid: LaidOutEdge, metrics: LayoutMetrics, edges: SceneEdgeIn
         'data-id': edge.id, 'data-production': edge.production, 'data-source': edge.source, 'data-target': edge.target,
         ...(edge.elementId ? { 'data-element': edge.elementId } : {}),
     }, eItems);
+}
+
+/**
+ * A flow node glyph on a connection (8.2.3.16 flow-on-connection, flow-node-r/-l):
+ * a filled arrowhead on the line, a `fraction` of its length along, pointing
+ * source → target when `forward`.
+ */
+function flowGlyph(points: readonly Point[], fraction: number, forward: boolean): SceneItem[] {
+    if (points.length < 2) return [];
+    const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+    let along = lengths.reduce((a, b) => a + b, 0) * fraction;
+    let i = 0;
+    while (i < lengths.length - 1 && along > lengths[i]) along -= lengths[i++];
+    const a = points[i];
+    const b = points[i + 1];
+    const t = lengths[i] ? along / lengths[i] : 0;
+    const u = lengths[i] ? { x: (b.x - a.x) / lengths[i], y: (b.y - a.y) / lengths[i] } : { x: 1, y: 0 };
+    const dir = forward ? 1 : -1;
+    const mid = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    const tip = { x: mid.x + dir * u.x * TRI_L / 2, y: mid.y + dir * u.y * TRI_L / 2 };
+    const from = { x: tip.x - dir * u.x, y: tip.y - dir * u.y };
+    return marker('arrow-filled', tip, from).items.map(item => ({ ...item, classes: [...item.classes, 'sysml-flow-glyph'] }));
 }
 
 /**

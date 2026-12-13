@@ -117,6 +117,11 @@ export interface GraphEdge {
      * move nodes (connections between parts of a tree view).
      */
     readonly overlay?: boolean;
+    /**
+     * Flows drawn on this connection (8.2.3.16 flow-on-connection): a flow
+     * node glyph on the line, pointing source → target when `forward`.
+     */
+    readonly flows?: readonly { readonly forward: boolean; readonly elementId?: string }[];
     readonly classes: readonly string[];
 }
 

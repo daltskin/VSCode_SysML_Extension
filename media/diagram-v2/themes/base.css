@@ -94,3 +94,9 @@
 .sysml-diagram .sysml-edge.sysml-selected > .sysml-edge-line { stroke: var(--sysml-selection); stroke-width: 2px; }
 .sysml-diagram .sysml-has-error > .sysml-node-shape,
 .sysml-diagram .sysml-port.sysml-has-error > .sysml-port-shape { stroke: var(--sysml-error); stroke-width: 2px; }
+
+/* Send and accept action flags (8.2.3.17): filled with the line colour. */
+.sysml-action-flag {
+    fill: var(--sysml-line);
+    stroke: none;
+}

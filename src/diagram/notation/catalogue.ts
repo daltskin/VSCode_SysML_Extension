@@ -53,6 +53,8 @@ export interface NodeNotation extends SpecReference {
     readonly category: Category;
     /** The kind keyword inside «…», e.g. "part def"; prefixes are added by labels.ts. */
     readonly keyword?: string;
+    /** Icon at the top left: the send or accept action flag (8.2.3.17 send-/accept-action-node). */
+    readonly icon?: 'send' | 'accept';
 }
 
 export interface EdgeNotation extends SpecReference {
@@ -206,6 +208,10 @@ export const CATALOGUE = {
     'action': usage('action', '8.2.3.17', 'Table 15', 'behavior'),
     'action-ref': ref('action', '8.2.3.17', 'Table 15', 'behavior'),
     'perform-action-usage': usage('perform action', '8.2.3.17', 'Table 15', 'behavior'),
+    // Send and accept actions: an action node with a flag at its top left and
+    // what it sends or accepts below its name (send-/accept-action-expression).
+    'send-action-node': { ...usage('send action', '8.2.3.17', 'Table 15', 'behavior'), icon: 'send' },
+    'accept-action-node': { ...usage('accept action', '8.2.3.17', 'Table 15', 'behavior'), icon: 'accept' },
     'actions-compartment': compartment('actions', '8.2.3.17', 'Table 15'),
     'perform-actions-compartment': compartment('perform actions', '8.2.3.17', 'Table 15'),
     'parameters-compartment': compartment('parameters', '8.2.3.17', 'Table 15'),
@@ -373,11 +379,10 @@ export const NOT_RENDERED: Readonly<Record<string, string>> = {
     'n-ary-connection-def': 'deferred: n-ary connection definition',
     'n-ary-def-connection-dot': 'deferred: n-ary connection definition dot',
     'n-ary-connection': 'drawn as its n-ary-connection-dot and an n-ary-segment to each end (interconnectionView.ts)',
-    'flow-on-connection': 'deferred: flow drawn on a connection (phase 2)',
+    'flow-on-connection': 'drawn as a flow node glyph on its connection line (interconnectionView.ts flowsOnConnections, scene.ts flowGlyph)',
     'performed-by-compartment': 'deferred: performed-by compartment',
     // Structured and communication actions are drawn as action nodes for now (deferred).
-    'send-action-node': 'deferred: drawn as an action node', 'send-action-name-compartment': 'deferred: drawn as an action node',
-    'accept-action-node': 'deferred: drawn as an action node', 'accept-action-name-compartment': 'deferred: drawn as an action node',
+    'send-action-name-compartment': 'text (labels.ts)', 'accept-action-name-compartment': 'text (labels.ts)',
     'while-loop-action-node': 'deferred: drawn as an action node', 'while-loop-action-name-compartment': 'deferred: drawn as an action node',
     'for-loop-action-node': 'deferred: drawn as an action node', 'for-loop-action-name-compartment': 'deferred: drawn as an action node',
     'loop-body': 'deferred: loop body', 'if-else-action-node': 'deferred: drawn as an action node', 'then-body': 'deferred: if body',

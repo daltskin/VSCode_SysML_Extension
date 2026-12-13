@@ -51,6 +51,8 @@ export interface ModelElement {
     readonly direction?: Direction;
     /** For a state's `entry`, `do` or `exit` action: which (SysML 7.18.2). */
     readonly stateAction?: 'entry' | 'do' | 'exit';
+    /** What a send or accept action declares after its keyword, as written: `x to server`, `r : Reply` (8.2.2.17.3). */
+    readonly actionExpression?: string;
     /** A state declared `parallel`: its substates run concurrently (SysML 7.18.2). */
     readonly isParallel: boolean;
     readonly multiplicity?: string;
@@ -378,6 +380,7 @@ export class ModelIndex {
             stateAction: attributes.stateAction === 'entry' || attributes.stateAction === 'do' || attributes.stateAction === 'exit'
                 ? attributes.stateAction : undefined,
             isParallel: attributes.isParallel === true,
+            actionExpression: attributes.actionExpression === undefined ? undefined : String(attributes.actionExpression),
             multiplicity: attributes.multiplicity === undefined ? undefined : String(attributes.multiplicity),
             value: attributes.value === undefined ? undefined : String(attributes.value),
             types: [],

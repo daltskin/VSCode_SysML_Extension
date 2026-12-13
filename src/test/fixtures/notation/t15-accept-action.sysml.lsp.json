@@ -1,0 +1,207 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 10,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "port",
+     "language": "sysml",
+     "name": "viewPort",
+     "declaredName": "viewPort",
+     "declaredShortName": null,
+     "displayName": "viewPort",
+     "symbolId": "11d4351c-74b8-5b16-b283-87cf6a57af6c",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 2,
+       "character": 18
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "item def",
+     "language": "sysml",
+     "name": "Scene",
+     "declaredName": "Scene",
+     "declaredShortName": null,
+     "displayName": "Scene",
+     "symbolId": "7c866b09-96b6-5464-871d-38a449784024",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 19
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "action",
+     "language": "sysml",
+     "name": "context",
+     "declaredName": "context",
+     "declaredShortName": null,
+     "displayName": "context",
+     "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 6,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "accept action",
+       "language": "sysml",
+       "name": "trigger1",
+       "declaredName": "trigger1",
+       "declaredShortName": null,
+       "displayName": "trigger1",
+       "symbolId": "f20109f5-8532-588f-ad34-b53a3b9019c7",
+       "range": {
+        "start": {
+         "line": 5,
+         "character": 8
+        },
+        "end": {
+         "line": 5,
+         "character": 58
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "SceneviaviewPort",
+        "actionExpression": "scene : Scene via viewPort"
+       },
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 7,
+       "character": 4
+      },
+      "end": {
+       "line": 9,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::ActionFlowView",
+      "exposeTargets": "context"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::ActionFlowView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::ActionFlowView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::Scene": {
+   "qualifiedName": "Fixture::Scene",
+   "simpleName": "Scene",
+   "kind": "item def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": [
+  {
+   "code": "unresolved-type",
+   "message": "Type 'SceneviaviewPort' could not be resolved in the current scope",
+   "severity": "warning",
+   "range": {
+    "start": {
+     "line": 5,
+     "character": 15
+    },
+    "end": {
+     "line": 5,
+     "character": 23
+    }
+   },
+   "elementName": "trigger1",
+   "id": "f20109f5-8532-588f-ad34-b53a3b9019c7"
+  }
+ ]
+}

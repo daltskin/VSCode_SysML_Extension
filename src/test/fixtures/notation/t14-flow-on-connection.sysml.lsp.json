@@ -1,0 +1,774 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 17,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "item def",
+     "language": "sysml",
+     "name": "Fuel",
+     "declaredName": "Fuel",
+     "declaredShortName": null,
+     "displayName": "Fuel",
+     "symbolId": "408173ed-baec-599b-8945-188935faa66a",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 2,
+       "character": 18
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "item def",
+     "language": "sysml",
+     "name": "Heat",
+     "declaredName": "Heat",
+     "declaredShortName": null,
+     "displayName": "Heat",
+     "symbolId": "d4a773fd-2653-543d-8217-0a2307fb0918",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 18
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "port def",
+     "language": "sysml",
+     "name": "FuelPort",
+     "declaredName": "FuelPort",
+     "declaredShortName": null,
+     "displayName": "FuelPort",
+     "symbolId": "f689301a-58cb-5072-9c1a-9b9e67d719ea",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 47
+      }
+     },
+     "children": [
+      {
+       "type": "item",
+       "language": "sysml",
+       "name": "fuel",
+       "declaredName": "fuel",
+       "declaredShortName": null,
+       "displayName": "fuel",
+       "symbolId": "51601f3a-9647-5394-b351-6b290910453d",
+       "range": {
+        "start": {
+         "line": 4,
+         "character": 24
+        },
+        "end": {
+         "line": 4,
+         "character": 45
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Fuel",
+        "direction": "out"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "fuel",
+         "sourceId": "51601f3a-9647-5394-b351-6b290910453d",
+         "target": "Fuel",
+         "targetId": "408173ed-baec-599b-8945-188935faa66a"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Tank",
+     "declaredName": "Tank",
+     "declaredShortName": null,
+     "displayName": "Tank",
+     "symbolId": "1f7372a8-38f0-58e0-8942-08f6b4ab7cdb",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 5,
+       "character": 45
+      }
+     },
+     "children": [
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "supply",
+       "declaredName": "supply",
+       "declaredShortName": null,
+       "displayName": "supply",
+       "symbolId": "bc151e26-913f-59c8-b8f7-18588b9d23a3",
+       "range": {
+        "start": {
+         "line": 5,
+         "character": 20
+        },
+        "end": {
+         "line": 5,
+         "character": 43
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "FuelPort"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "supply",
+         "sourceId": "bc151e26-913f-59c8-b8f7-18588b9d23a3",
+         "target": "FuelPort",
+         "targetId": "f689301a-58cb-5072-9c1a-9b9e67d719ea"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Engine",
+     "declaredName": "Engine",
+     "declaredShortName": null,
+     "displayName": "Engine",
+     "symbolId": "bb770b40-c035-5c22-b2c6-8dcfe8c96d7f",
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 4
+      },
+      "end": {
+       "line": 6,
+       "character": 48
+      }
+     },
+     "children": [
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "intake",
+       "declaredName": "intake",
+       "declaredShortName": null,
+       "displayName": "intake",
+       "symbolId": "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb",
+       "range": {
+        "start": {
+         "line": 6,
+         "character": 22
+        },
+        "end": {
+         "line": 6,
+         "character": 46
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "FuelPort"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "sysml",
+         "source": "intake",
+         "sourceId": "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb",
+         "target": "~FuelPort"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part",
+     "language": "sysml",
+     "name": "context",
+     "declaredName": "context",
+     "declaredShortName": null,
+     "displayName": "context",
+     "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "range": {
+      "start": {
+       "line": 7,
+       "character": 4
+      },
+      "end": {
+       "line": 13,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "tank",
+       "declaredName": "tank",
+       "declaredShortName": null,
+       "displayName": "tank",
+       "symbolId": "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
+       "range": {
+        "start": {
+         "line": 8,
+         "character": 8
+        },
+        "end": {
+         "line": 8,
+         "character": 25
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Tank"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "tank",
+         "sourceId": "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
+         "target": "Tank",
+         "targetId": "1f7372a8-38f0-58e0-8942-08f6b4ab7cdb"
+        }
+       ]
+      },
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "engine",
+       "declaredName": "engine",
+       "declaredShortName": null,
+       "displayName": "engine",
+       "symbolId": "28763a91-1478-510f-bf79-f6639c04e134",
+       "range": {
+        "start": {
+         "line": 9,
+         "character": 8
+        },
+        "end": {
+         "line": 9,
+         "character": 29
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Engine"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "engine",
+         "sourceId": "28763a91-1478-510f-bf79-f6639c04e134",
+         "target": "Engine",
+         "targetId": "bb770b40-c035-5c22-b2c6-8dcfe8c96d7f"
+        }
+       ]
+      },
+      {
+       "type": "connection",
+       "language": "sysml",
+       "name": "",
+       "declaredName": null,
+       "declaredShortName": null,
+       "displayName": "tank.supply→engine.intake",
+       "symbolId": "6cc258e0-2c62-5326-b607-cc2382b0e23f",
+       "range": {
+        "start": {
+         "line": 10,
+         "character": 8
+        },
+        "end": {
+         "line": 10,
+         "character": 45
+        }
+       },
+       "children": [],
+       "attributes": {
+        "isAnonymous": true
+       },
+       "relationships": [],
+       "ends": [
+        {
+         "path": "tank.supply"
+        },
+        {
+         "path": "engine.intake"
+        }
+       ]
+      },
+      {
+       "type": "flow",
+       "language": "sysml",
+       "name": "",
+       "declaredName": null,
+       "declaredShortName": null,
+       "displayName": "tank.supply→engine.intake",
+       "symbolId": "c681aece-1e01-5f04-bd1f-b176c7618368",
+       "range": {
+        "start": {
+         "line": 11,
+         "character": 8
+        },
+        "end": {
+         "line": 11,
+         "character": 55
+        }
+       },
+       "children": [],
+       "attributes": {
+        "itemType": "Fuel",
+        "flowSource": "tank.supply",
+        "flowTarget": "engine.intake",
+        "isAnonymous": true
+       },
+       "relationships": [
+        {
+         "type": "flow",
+         "language": "sysml",
+         "source": "tank.supply",
+         "target": "engine.intake",
+         "name": "Fuel",
+         "symbolId": "c681aece-1e01-5f04-bd1f-b176c7618368"
+        }
+       ]
+      },
+      {
+       "type": "flow",
+       "language": "sysml",
+       "name": "",
+       "declaredName": null,
+       "declaredShortName": null,
+       "displayName": "engine.intake→tank.supply",
+       "symbolId": "298c81c4-c87c-56ee-812f-deb24b6a2805",
+       "range": {
+        "start": {
+         "line": 12,
+         "character": 8
+        },
+        "end": {
+         "line": 12,
+         "character": 55
+        }
+       },
+       "children": [],
+       "attributes": {
+        "itemType": "Heat",
+        "flowSource": "engine.intake",
+        "flowTarget": "tank.supply",
+        "isAnonymous": true
+       },
+       "relationships": [
+        {
+         "type": "flow",
+         "language": "sysml",
+         "source": "engine.intake",
+         "target": "tank.supply",
+         "name": "Heat",
+         "symbolId": "298c81c4-c87c-56ee-812f-deb24b6a2805"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 14,
+       "character": 4
+      },
+      "end": {
+       "line": 16,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::InterconnectionView",
+      "exposeTargets": "context"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::InterconnectionView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fuel",
+   "sourceId": "51601f3a-9647-5394-b351-6b290910453d",
+   "target": "Fuel",
+   "targetId": "408173ed-baec-599b-8945-188935faa66a"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "supply",
+   "sourceId": "bc151e26-913f-59c8-b8f7-18588b9d23a3",
+   "target": "FuelPort",
+   "targetId": "f689301a-58cb-5072-9c1a-9b9e67d719ea"
+  },
+  {
+   "type": "typing",
+   "language": "sysml",
+   "source": "intake",
+   "sourceId": "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb",
+   "target": "~FuelPort"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "tank",
+   "sourceId": "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
+   "target": "Tank",
+   "targetId": "1f7372a8-38f0-58e0-8942-08f6b4ab7cdb"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "engine",
+   "sourceId": "28763a91-1478-510f-bf79-f6639c04e134",
+   "target": "Engine",
+   "targetId": "bb770b40-c035-5c22-b2c6-8dcfe8c96d7f"
+  },
+  {
+   "type": "connection",
+   "language": "sysml",
+   "source": "tank.supply",
+   "target": "engine.intake",
+   "name": "",
+   "symbolId": "6cc258e0-2c62-5326-b607-cc2382b0e23f"
+  },
+  {
+   "type": "flow",
+   "language": "sysml",
+   "source": "tank.supply",
+   "target": "engine.intake",
+   "name": "Fuel",
+   "symbolId": "c681aece-1e01-5f04-bd1f-b176c7618368"
+  },
+  {
+   "type": "flow",
+   "language": "sysml",
+   "source": "engine.intake",
+   "target": "tank.supply",
+   "name": "Heat",
+   "symbolId": "298c81c4-c87c-56ee-812f-deb24b6a2805"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::InterconnectionView"
+  }
+ ],
+ "sequenceDiagrams": [
+  {
+   "name": "context",
+   "participants": [
+    {
+     "name": "tank",
+     "type": "Tank",
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 8
+      },
+      "end": {
+       "line": 8,
+       "character": 25
+      }
+     }
+    },
+    {
+     "name": "engine",
+     "type": "Engine",
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 8
+      },
+      "end": {
+       "line": 9,
+       "character": 29
+      }
+     }
+    }
+   ],
+   "messages": [
+    {
+     "name": "Fuel",
+     "from": "tank",
+     "to": "engine",
+     "payload": "Fuel",
+     "occurrence": 1,
+     "range": {
+      "start": {
+       "line": 11,
+       "character": 8
+      },
+      "end": {
+       "line": 11,
+       "character": 55
+      }
+     }
+    },
+    {
+     "name": "Heat",
+     "from": "engine",
+     "to": "tank",
+     "payload": "Heat",
+     "occurrence": 2,
+     "range": {
+      "start": {
+       "line": 12,
+       "character": 8
+      },
+      "end": {
+       "line": 12,
+       "character": 55
+      }
+     }
+    }
+   ],
+   "range": {
+    "start": {
+     "line": 7,
+     "character": 4
+    },
+    "end": {
+     "line": 13,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::Fuel": {
+   "qualifiedName": "Fixture::Fuel",
+   "simpleName": "Fuel",
+   "kind": "item def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Heat": {
+   "qualifiedName": "Fixture::Heat",
+   "simpleName": "Heat",
+   "kind": "item def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::FuelPort": {
+   "qualifiedName": "Fixture::FuelPort",
+   "simpleName": "FuelPort",
+   "kind": "port def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "fuel",
+     "kind": "ItemUsage",
+     "type": "Fuel",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::FuelPort::fuel": {
+   "qualifiedName": "Fixture::FuelPort::fuel",
+   "simpleName": "fuel",
+   "kind": "item",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Fuel"
+   ],
+   "specializes": [
+    "Fuel"
+   ],
+   "features": []
+  },
+  "Fixture::Tank": {
+   "qualifiedName": "Fixture::Tank",
+   "simpleName": "Tank",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "supply",
+     "kind": "PortUsage",
+     "type": "FuelPort",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::Tank::supply": {
+   "qualifiedName": "Fixture::Tank::supply",
+   "simpleName": "supply",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "FuelPort"
+   ],
+   "specializes": [
+    "FuelPort"
+   ],
+   "features": []
+  },
+  "Fixture::Engine": {
+   "qualifiedName": "Fixture::Engine",
+   "simpleName": "Engine",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "intake",
+     "kind": "PortUsage",
+     "type": "FuelPort",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::Engine::intake": {
+   "qualifiedName": "Fixture::Engine::intake",
+   "simpleName": "intake",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "~FuelPort"
+   ],
+   "specializes": [
+    "~FuelPort"
+   ],
+   "features": []
+  },
+  "Fixture::context::tank": {
+   "qualifiedName": "Fixture::context::tank",
+   "simpleName": "tank",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Tank"
+   ],
+   "specializes": [
+    "Tank"
+   ],
+   "features": []
+  },
+  "Fixture::context::engine": {
+   "qualifiedName": "Fixture::context::engine",
+   "simpleName": "engine",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Engine"
+   ],
+   "specializes": [
+    "Engine"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::InterconnectionView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::InterconnectionView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

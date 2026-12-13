@@ -8,7 +8,7 @@ Open one from the **Diagrams** view of the SysML side bar, with the live diagram
 
 ## Working with diagrams
 
-- **Diagrams** (SysML side bar): the views declared in the model, grouped by package, and the automatic views (Table 34): a General View of each package, an Interconnection View of each part, an Action Flow View of each action and a State Transition View of each state. Click to open; the inline buttons open to the side or go to the source. The view of the active diagram tab is selected in the tree. Its title bar opens the live diagram, creates a view and, in **⋯**, exports every declared view as SVG to a folder (**Export All Diagrams as SVG…**).
+- **Diagrams** (SysML side bar): the views declared in the model, grouped by package, and the automatic views (Table 34): a General View of each package, an Interconnection View of each part, an Action Flow View of each action, a State Transition View of each state and a Sequence View of each occurrence or part that owns messages (listed under it). Click to open; the inline buttons open to the side or go to the source. The view of the active diagram tab is selected in the tree. Its title bar opens the live diagram, creates a view and, in **⋯**, exports every declared view as SVG to a folder (**Export All Diagrams as SVG…**).
 - **Live diagram** (editor title button, **Ctrl+K V** / Cmd+K V, or *Open Live Diagram to the Side*): a tab beside the editor, marked **● Live** and titled `Live: …`, that shows the diagram of the element at the cursor and changes as the cursor moves, keeping the focus in the editor. It shows the innermost view declaration around the cursor, or else the innermost element whose standard view shows something of its own: a package, an action with subactions, a part with parts, a state with substates (`views/decomposition.ts` `liveViewFor`). A line such as `action sense;`, or a call `action brake : Brake;`, keeps the diagram around it and selects its element, so the diagram changes only on entering another element with a diagram of its own. **Lock** (its toolbar, or *Lock Live Diagram*) keeps the view: the tab becomes an ordinary diagram and the next live diagram opens in a new tab. Ordinary tabs of the same view do not take its place.
 - **One tab per view**, titled with the view's name; opening a view that is already open shows its tab. Diagrams update as the model is edited, keeping zoom and position.
 - **Click** an element to go to its source. **Double-click** opens its diagram in the same tab (**Ctrl/Cmd+double-click**: a new tab). **Back/Forward**: toolbar arrows, **Alt+←/→** (macOS: Ctrl+- / Ctrl+Shift+-) or the mouse's back and forward buttons.
@@ -137,7 +137,13 @@ Views declared inside the view (`view view1 { view view1_1 { … } }`) are drawn
 - Bindings are labelled `=`; connections `«connection» name : Def` in the middle.
 - An n-ary connection (three or more ends, Table 11 "Connection (n-ary with 3 ends)") is a dot named with the connection's declaration (`connection1 : ConnectionDef1`) and a solid segment to each shown end, with the end's role name and multiplicity at the end (`a1 ::> a` gives `a1`; BNF `n-ary-segment`). Segments branch from one point on either side of the dot, every other end before it. N-ary connection definitions (`n-ary-connection-def`) are not drawn yet.
 
+- A flow between the same two ports as a connection is drawn on the connection (8.2.3.16 `flow-on-connection`): a filled arrowhead on the line in the flow's direction, and its payload added to the line's label. Other flows are lines of their own, solid with a filled arrow.
+
 `render Views::asTreeDiagram` on an Interconnection View draws it as a tree General View instead.
+
+### Use cases (8.2.3.21, 8.2.3.25)
+
+In a General View an actor is a stick figure with its name below, a subject a «subject» node. Subjects, actors and stakeholders hang from their use case by a plain line (`distinguished-parameter-link`) instead of a membership diamond. An `include use case` whose owner and target are both shown is an open arrow labelled «include» from the including use case.
 
 ## Action Flow View (Table 15)
 
@@ -148,21 +154,30 @@ Views declared inside the view (`view view1 { view view1_1 { … } }`) are drawn
 - Successions are dashed with an open arrow, `[guard]` for `if g then x;`, `[else]` for `else x;`. Flows are solid with a filled arrow (dashed for a succession flow); bindings are labelled `=`.
 - Successions, flows and bindings declared in the action's definition or generals are drawn too.
 - Subactions performed by parts (`perform action0.action1;` in `part1`) are grouped in swimlanes headed `«performer» part0.part1`: dashed bands, edge to edge and equally long. A symbol joins the lane of the node it is connected to. Edges between lanes are routed after layout.
-- Not yet drawn with their own notation: send, accept, assign, if and loop actions (shown as action nodes).
+- Send and accept actions (Table 15 "Send Action", "Accept Action", p. 97) have a flag at the top left (a pentagon for send, a notched flag for accept) and, under the name, what they send or accept as written: `new Picture() via displayPort`, `scene : Scene via viewPort`, with `to`, `via`, `when`, `at` and `after` bold. An unnamed one shows only that; an accept action named after its payload (`accept reply : Reply;`) shows `reply : Reply` once. Successions to unnamed ones (`send#1`, `accept#1`) are resolved by order, as for control nodes.
+- Not yet drawn with their own notation: assign, if and loop actions (shown as action nodes).
 
 ## State Transition View (Table 17)
 
 `views/stateTransitionView.ts` draws each exposed state or state definition with its graphical "state transition" compartment, substates nested to `stateDepth` (default 4):
 
-- A state lists `entry`, `do` and `exit` in a "state actions" compartment, keywords bold.
+- A state lists `entry`, `do` and `exit` in a "state actions" compartment, keywords bold; a send or accept action reads `entry send Ping() to peer`, `do accept pong : Pong`.
 - `entry; then s;` is a transition from a start symbol; a transition to `done` ends at a done symbol. `state a; then state b;` (a succession between states) is drawn as a transition.
 - Transitions are solid with an open arrow, labelled `trigger[guard] / effect`.
 - A `parallel` state shows «parallel» under its name and its substates side by side as regions, with no transitions between them.
 
+## Sequence View (8.2.3.9, 8.2.3.16)
+
+`views/sequenceView.ts` and `layout/sequenceLayout.ts` draw a Sequence View of an occurrence or part that owns messages:
+
+- Each part (or occurrence, item, actor) of the context, and each message end, is a lifeline: a head node `name : Type` and a dashed line below it. Lifelines are not moved by hand.
+- Each message end is an event, a dot on its lifeline (`sq-proxy`). A message is a solid line with an open arrow from event to event, labelled `name of Payload`; a message to the same lifeline loops to the right.
+- Messages are in the order they are written, except where a succession between events (`first a.e1 then b.e2;`) puts one before another. A succession between events is a dashed open arrow; on one lifeline it is a bracket beside the events.
+
 ## Language server
 
 The extension uses the fork [anwestm/sysml-v2-lsp](https://github.com/anwestm/sysml-v2-lsp)
-(branch `fix/model-export`), vendored as `vendor/sysml-v2-lsp-<version>.tgz`.
+(branch `main`), vendored as `vendor/sysml-v2-lsp-<version>.tgz`.
 After changing the fork (checked out next to this repository), rebuild and
 vendor it with `npm run lsp:vendor`, then `npm run fixtures:update`.
 
@@ -172,6 +187,7 @@ The fork adds to `sysml/model` what the diagrams need:
 - Connector ends with their names (roles) and multiplicities (`ends` on connections, also n-ary ones; `sourceMultiplicity`/`targetMultiplicity` on `connection` relationships).
 - Metadata usages in a body with their values (`metadata` on elements: `@ProjectInfo { author = "…"; }`).
 - Alias targets (`aliasTarget`).
+- Send and accept action usages (kinds `send action`, `accept action`) with `actionExpression`, what they send or accept as written, and `stateAction` for a state's `entry send …` / `do accept …`.
 - State actions (`stateActions` on states, `stateAction` on their perform action usages) and transitions' `trigger`, `guard` and `effect`; transitions written after a state (`state s; accept T then t;`) and entry transitions (`entryTransition`).
 - Successions in action bodies (`first a then b;`, `then x;` after a node, `if g then x;`, `else x;`, `succession first a if g then b;`) and state bodies (`state a; then state b;`): `succession` relationships with `ownerId`, `guard` and `isElse`. Unnamed nodes are numbered by keyword (`decide#1`, `terminate#1`).
 - Parallel states (`isParallel`).

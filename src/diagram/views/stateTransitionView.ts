@@ -20,7 +20,7 @@
 
 import type { ModelConnection, ModelElement, ModelIndex } from '../model/modelIndex';
 import type { Production } from '../notation/catalogue';
-import type { LabelContext } from '../notation/labels';
+import { actionExpressionSegments, type LabelContext } from '../notation/labels';
 import { line, seg, type TextLine, type TextSegment } from '../notation/text';
 import { elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
 import type { DiagramGraph, EdgeLabel, GraphCompartment, GraphEdge, GraphNode } from './graph';
@@ -122,11 +122,18 @@ function stateActions(index: ModelIndex, state: ModelElement): TextLine[] {
     const order = { entry: 0, do: 1, exit: 2 };
     return index.features(state.id)
         .map(entry => entry.element)
-        .filter((element): element is ModelElement & { stateAction: 'entry' | 'do' | 'exit' } => !!element.stateAction && !!element.name)
+        .filter((element): element is ModelElement & { stateAction: 'entry' | 'do' | 'exit' } =>
+            !!element.stateAction && (!!element.name || element.actionExpression !== undefined))
         .sort((a, b) => order[a.stateAction] - order[b.stateAction])
         .map(element => {
             // The action as written after the keyword: its own name, or the one it references (`entry action1;`).
-            const segments: TextSegment[] = [seg(element.stateAction, 'kw'), seg(' '), seg(element.name, 'name')];
+            const segments: TextSegment[] = [seg(element.stateAction, 'kw'), seg(' ')];
+            if (element.actionExpression !== undefined) {
+                // `entry send x to p`, `do accept r : Reply` (8.2.2.18.2 StateActionUsage).
+                segments.push(seg(element.kind === 'send action' ? 'send' : 'accept', 'kw'), seg(' '), ...actionExpressionSegments(element.actionExpression));
+                return { role: 'row', segments };
+            }
+            segments.push(seg(element.name, 'name'));
             if (element.hasDeclaredName && element.types.length) {
                 segments.push(seg(' : '), seg(element.types.map(type => type.text).join(', '), 'type'));
             }

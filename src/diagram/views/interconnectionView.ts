@@ -302,7 +302,7 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
             children: draft.children.map(finishNode),
         };
     };
-    return { frame: viewFrame(index, view), layout: 'interconnection', nodes: drafts.map(finishNode), edges };
+    return { frame: viewFrame(index, view), layout: 'interconnection', nodes: drafts.map(finishNode), edges: flowsOnConnections(edges) };
 }
 
 /**
@@ -371,4 +371,38 @@ export function portDirection(index: ModelIndex, port: ModelElement): 'in' | 'ou
     const direction = directions.size > 1 || directions.has('inout') ? 'inout' : directions.has('in') ? 'in' : 'out';
     if (!port.conjugated || direction === 'inout') return direction;
     return direction === 'in' ? 'out' : 'in';
+}
+
+/**
+ * A flow between the same two ports as a connection is drawn on that
+ * connection (8.2.3.16 flow-on-connection, Table 14): a flow node glyph on
+ * the line in the flow's direction, and its payload in the line's label,
+ * instead of a second line beside it.
+ */
+function flowsOnConnections(edges: GraphEdge[]): GraphEdge[] {
+    const carriers = new Map<string, number>();
+    edges.forEach((edge, i) => {
+        if (edge.production !== 'connection-graphical' && edge.production !== 'interface-connection') return;
+        carriers.set(`${edge.source}|${edge.target}`, i);
+        if (!carriers.has(`${edge.target}|${edge.source}`)) carriers.set(`${edge.target}|${edge.source}`, i);
+    });
+    const result = [...edges];
+    const carried = new Set<GraphEdge>();
+    for (const edge of edges) {
+        if (edge.production !== 'flow') continue;
+        const i = carriers.get(`${edge.source}|${edge.target}`);
+        if (i === undefined) continue;
+        const carrier = result[i];
+        const forward = carrier.source === edge.source;
+        const flowLines = edge.labels.flatMap(label => label.lines);
+        const center = carrier.labels.find(label => label.placement === 'center');
+        const labels = flowLines.length
+            ? center
+                ? carrier.labels.map(label => label === center ? { ...label, lines: [...label.lines, ...flowLines] } : label)
+                : [...carrier.labels, { placement: 'center' as const, lines: flowLines }]
+            : carrier.labels;
+        result[i] = { ...carrier, labels, flows: [...carrier.flows ?? [], { forward, ...(edge.elementId ? { elementId: edge.elementId } : {}) }] };
+        carried.add(edge);
+    }
+    return result.filter(edge => !carried.has(edge));
 }

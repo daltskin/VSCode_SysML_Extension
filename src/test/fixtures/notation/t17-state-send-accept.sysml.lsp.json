@@ -1,0 +1,455 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 17,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "item def",
+     "language": "sysml",
+     "name": "Ping",
+     "declaredName": "Ping",
+     "declaredShortName": null,
+     "displayName": "Ping",
+     "symbolId": "e15f661a-6376-5fc5-90cd-54bd3294d94a",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 2,
+       "character": 18
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "item def",
+     "language": "sysml",
+     "name": "Pong",
+     "declaredName": "Pong",
+     "declaredShortName": null,
+     "displayName": "Pong",
+     "symbolId": "ed9df063-5a92-5e8b-aa17-6792052c1d61",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 18
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Peer",
+     "declaredName": "Peer",
+     "declaredShortName": null,
+     "displayName": "Peer",
+     "symbolId": "2d8b6bd9-7845-5fce-9f28-c75b7c823c43",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 18
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "state def",
+     "language": "sysml",
+     "name": "Link",
+     "declaredName": "Link",
+     "declaredShortName": null,
+     "displayName": "Link",
+     "symbolId": "9937b8ce-894a-5962-b75c-47bb279376ed",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 13,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "peer",
+       "declaredName": "peer",
+       "declaredShortName": null,
+       "displayName": "peer",
+       "symbolId": "5e74d336-c8df-5efa-afe2-3ee4c84416b0",
+       "range": {
+        "start": {
+         "line": 6,
+         "character": 8
+        },
+        "end": {
+         "line": 6,
+         "character": 25
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Peer"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "peer",
+         "sourceId": "5e74d336-c8df-5efa-afe2-3ee4c84416b0",
+         "target": "Peer",
+         "targetId": "2d8b6bd9-7845-5fce-9f28-c75b7c823c43"
+        }
+       ]
+      },
+      {
+       "type": "state",
+       "language": "sysml",
+       "name": "waiting",
+       "declaredName": "waiting",
+       "declaredShortName": null,
+       "displayName": "waiting",
+       "symbolId": "f98cb763-8731-5e89-9367-b728bddcd834",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 8
+        },
+        "end": {
+         "line": 11,
+         "character": 9
+        }
+       },
+       "children": [
+        {
+         "type": "send action",
+         "language": "sysml",
+         "name": "",
+         "declaredName": null,
+         "declaredShortName": null,
+         "displayName": "send Ping() to peer",
+         "symbolId": "e402bf23-bbfd-5bc4-ae76-96ad5f5b9ece",
+         "range": {
+          "start": {
+           "line": 8,
+           "character": 18
+          },
+          "end": {
+           "line": 8,
+           "character": 38
+          }
+         },
+         "children": [],
+         "attributes": {
+          "actionExpression": "Ping() to peer",
+          "isAnonymous": true,
+          "stateAction": "entry"
+         },
+         "relationships": []
+        },
+        {
+         "type": "accept action",
+         "language": "sysml",
+         "name": "pong",
+         "declaredName": "pong",
+         "declaredShortName": null,
+         "displayName": "pong",
+         "symbolId": "02c4ac15-b936-5045-ae45-8261d02f2b0e",
+         "range": {
+          "start": {
+           "line": 9,
+           "character": 15
+          },
+          "end": {
+           "line": 9,
+           "character": 34
+          }
+         },
+         "children": [],
+         "attributes": {
+          "partType": "Pong",
+          "actionExpression": "pong : Pong",
+          "stateAction": "do"
+         },
+         "relationships": []
+        },
+        {
+         "type": "perform action",
+         "language": "sysml",
+         "name": "action1",
+         "declaredName": null,
+         "declaredShortName": null,
+         "displayName": "action1",
+         "symbolId": "804ee477-5899-5600-acea-e69537ae3141",
+         "range": {
+          "start": {
+           "line": 10,
+           "character": 17
+          },
+          "end": {
+           "line": 10,
+           "character": 25
+          }
+         },
+         "children": [],
+         "attributes": {
+          "stateAction": "exit"
+         },
+         "relationships": [
+          {
+           "type": "referenceSubsetting",
+           "language": "kerml",
+           "source": "action1",
+           "sourceId": "804ee477-5899-5600-acea-e69537ae3141",
+           "target": "action1",
+           "targetId": "a98d6808-0bcd-566d-ab75-839ab7a5e059"
+          }
+         ]
+        }
+       ],
+       "attributes": {},
+       "relationships": [],
+       "stateActions": [
+        {
+         "kind": "entry",
+         "text": "send Ping() to peer"
+        },
+        {
+         "kind": "do",
+         "text": "accept pong : Pong"
+        },
+        {
+         "kind": "exit",
+         "text": "action1"
+        }
+       ]
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "action1",
+       "declaredName": "action1",
+       "declaredShortName": null,
+       "displayName": "action1",
+       "symbolId": "a98d6808-0bcd-566d-ab75-839ab7a5e059",
+       "range": {
+        "start": {
+         "line": 12,
+         "character": 8
+        },
+        "end": {
+         "line": 12,
+         "character": 23
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 14,
+       "character": 4
+      },
+      "end": {
+       "line": 16,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::StateTransitionView",
+      "exposeTargets": "Link"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::StateTransitionView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "peer",
+   "sourceId": "5e74d336-c8df-5efa-afe2-3ee4c84416b0",
+   "target": "Peer",
+   "targetId": "2d8b6bd9-7845-5fce-9f28-c75b7c823c43"
+  },
+  {
+   "type": "referenceSubsetting",
+   "language": "kerml",
+   "source": "action1",
+   "sourceId": "804ee477-5899-5600-acea-e69537ae3141",
+   "target": "action1",
+   "targetId": "a98d6808-0bcd-566d-ab75-839ab7a5e059"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::StateTransitionView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Fixture::Ping": {
+   "qualifiedName": "Fixture::Ping",
+   "simpleName": "Ping",
+   "kind": "item def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Pong": {
+   "qualifiedName": "Fixture::Pong",
+   "simpleName": "Pong",
+   "kind": "item def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Peer": {
+   "qualifiedName": "Fixture::Peer",
+   "simpleName": "Peer",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Link": {
+   "qualifiedName": "Fixture::Link",
+   "simpleName": "Link",
+   "kind": "state def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "peer",
+     "kind": "PartUsage",
+     "type": "Peer",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "waiting",
+     "kind": "StateUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "action1",
+     "kind": "ActionUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::Link::peer": {
+   "qualifiedName": "Fixture::Link::peer",
+   "simpleName": "peer",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Peer"
+   ],
+   "specializes": [
+    "Peer"
+   ],
+   "features": []
+  },
+  "Fixture::Link::waiting::action1": {
+   "qualifiedName": "Fixture::Link::waiting::action1",
+   "simpleName": "action1",
+   "kind": "perform action",
+   "isLibraryType": false,
+   "specializationChain": [
+    "action1"
+   ],
+   "specializes": [
+    "action1"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::StateTransitionView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::StateTransitionView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

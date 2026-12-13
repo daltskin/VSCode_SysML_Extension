@@ -21,6 +21,7 @@ const USAGES: Readonly<Record<string, Production>> = {
     'perform action': 'perform-action-usage', 'state': 'state', 'exhibit state': 'exhibit-state-usage',
     'calc': 'calc', 'constraint': 'constraint', 'requirement': 'requirement', 'use case': 'use-case',
     'view': 'view', 'viewpoint': 'viewpoint', 'occurrence': 'occurrence',
+    'send action': 'send-action-node', 'accept action': 'accept-action-node',
     'actor': 'actor', 'subject': 'subject', 'stakeholder': 'stakeholder', 'include use case': 'include-use-case-usage',
 };
 
@@ -39,6 +40,7 @@ export function nodeProduction(element: ModelElement): Production {
 const COMPARTMENTS: Readonly<Record<string, Production>> = {
     'attribute': 'attributes-compartment', 'port': 'ports-compartment', 'part': 'parts-compartment',
     'item': 'items-compartment', 'perform action': 'perform-actions-compartment', 'action': 'actions-compartment',
+    'send action': 'actions-compartment', 'accept action': 'actions-compartment',
     'state': 'states-compartment', 'exhibit state': 'exhibit-states-compartment',
     'connection': 'connections-compartment', 'interface': 'interfaces-compartment', 'flow': 'flows-compartment',
     'occurrence': 'occurrences-compartment', 'requirement': 'requirements-compartment',

@@ -70,13 +70,16 @@ class ActionFlow {
         const features = this.index.features(root.id)
             .filter(entry => passesFilters(entry.element, this.view.filters))
             .map(entry => entry.element);
-        const children = features.filter(element => isFlowNode(element) && (element.name || element.kind in CONTROL_NODES));
+        const children = features.filter(element => isFlowNode(element)
+            && (element.name || element.kind in CONTROL_NODES || element.actionExpression !== undefined));
         const nodeContext: LabelContext = { ...this.context, shown: new Set([...this.context.shown ?? [], root.id]) };
         const childNodes = new Map<string, GraphNode>();
         const unnamed = new Map<string, ModelElement[]>();
         for (const child of children) {
             const childId = `${id}.${child.name || `#${child.symbolId ?? childNodes.size}`}`;
-            if (!child.name) unnamed.set(child.kind, [...unnamed.get(child.kind) ?? [], child]);
+            // Numbered by keyword as the language server names them: `decide#1`, `send#1`, `accept#1`.
+            const keyword = child.kind.replace(/^(send|accept) action$/, '$1');
+            if (!child.name) unnamed.set(keyword, [...unnamed.get(keyword) ?? [], child]);
             // A subaction is named within the action, also one inherited from its definition (`brake : Brake`).
             const childContext: LabelContext = child.ownerId ? { ...nodeContext, shown: new Set([...nodeContext.shown ?? [], child.ownerId]) } : nodeContext;
             childNodes.set(child.id, this.childNode(child, childId, childContext));

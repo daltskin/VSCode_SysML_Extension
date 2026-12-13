@@ -83,8 +83,9 @@ Problems panel. Its tooltip has the file, element count and Model Complexity Ind
 
 ## Diagrams
 
-Four of the SysML v2 standard views are drawn. Each is available for an element (the automatic views),
-for a `view` usage in the model (with its `expose` members and `filter`), and in Markdown.
+Five of the SysML v2 standard views are drawn: General, Interconnection, Action Flow, State Transition and
+Sequence. Each is available for an element (the automatic views), for a `view` usage in the model (with its
+`expose` members and `filter`), and in Markdown.
 
 <table>
 <tr>
@@ -110,6 +111,14 @@ for a `view` usage in the model (with its `expose` members and `filter`), and in
   carries a rake mark; double-click it to open that diagram. Its context menu has **Open Definition
   Diagram**, **Open Element Diagram** and **Show Usages…**, and the breadcrumb under the toolbar leads back
   to the owners. The same holds for states and parts.
+- **Sequence View.** An occurrence or part with messages (`message request of Req from client.e1 to server.e2;`)
+  gets a Sequence View: a lifeline per part, messages in order, and successions between events as dashed
+  arrows.
+- **Use cases, send and accept actions, flows on connections.** Actors are stick figures, subjects and
+  actors are linked to their use case, and `include use case` is an «include» arrow. Send and accept
+  actions carry their flag and what they send or accept (`req to server`, `scene : Scene via viewPort`),
+  also as `entry send …` / `do accept …` in a state. A flow between the same ports as a connection is an
+  arrowhead on that connection, with its payload in the label.
 - **Validation.** Elements with errors from the language server are marked in the diagram.
 
 ### Themes and your own CSS
