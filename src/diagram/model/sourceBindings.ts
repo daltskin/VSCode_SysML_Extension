@@ -9,6 +9,7 @@
  */
 
 import type { RangeDTO } from '../../providers/sysmlModelTypes';
+import { blankedBody, lineOf, lineStarts, offsetOf } from './sourceText';
 
 export interface SourceBinding {
     readonly name?: string;
@@ -26,19 +27,8 @@ const BINDING = /\b(?:binding\b([^;{}=]*?))?\bbind\s+([^=;{}]+?)\s*=\s*([^;{}]+?
  */
 export function bindingsInBody(text: string, range: RangeDTO, excluded: readonly RangeDTO[]): SourceBinding[] {
     const starts = lineStarts(text);
-    const offset = (position: RangeDTO['start']): number =>
-        Math.min(text.length, (starts[position.line] ?? text.length) + position.character);
-    const begin = offset(range.start);
-    const end = offset(range.end);
-    const body = text.slice(begin, end).split('');
-    const blank = (from: number, to: number): void => {
-        for (let i = Math.max(0, from); i < Math.min(body.length, to); i++) if (body[i] !== '\n' && body[i] !== '\r') body[i] = ' ';
-    };
-    for (const child of excluded) blank(offset(child.start) - begin, offset(child.end) - begin);
-    let source = body.join('');
-    source = source.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\r\n]/g, ' '))
-        .replace(/\/\/[^\r\n]*/g, comment => ' '.repeat(comment.length))
-        .replace(/"(?:[^"\\]|\\.)*"/g, literal => ' '.repeat(literal.length));
+    const begin = offsetOf(text, starts, range.start);
+    const source = blankedBody(text, range, excluded);
     // Only statements inside the element's body, not in its declaration.
     const open = source.indexOf('{');
     if (open < 0) return [];
@@ -58,16 +48,4 @@ export function bindingsInBody(text: string, range: RangeDTO, excluded: readonly
 
 function clean(path: string): string {
     return path.replace(/\s+/g, '');
-}
-
-function lineStarts(text: string): number[] {
-    const starts = [0];
-    for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
-    return starts;
-}
-
-function lineOf(starts: readonly number[], offset: number): number {
-    let line = 0;
-    while (line + 1 < starts.length && starts[line + 1] <= offset) line++;
-    return line;
 }

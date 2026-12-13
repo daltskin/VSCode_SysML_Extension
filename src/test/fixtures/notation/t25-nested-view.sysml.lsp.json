@@ -11,11 +11,11 @@
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
-     "line": 2,
+     "line": 3,
      "character": 0
     },
     "end": {
-     "line": 26,
+     "line": 40,
      "character": 1
     }
    },
@@ -30,11 +30,11 @@
      "symbolId": "b03150b1-c0a1-5363-9123-fcdf54e22cd8",
      "range": {
       "start": {
-       "line": 3,
+       "line": 4,
        "character": 4
       },
       "end": {
-       "line": 3,
+       "line": 4,
        "character": 21
       }
      },
@@ -52,11 +52,11 @@
      "symbolId": "0e0cd159-d2b0-5935-9924-f42cf6da397e",
      "range": {
       "start": {
-       "line": 4,
+       "line": 5,
        "character": 4
       },
       "end": {
-       "line": 4,
+       "line": 5,
        "character": 18
       }
      },
@@ -74,11 +74,11 @@
      "symbolId": "4ea7200f-bfa2-59c0-bbb5-0f4a6ec59e78",
      "range": {
       "start": {
-       "line": 5,
+       "line": 6,
        "character": 4
       },
       "end": {
-       "line": 5,
+       "line": 6,
        "character": 19
       }
      },
@@ -96,11 +96,11 @@
      "symbolId": "64db6668-90a2-5b44-bd5d-71aa0d681ae1",
      "range": {
       "start": {
-       "line": 6,
+       "line": 7,
        "character": 4
       },
       "end": {
-       "line": 18,
+       "line": 19,
        "character": 5
       }
      },
@@ -115,11 +115,11 @@
        "symbolId": "8cae189c-b74e-5ea4-a054-e7acd005ce86",
        "range": {
         "start": {
-         "line": 7,
+         "line": 8,
          "character": 8
         },
         "end": {
-         "line": 7,
+         "line": 8,
          "character": 44
         }
        },
@@ -147,11 +147,11 @@
        "symbolId": "7c88f92a-2157-5322-960b-43b8d40c2298",
        "range": {
         "start": {
-         "line": 8,
+         "line": 9,
          "character": 8
         },
         "end": {
-         "line": 12,
+         "line": 13,
          "character": 9
         }
        },
@@ -166,11 +166,11 @@
          "symbolId": "6275f0e4-6457-53d1-949d-609472a2daa9",
          "range": {
           "start": {
-           "line": 9,
+           "line": 10,
            "character": 12
           },
           "end": {
-           "line": 9,
+           "line": 10,
            "character": 34
           }
          },
@@ -199,11 +199,11 @@
          "symbolId": "7ca6f70b-f2e1-5924-8968-a9dc45cbd54f",
          "range": {
           "start": {
-           "line": 10,
+           "line": 11,
            "character": 12
           },
           "end": {
-           "line": 10,
+           "line": 11,
            "character": 39
           }
          },
@@ -233,11 +233,11 @@
          "symbolId": "f64fe212-4d72-5980-9a37-f7eed1cb4bb0",
          "range": {
           "start": {
-           "line": 11,
+           "line": 12,
            "character": 12
           },
           "end": {
-           "line": 11,
+           "line": 12,
            "character": 44
           }
          },
@@ -261,11 +261,11 @@
        "symbolId": "8abd685a-6c42-5974-9993-f34492b23ccd",
        "range": {
         "start": {
-         "line": 13,
+         "line": 14,
          "character": 8
         },
         "end": {
-         "line": 17,
+         "line": 18,
          "character": 9
         }
        },
@@ -280,11 +280,11 @@
          "symbolId": "be2ad4d4-ac37-5fd1-b17e-56e133b2cd7c",
          "range": {
           "start": {
-           "line": 14,
+           "line": 15,
            "character": 12
           },
           "end": {
-           "line": 14,
+           "line": 15,
            "character": 33
           }
          },
@@ -313,11 +313,11 @@
          "symbolId": "198b5c03-e98e-53b5-8e1b-d8f151adffd2",
          "range": {
           "start": {
-           "line": 15,
+           "line": 16,
            "character": 12
           },
           "end": {
-           "line": 15,
+           "line": 16,
            "character": 38
           }
          },
@@ -347,11 +347,11 @@
          "symbolId": "687d7072-6d80-5e11-b285-65d4549583fd",
          "range": {
           "start": {
-           "line": 16,
+           "line": 17,
            "character": 12
           },
           "end": {
-           "line": 16,
+           "line": 17,
            "character": 42
           }
          },
@@ -390,11 +390,11 @@
      "symbolId": "8e8fe56b-a10f-5767-a4d8-2d66be40bf61",
      "range": {
       "start": {
-       "line": 19,
+       "line": 20,
        "character": 4
       },
       "end": {
-       "line": 21,
+       "line": 22,
        "character": 5
       }
      },
@@ -409,11 +409,11 @@
        "symbolId": "ac4fb322-6dc3-57d2-8845-a0f7f620ef28",
        "range": {
         "start": {
-         "line": 20,
+         "line": 21,
          "character": 15
         },
         "end": {
-         "line": 20,
+         "line": 21,
          "character": 47
         }
        },
@@ -448,6 +448,225 @@
      ]
     },
     {
+     "type": "enum def",
+     "language": "sysml",
+     "name": "StatusKind",
+     "declaredName": "StatusKind",
+     "declaredShortName": null,
+     "displayName": "StatusKind",
+     "symbolId": "df858b58-0f2d-5d0b-8278-41fbda93c928",
+     "range": {
+      "start": {
+       "line": 23,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 44
+      }
+     },
+     "children": [
+      {
+       "type": "enum",
+       "language": "sysml",
+       "name": "Draft",
+       "declaredName": "Draft",
+       "declaredShortName": null,
+       "displayName": "Draft",
+       "symbolId": "0faeaa6d-92a3-578b-877c-156ba9fccbd4",
+       "range": {
+        "start": {
+         "line": 23,
+         "character": 26
+        },
+        "end": {
+         "line": 23,
+         "character": 32
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "enum",
+       "language": "sysml",
+       "name": "Approved",
+       "declaredName": "Approved",
+       "declaredShortName": null,
+       "displayName": "Approved",
+       "symbolId": "61442bea-7edf-523d-adcb-7ee1a7eda699",
+       "range": {
+        "start": {
+         "line": 23,
+         "character": 33
+        },
+        "end": {
+         "line": 23,
+         "character": 42
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "metadata def",
+     "language": "sysml",
+     "name": "ProjectInfo",
+     "declaredName": "ProjectInfo",
+     "declaredShortName": null,
+     "displayName": "ProjectInfo",
+     "symbolId": "ae88e7de-4ebc-509b-8c9c-cf2ef10fefc8",
+     "range": {
+      "start": {
+       "line": 24,
+       "character": 4
+      },
+      "end": {
+       "line": 29,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "projectName",
+       "declaredName": "projectName",
+       "declaredShortName": null,
+       "displayName": "projectName",
+       "symbolId": "b97d937d-3b92-581e-8dba-5201d8646538",
+       "range": {
+        "start": {
+         "line": 25,
+         "character": 8
+        },
+        "end": {
+         "line": 25,
+         "character": 53
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "ScalarValues::String"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "projectName",
+         "sourceId": "b97d937d-3b92-581e-8dba-5201d8646538",
+         "target": "ScalarValues::String"
+        }
+       ]
+      },
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "modifiedAt",
+       "declaredName": "modifiedAt",
+       "declaredShortName": null,
+       "displayName": "modifiedAt",
+       "symbolId": "f09fd016-37d4-50df-a273-03c9c1454bb2",
+       "range": {
+        "start": {
+         "line": 26,
+         "character": 8
+        },
+        "end": {
+         "line": 26,
+         "character": 52
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "ScalarValues::String"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "modifiedAt",
+         "sourceId": "f09fd016-37d4-50df-a273-03c9c1454bb2",
+         "target": "ScalarValues::String"
+        }
+       ]
+      },
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "author",
+       "declaredName": "author",
+       "declaredShortName": null,
+       "displayName": "author",
+       "symbolId": "ba6f14ab-1269-51d4-b0d2-f62f202901f8",
+       "range": {
+        "start": {
+         "line": 27,
+         "character": 8
+        },
+        "end": {
+         "line": 27,
+         "character": 48
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "ScalarValues::String"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "author",
+         "sourceId": "ba6f14ab-1269-51d4-b0d2-f62f202901f8",
+         "target": "ScalarValues::String"
+        }
+       ]
+      },
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "status",
+       "declaredName": "status",
+       "declaredShortName": null,
+       "displayName": "status",
+       "symbolId": "6c53a484-4ce8-5aa0-a582-b71f3f3d7ed5",
+       "range": {
+        "start": {
+         "line": 28,
+         "character": 8
+        },
+        "end": {
+         "line": 28,
+         "character": 38
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "StatusKind"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "status",
+         "sourceId": "6c53a484-4ce8-5aa0-a582-b71f3f3d7ed5",
+         "target": "StatusKind",
+         "targetId": "df858b58-0f2d-5d0b-8278-41fbda93c928"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
      "type": "view",
      "language": "sysml",
      "name": "vehiclePartsInterconnection",
@@ -457,11 +676,11 @@
      "symbolId": "178d29d7-bccb-5917-ac2c-3f5eb87c45c7",
      "range": {
       "start": {
-       "line": 22,
+       "line": 30,
        "character": 4
       },
       "end": {
-       "line": 25,
+       "line": 39,
        "character": 5
       }
      },
@@ -566,6 +785,35 @@
    "source": "",
    "sourceId": "ac4fb322-6dc3-57d2-8845-a0f7f620ef28",
    "target": "Views::asInterconnectionDiagram"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "projectName",
+   "sourceId": "b97d937d-3b92-581e-8dba-5201d8646538",
+   "target": "ScalarValues::String"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "modifiedAt",
+   "sourceId": "f09fd016-37d4-50df-a273-03c9c1454bb2",
+   "target": "ScalarValues::String"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "author",
+   "sourceId": "ba6f14ab-1269-51d4-b0d2-f62f202901f8",
+   "target": "ScalarValues::String"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "status",
+   "sourceId": "6c53a484-4ce8-5aa0-a582-b71f3f3d7ed5",
+   "target": "StatusKind",
+   "targetId": "df858b58-0f2d-5d0b-8278-41fbda93c928"
   },
   {
    "type": "typing",
@@ -727,6 +975,124 @@
      "isReadonly": false
     }
    ]
+  },
+  "Fixture::StatusKind": {
+   "qualifiedName": "Fixture::StatusKind",
+   "simpleName": "StatusKind",
+   "kind": "enum def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "Draft",
+     "kind": "EnumerationUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "Approved",
+     "kind": "EnumerationUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::ProjectInfo": {
+   "qualifiedName": "Fixture::ProjectInfo",
+   "simpleName": "ProjectInfo",
+   "kind": "metadata def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "projectName",
+     "kind": "AttributeUsage",
+     "type": "ScalarValues::String",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "modifiedAt",
+     "kind": "AttributeUsage",
+     "type": "ScalarValues::String",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "author",
+     "kind": "AttributeUsage",
+     "type": "ScalarValues::String",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "status",
+     "kind": "AttributeUsage",
+     "type": "StatusKind",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::ProjectInfo::projectName": {
+   "qualifiedName": "Fixture::ProjectInfo::projectName",
+   "simpleName": "projectName",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ScalarValues::String"
+   ],
+   "specializes": [
+    "ScalarValues::String"
+   ],
+   "features": []
+  },
+  "Fixture::ProjectInfo::modifiedAt": {
+   "qualifiedName": "Fixture::ProjectInfo::modifiedAt",
+   "simpleName": "modifiedAt",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ScalarValues::String"
+   ],
+   "specializes": [
+    "ScalarValues::String"
+   ],
+   "features": []
+  },
+  "Fixture::ProjectInfo::author": {
+   "qualifiedName": "Fixture::ProjectInfo::author",
+   "simpleName": "author",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ScalarValues::String"
+   ],
+   "specializes": [
+    "ScalarValues::String"
+   ],
+   "features": []
+  },
+  "Fixture::ProjectInfo::status": {
+   "qualifiedName": "Fixture::ProjectInfo::status",
+   "simpleName": "status",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StatusKind"
+   ],
+   "specializes": [
+    "StatusKind"
+   ],
+   "features": []
   },
   "Fixture::vehiclePartsInterconnection": {
    "qualifiedName": "Fixture::vehiclePartsInterconnection",

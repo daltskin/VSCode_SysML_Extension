@@ -15,12 +15,16 @@ import { renderSvg, type SvgOptions } from './render/svg';
 import { DEFAULT_NODE_OPTIONS, type NodeOptions } from './views/common';
 import { buildGeneralView } from './views/generalView';
 import { buildInterconnectionView, type InterconnectionOptions } from './views/interconnectionView';
-import type { DiagramGraph } from './views/graph';
+import type { DiagramGraph, GraphNode, GraphPort } from './views/graph';
 import type { ViewSpec } from './views/viewSpec';
 
 export interface GraphOptions extends NodeOptions, InterconnectionOptions {}
 
 export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions = DEFAULT_NODE_OPTIONS): DiagramGraph {
+    return markErrors(index, buildViewGraph(index, view, options));
+}
+
+function buildViewGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions): DiagramGraph {
     switch (view.kind) {
         case 'interconnection':
             // `render asTreeDiagram` turns an interconnection view into a tree.
@@ -31,6 +35,15 @@ export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: Gr
         default:
             return buildGeneralView(index, view, options);
     }
+}
+
+/** Elements with errors from the language server get `sysml-has-error`, styled by the theme. */
+function markErrors(index: ModelIndex, graph: DiagramGraph): DiagramGraph {
+    const mark = <T extends { readonly elementId?: string; readonly classes: readonly string[] }>(item: T): T =>
+        index.hasError(item.elementId) ? { ...item, classes: [...item.classes, 'sysml-has-error'] } : item;
+    const markPort = (port: GraphPort): GraphPort => ({ ...mark(port), ports: port.ports.map(markPort) });
+    const markNode = (node: GraphNode): GraphNode => ({ ...mark(node), children: node.children.map(markNode), ports: node.ports.map(markPort) });
+    return { ...graph, nodes: graph.nodes.map(markNode) };
 }
 
 export interface RenderOptions {

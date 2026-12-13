@@ -281,6 +281,42 @@
         "command": "sysml.diagrams.reload",
         "title": "Reload Diagrams",
         "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.refreshTree",
+        "title": "Refresh Diagrams",
+        "category": "SysML",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "sysml.diagrams.createView",
+        "title": "Create View…",
+        "category": "SysML",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "sysml.diagrams.back",
+        "title": "Diagram: Back",
+        "category": "SysML",
+        "icon": "$(arrow-left)"
+      },
+      {
+        "command": "sysml.diagrams.forward",
+        "title": "Diagram: Forward",
+        "category": "SysML",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "sysml.diagrams.openToSide",
+        "title": "Open to the Side",
+        "category": "SysML",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "sysml.diagrams.revealSource",
+        "title": "Go to Source",
+        "category": "SysML",
+        "icon": "$(go-to-file)"
       }
     ],
     "menus": {
@@ -299,6 +335,11 @@
           "command": "sysml.showFeatureInspector",
           "when": "resourceLangId == sysml || resourceLangId == kerml",
           "group": "sysml@1"
+        },
+        {
+          "command": "sysml.diagrams.createView",
+          "when": "(resourceLangId == sysml || resourceLangId == kerml) && config.sysml.diagrams.renderer != 'legacy'",
+          "group": "sysml@5"
         }
       ],
       "view/item/context": [
@@ -331,19 +372,44 @@
           "command": "sysml.showModelDashboard",
           "when": "view == sysmlModelExplorer && viewItem == sysmlPackage",
           "group": "sysml@2"
+        },
+        {
+          "command": "sysml.diagrams.openToSide",
+          "when": "view == sysmlDiagrams && viewItem =~ /^sysml(View|Element)$/",
+          "group": "inline@1"
+        },
+        {
+          "command": "sysml.diagrams.revealSource",
+          "when": "view == sysmlDiagrams && viewItem =~ /^sysml(View|Element)$/",
+          "group": "inline@2"
+        },
+        {
+          "command": "sysml.diagrams.openToSide",
+          "when": "view == sysmlDiagrams && viewItem =~ /^sysml(View|Element)$/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sysml.diagrams.revealSource",
+          "when": "view == sysmlDiagrams && viewItem =~ /^sysml(View|Element)$/",
+          "group": "navigation@2"
+        },
+        {
+          "command": "sysml.diagrams.createView",
+          "when": "view == sysmlDiagrams && viewItem == 'sysmlElement'",
+          "group": "navigation@3"
         }
       ],
       "editor/title": [
         {
           "command": "sysml.showVisualizer",
-          "when": "resourceLangId == sysml || resourceLangId == kerml",
+          "when": "(resourceLangId == sysml || resourceLangId == kerml) && config.sysml.diagrams.renderer == 'legacy'",
           "group": "navigation@2",
           "icon": "$(preview)"
         },
         {
           "command": "sysml.diagrams.open",
-          "when": "resourceLangId == sysml || resourceLangId == kerml",
-          "group": "navigation@3"
+          "when": "(resourceLangId == sysml || resourceLangId == kerml) && config.sysml.diagrams.renderer != 'legacy'",
+          "group": "navigation@2"
         }
       ],
       "view/title": [
@@ -361,6 +427,16 @@
           "command": "sysml.refreshModelTree",
           "when": "view == sysmlModelExplorer",
           "group": "navigation"
+        },
+        {
+          "command": "sysml.diagrams.open",
+          "when": "view == sysmlDiagrams",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sysml.diagrams.refreshTree",
+          "when": "view == sysmlDiagrams",
+          "group": "navigation@2"
         }
       ],
       "commandPalette": [
@@ -414,6 +490,26 @@
         {
           "command": "sysml.diagrams.exportPng",
           "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.back",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.forward",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.openToSide",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.revealSource",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.createView",
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
         }
       ],
       "explorer/context": [
@@ -465,6 +561,11 @@
           "id": "sysmlFeatureExplorer",
           "name": "SysML Feature Explorer",
           "when": "sysml.modelLoaded"
+        },
+        {
+          "id": "sysmlDiagrams",
+          "name": "SysML Diagrams",
+          "when": "sysml.modelLoaded && config.sysml.diagrams.renderer != 'legacy'"
         }
       ]
     },
@@ -636,6 +737,19 @@
           "default": [],
           "deprecationMessage": "This setting was not used by the language server. Use sysml.scan.skipDirectories with exact directory names instead."
         },
+        "sysml.diagrams.renderer": {
+          "type": "string",
+          "enum": [
+            "document",
+            "legacy"
+          ],
+          "enumDescriptions": [
+            "Document-style diagrams following the SysML v2 notation, with the SysML Diagrams tree (SysML: Open Diagram…).",
+            "The original Model Visualizer."
+          ],
+          "default": "document",
+          "markdownDescription": "Which diagrams the editor title button opens, and whether the **SysML Diagrams** tree is shown. Both remain available from the Command Palette."
+        },
         "sysml.diagrams.theme": {
           "type": "string",
           "enum": [
@@ -674,6 +788,20 @@
       {
         "id": "sysml-v2-mcp",
         "label": "SysML v2 Model Context"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "sysml.diagrams.back",
+        "key": "alt+left",
+        "mac": "ctrl+-",
+        "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+      },
+      {
+        "command": "sysml.diagrams.forward",
+        "key": "alt+right",
+        "mac": "ctrl+shift+-",
+        "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
       }
     ]
   },

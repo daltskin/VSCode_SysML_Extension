@@ -30,7 +30,9 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
 body { display: flex; flex-direction: column; background: var(--vscode-editor-background, #ffffff); color: var(--vscode-foreground, #333333); font-family: var(--vscode-font-family, "Segoe UI", sans-serif); font-size: 12px; }
 #toolbar { display: flex; gap: 4px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--vscode-panel-border, #dddddd); }
 #toolbar button { background: var(--vscode-button-secondaryBackground, #e5e5e5); color: var(--vscode-button-secondaryForeground, #333333); border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; padding: 2px 8px; cursor: pointer; font-size: 11px; }
-#toolbar button:hover { background: var(--vscode-button-secondaryHoverBackground, #d5d5d5); }
+#toolbar button:hover:not(:disabled) { background: var(--vscode-button-secondaryHoverBackground, #d5d5d5); }
+#toolbar button:disabled { opacity: 0.4; cursor: default; }
+#toolbar .separator { width: 1px; align-self: stretch; margin: 0 4px; background: var(--vscode-panel-border, #dddddd); }
 #status { margin-left: 8px; opacity: 0.8; }
 #viewport { flex: 1; position: relative; overflow: hidden; cursor: default; background: var(--vscode-editorWidget-background, #eeeeee); }
 #viewport.panning { cursor: grabbing; }
@@ -45,6 +47,9 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 </head>
 <body>
 <div id="toolbar">
+<button id="back" title="Back (Alt+←)" aria-label="Back" disabled>&#8592;</button>
+<button id="forward" title="Forward (Alt+→)" aria-label="Forward" disabled>&#8594;</button>
+<span class="separator"></span>
 <button id="fit" title="Fit diagram to window (Ctrl+0)">Fit</button>
 <button id="actual" title="Zoom to 100%">100%</button>
 <button id="export-svg" title="Export as SVG with the current stylesheet">Export SVG</button>
