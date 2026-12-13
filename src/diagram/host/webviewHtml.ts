@@ -32,6 +32,8 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 #toolbar button { background: var(--vscode-button-secondaryBackground, #e5e5e5); color: var(--vscode-button-secondaryForeground, #333333); border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; padding: 2px 8px; cursor: pointer; font-size: 11px; }
 #toolbar button:hover:not(:disabled) { background: var(--vscode-button-secondaryHoverBackground, #d5d5d5); }
 #toolbar button:disabled { opacity: 0.4; cursor: default; }
+#live-badge { color: var(--vscode-charts-green, #388a34); font-size: 11px; font-weight: 600; margin-right: 2px; }
+[hidden] { display: none !important; }
 #toolbar .separator { width: 1px; align-self: stretch; margin: 0 4px; background: var(--vscode-panel-border, #dddddd); }
 #status { margin-left: 8px; opacity: 0.8; }
 #breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 2px 8px; min-height: 18px; border-bottom: 1px solid var(--vscode-panel-border, #dddddd); font-size: 11px; }
@@ -57,6 +59,8 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 </head>
 <body>
 <div id="toolbar">
+<span id="live-badge" hidden title="This diagram follows the cursor in the editor">&#9679; Live</span>
+<button id="lock-live" hidden title="Keep this diagram: stop following the cursor (the next live diagram opens in a new tab)">Lock</button>
 <button id="back" title="Back (Alt+←)" aria-label="Back" disabled>&#8592;</button>
 <button id="forward" title="Forward (Alt+→)" aria-label="Forward" disabled>&#8594;</button>
 <span class="separator"></span>

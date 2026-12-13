@@ -22,3 +22,8 @@ package CallTest {
         action hold : Brake;
     }
 }
+package Views {
+    view overview : GeneralView {
+        expose CallTest::*;
+    }
+}

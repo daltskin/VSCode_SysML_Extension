@@ -13,11 +13,13 @@
  *   usage's.
  * - `usagesOf`: where a definition is used ("called").
  * - `breadcrumb`: the owners of a view's element, each with its own view.
+ * - `liveViewFor`: the view a live diagram shows for the element at the
+ *   cursor.
  */
 
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { shortLabel } from '../notation/labels';
-import { automaticView, defaultViewKind, type ViewKind, type ViewSpec } from './viewSpec';
+import { automaticView, defaultViewKind, viewSpecOf, type ViewKind, type ViewSpec } from './viewSpec';
 
 /** Whether a feature appears inside an element's standard view of this kind. */
 function isContent(kind: ViewKind, feature: ModelElement): boolean {
@@ -56,6 +58,31 @@ export function definitionOf(index: ModelIndex, element: ModelElement): ModelEle
     return undefined;
 }
 
+/** Whether the element's standard view shows features of its own, not only ones inherited from its definition. */
+export function hasOwnDecomposition(index: ModelIndex, element: ModelElement): boolean {
+    return contents(index, element).some(entry => !entry.inherited);
+}
+
+/**
+ * The view a live diagram shows when the cursor is on this element: the
+ * innermost view declaration around it, or the innermost element whose
+ * standard view shows something of its own (a package, an action with
+ * subactions, a part with parts, a state with substates). So a line such as
+ * `action sense;` or `action brake : Brake;` (a call: everything inside is
+ * Brake's) keeps the diagram of the action around it, with the line's
+ * element selected, and the diagram changes only on entering another
+ * element with a diagram of its own.
+ */
+export function liveViewFor(index: ModelIndex, element: ModelElement | undefined): ViewSpec | undefined {
+    for (let current = element; current; current = index.owner(current)) {
+        if (current.kind === 'view') return viewSpecOf(index, current);
+        const kind = defaultViewKind(current);
+        if (!kind) continue;
+        if (kind === 'general' || hasOwnDecomposition(index, current)) return automaticView(index, current);
+    }
+    return undefined;
+}
+
 export interface DrillTargets {
     /** The element's own standard view. */
     readonly usage?: ViewSpec;
@@ -76,7 +103,7 @@ export function drillTargets(index: ModelIndex, element: ModelElement): DrillTar
     const def = definitionOf(index, element);
     const definition = def ? automaticView(index, def) : undefined;
     if (!definition || !def) return { usage, preferred: usage };
-    const own = contents(index, element).some(entry => !entry.inherited);
+    const own = hasOwnDecomposition(index, element);
     return { usage, definition, preferred: own || !hasDecomposition(index, def) ? usage : definition };
 }
 

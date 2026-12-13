@@ -145,6 +145,22 @@ async function run() {
         assert.match(exported, /<style>[\s\S]*--sysml-font-size: 18px/);
         assert.ok(!/class="[^"]*sysml-selected/.test(exported), 'selection is not exported');
 
+        // The live diagram: a badge and a Lock button, and a reveal sent with a render waits for it.
+        assert.equal(await page.evaluate(() => document.getElementById('lock-live').hidden), true, 'no Lock button on an ordinary diagram');
+        await page.evaluate(() => window.postMessage({ type: 'live', live: true }, '*'));
+        await page.waitForFunction(() => !document.getElementById('lock-live').hidden && !document.getElementById('live-badge').hidden);
+        await page.evaluate(() => { window.hostMessages = []; document.getElementById('lock-live').click(); });
+        assert.ok(await page.evaluate(() => window.hostMessages.some(m => m.type === 'lockLive')), 'Lock asks the host to lock the live diagram');
+        await page.evaluate(({ graph, styles }) => {
+            window.hostMessages = [];
+            window.postMessage(styles, '*');
+            window.postMessage({ type: 'render', graph, settings: { lineJumps: true }, preserveView: false }, '*');
+            window.postMessage({ type: 'reveal', elementIds: ['CallTest::Drive::brake'] }, '*');
+        }, { graph: calls, styles: stylesFor('document') });
+        await page.waitForFunction(() => window.hostMessages.some(m => m.type === 'rendered'));
+        assert.ok(await page.evaluate(() => !!document.querySelector('#stage [data-element="CallTest::Drive::brake"].sysml-selected')),
+            'an element revealed while the diagram is laid out is selected once it is drawn');
+
         assert.deepEqual(errors, [], 'no page errors');
         console.log('diagram theme tests passed');
     } finally {

@@ -70,6 +70,7 @@ function fit(): void {
 
 async function render(next: Current, preserveView: boolean): Promise<void> {
     const token = ++renderToken;
+    rendering = true;
     current = next;
     const { graph, lineJumps, positions } = next;
     probe.setAttribute('class', `sysml-diagram ${themeClass}`);
@@ -85,12 +86,15 @@ async function render(next: Current, preserveView: boolean): Promise<void> {
         laidOut = result.layout;
         markMovable(next);
         if (selectedId) select(selectedId, false);
-        if (pendingReveal && revealNow(pendingReveal)) pendingReveal = undefined;
         if (firstRender || !preserveView) fit(); else applyView();
+        rendering = false;
+        if (pendingReveal) revealNow(pendingReveal);
+        pendingReveal = undefined;
         status.textContent = '';
         post({ type: 'rendered', nodes: result.scene.nodes.length, edges: result.scene.edges.length, width: result.scene.width, height: result.scene.height });
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        if (token === renderToken) rendering = false;
         status.textContent = `Layout failed: ${message}`;
         post({ type: 'error', message });
     }
@@ -115,6 +119,8 @@ function select(elementId: string | undefined, scroll: boolean): void {
 }
 
 let pendingReveal: readonly string[] | undefined;
+/** A render is being laid out: a reveal waits for it, as it may be of an element not drawn yet. */
+let rendering = false;
 
 function revealNow(elementIds: readonly string[]): boolean {
     const shown = elementIds.find(id => stage.querySelector(`[data-element="${CSS.escape(id)}"]`));
@@ -204,10 +210,14 @@ window.addEventListener('message', event => {
             break;
         case 'reveal':
             // The editor's element, else the nearest owner the diagram shows; after the next render if not drawn yet.
-            if (!revealNow(message.elementIds)) pendingReveal = message.elementIds;
+            if (rendering || !revealNow(message.elementIds)) pendingReveal = message.elementIds;
             break;
         case 'breadcrumb':
             showBreadcrumb(message.crumbs);
+            break;
+        case 'live':
+            liveBadge.hidden = !message.live;
+            lockButton.hidden = !message.live;
             break;
         case 'history':
             backButton.disabled = !message.canGoBack;
@@ -374,6 +384,9 @@ const endMove = (event: PointerEvent): void => {
 stage.addEventListener('pointerup', endMove);
 stage.addEventListener('pointercancel', endMove);
 
+const liveBadge = document.getElementById('live-badge') as HTMLElement;
+const lockButton = document.getElementById('lock-live') as HTMLButtonElement;
+lockButton.addEventListener('click', () => post({ type: 'lockLive' }));
 const resetButton = document.getElementById('reset-layout') as HTMLButtonElement;
 resetButton.addEventListener('click', () => post({ type: 'resetLayout' }));
 

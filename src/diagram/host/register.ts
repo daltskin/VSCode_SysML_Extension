@@ -11,6 +11,7 @@ import type { LspModelProvider } from '../../providers/lspModelProvider';
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { defaultViewName, newViewEdit, viewKindsFor } from '../views/viewAuthoring';
 import type { CatalogNode } from '../views/viewCatalog';
+import { liveViewFor } from '../views/decomposition';
 import { automaticView, declaredViews, defaultViewKind, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
 import { DiagramHost } from './diagramHost';
 import { DiagramPanel, panelTitle } from './diagramPanel';
@@ -52,7 +53,7 @@ export function registerDocumentDiagrams(
         host.model.onDidChange(refreshAll),
         host.layouts.onDidChange(refreshAll),
         host.model.onDidChange(() => tree.refresh()),
-        followEditor(),
+        followEditor(host),
         vscode.languages.registerCodeActionsProvider(
             [{ language: 'sysml' }, { language: 'kerml' }],
             new CreateViewActions(host),
@@ -79,6 +80,8 @@ export function registerDocumentDiagrams(
             const picked = await pickView(index);
             if (picked) DiagramPanel.open(host, picked.id);
         }),
+        vscode.commands.registerCommand('sysml.diagrams.openLive', () => openLive(host)),
+        vscode.commands.registerCommand('sysml.diagrams.lockLive', () => DiagramPanel.livePanel?.lock()),
         vscode.commands.registerCommand('sysml.diagrams.exportSvg', () => exportActive('svg')),
         vscode.commands.registerCommand('sysml.diagrams.exportPng', () => exportActive('png')),
         vscode.commands.registerCommand('sysml.diagrams.reload', async () => {
@@ -122,20 +125,29 @@ export function registerDocumentDiagrams(
 
 /**
  * Following the editor: the element at the cursor is selected in the open
- * diagrams that show it (or the nearest owner they show).
+ * diagrams that show it (or the nearest owner they show). The live diagram
+ * also changes to the element's diagram (decomposition.ts `liveViewFor`).
  */
-function followEditor(): vscode.Disposable {
+function followEditor(host: DiagramHost): vscode.Disposable {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const sync = async (editor: vscode.TextEditor | undefined): Promise<void> => {
         if (!editor || !isModelDocument(editor.document)) return;
         const panels = DiagramPanel.all();
         if (!panels.length) return;
-        const index = panels.find(panel => panel.model)?.model;
+        const live = DiagramPanel.livePanel;
+        let index = panels.find(panel => panel.model)?.model;
+        if (live) {
+            try { index = await host.model.load(); } catch { /* keep the last rendered model */ }
+        }
         const element = index?.elementAt(editor.document.uri.toString(), editor.selection.active);
         if (!index || !element) return;
-        const ids: string[] = [];
-        for (let current: ModelElement | undefined = element; current; current = index.owner(current)) ids.push(current.id);
-        for (const panel of panels) panel.reveal(ids);
+        const ids = ownerChain(index, element);
+        for (const panel of panels) if (panel !== live) panel.reveal(ids);
+        if (!live) return;
+        // A click in a diagram moved the cursor: select, but stay on the view clicked in.
+        const view = DiagramPanel.cursorMovedByDiagram ? undefined : liveViewFor(index, element);
+        if (view) live.follow(view.id, ids);
+        else live.reveal(ids);
     };
     const schedule = (editor: vscode.TextEditor | undefined): void => {
         if (timer) clearTimeout(timer);
@@ -146,6 +158,32 @@ function followEditor(): vscode.Disposable {
         vscode.window.onDidChangeActiveTextEditor(schedule),
     ];
     return { dispose: () => { if (timer) clearTimeout(timer); subscriptions.forEach(s => s.dispose()); } };
+}
+
+/** The element and its owners, innermost first: what a diagram selects, the first it shows. */
+function ownerChain(index: ModelIndex, element: ModelElement): string[] {
+    const ids: string[] = [];
+    for (let current: ModelElement | undefined = element; current; current = index.owner(current)) ids.push(current.id);
+    return ids;
+}
+
+/**
+ * Open the live diagram beside the editor, on the diagram of the element at
+ * the cursor; else of the file's first package, else of the first view.
+ */
+async function openLive(host: DiagramHost): Promise<void> {
+    const index = await loadIndex(host);
+    if (!index) return;
+    const editor = vscode.window.activeTextEditor;
+    const uri = editor && isModelDocument(editor.document) ? editor.document.uri.toString() : undefined;
+    const element = editor && uri ? index.elementAt(uri, editor.selection.active) : undefined;
+    const fileRoot = uri ? index.roots.find(root => root.uri === uri) : undefined;
+    const view = liveViewFor(index, element) ?? liveViewFor(index, fileRoot) ?? declaredViews(index)[0];
+    if (!view) {
+        vscode.window.showInformationMessage('No diagram to show: the model has no package, part, action, state or view yet.');
+        return;
+    }
+    DiagramPanel.openLive(host, view.id, element ? ownerChain(index, element) : undefined);
 }
 
 async function showSource(element: ModelElement): Promise<void> {

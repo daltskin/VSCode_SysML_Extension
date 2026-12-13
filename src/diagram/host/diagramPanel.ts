@@ -3,6 +3,11 @@
  * with the view's name. Opening a view that already has a panel reveals it.
  * Drilling down shows the element's standard view in the same panel, with
  * Back/Forward as in a browser (Alt+←/→).
+ *
+ * The live diagram is a panel of its own, beside the editor, that shows the
+ * diagram of the element at the cursor and changes as the cursor moves
+ * (views/decomposition.ts `liveViewFor`), like Markdown's preview. Locking it
+ * makes it an ordinary panel of its view.
  */
 
 import * as vscode from 'vscode';
@@ -20,12 +25,17 @@ export class DiagramPanel implements vscode.Disposable {
     static readonly viewType = 'sysml.documentDiagram';
     private static readonly panels = new Map<string, DiagramPanel>();
     private static active: DiagramPanel | undefined;
+    private static live: DiagramPanel | undefined;
+    /** When a diagram last moved the editor's cursor to an element's source (a click). */
+    private static lastSourceJump = 0;
 
     private readonly disposables: vscode.Disposable[] = [];
     private ready = false;
     private pendingExport: 'svg' | 'png' | undefined;
     private index: ModelIndex | undefined;
     private readonly history: NavigationHistory<string>;
+    /** Elements to select once the next render is drawn. */
+    private revealAfterRender: readonly string[] | undefined;
 
     static open(host: DiagramHost, viewId: string, column = vscode.ViewColumn.Active): DiagramPanel {
         const existing = DiagramPanel.panels.get(viewId);
@@ -43,15 +53,52 @@ export class DiagramPanel implements vscode.Disposable {
         return created;
     }
 
+    /**
+     * Show the live diagram beside the editor, keeping the focus in the
+     * editor; with a view, show that view in it.
+     */
+    static openLive(host: DiagramHost, viewId: string, reveal?: readonly string[]): DiagramPanel {
+        const existing = DiagramPanel.live;
+        if (existing) {
+            existing.panel.reveal(undefined, true);
+            existing.follow(viewId, reveal ?? []);
+            return existing;
+        }
+        const panel = vscode.window.createWebviewPanel(DiagramPanel.viewType, 'SysML Live Diagram', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, {
+            enableScripts: true,
+            retainContextWhenHidden: true,
+            localResourceRoots: [vscode.Uri.joinPath(host.extensionUri, 'media')],
+        });
+        const created = new DiagramPanel(host, viewId, panel, true);
+        created.revealAfterRender = reveal;
+        DiagramPanel.live = created;
+        return created;
+    }
+
     static get activePanel(): DiagramPanel | undefined {
         return DiagramPanel.active;
     }
 
-    static all(): DiagramPanel[] {
-        return [...DiagramPanel.panels.values()];
+    /**
+     * The editor's cursor was just moved by a click in a diagram: the live
+     * diagram selects the element but stays on its view.
+     */
+    static get cursorMovedByDiagram(): boolean {
+        return Date.now() - DiagramPanel.lastSourceJump < 1000;
     }
 
-    private constructor(private readonly host: DiagramHost, viewId: string, private readonly panel: vscode.WebviewPanel) {
+    /** The live diagram, if open. */
+    static get livePanel(): DiagramPanel | undefined {
+        return DiagramPanel.live;
+    }
+
+    /** Every open panel, the live diagram included. */
+    static all(): DiagramPanel[] {
+        const panels = [...DiagramPanel.panels.values()];
+        return DiagramPanel.live ? [...panels, DiagramPanel.live] : panels;
+    }
+
+    private constructor(private readonly host: DiagramHost, viewId: string, private readonly panel: vscode.WebviewPanel, private isLive = false) {
         this.history = new NavigationHistory(viewId);
         panel.webview.html = this.html();
         panel.iconPath = vscode.Uri.joinPath(host.extensionUri, 'media', 'diagram-v2', 'diagram.svg');
@@ -64,6 +111,40 @@ export class DiagramPanel implements vscode.Disposable {
             panel.webview.onDidReceiveMessage((message: WebviewMessage) => this.onMessage(message)),
         );
         DiagramPanel.active = this;
+    }
+
+    /** Whether this is the live diagram, which follows the cursor. */
+    get live(): boolean {
+        return this.isLive;
+    }
+
+    /** The live diagram: show this view, then select the first of these elements it shows. */
+    follow(viewId: string, elementIds: readonly string[]): void {
+        if (viewId === this.viewId) {
+            this.reveal(elementIds);
+            return;
+        }
+        this.revealAfterRender = elementIds;
+        this.move(() => this.history.navigate(viewId));
+    }
+
+    /**
+     * Stop following the cursor: the live diagram becomes the ordinary panel
+     * of its view (or, if that view already has one, that panel is shown and
+     * this one closed). The next live diagram opens in a new panel.
+     */
+    lock(): void {
+        if (!this.isLive) return;
+        DiagramPanel.live = undefined;
+        this.isLive = false;
+        const existing = DiagramPanel.panels.get(this.viewId);
+        if (existing) {
+            existing.panel.reveal();
+            this.dispose();
+            return;
+        }
+        DiagramPanel.panels.set(this.viewId, this);
+        void this.refresh(true);
     }
 
     /** The view shown. */
@@ -80,13 +161,19 @@ export class DiagramPanel implements vscode.Disposable {
      * Show another view in this panel (drill-down). A view open in another
      * panel is revealed there instead.
      */
-    navigate(viewId: string): void {
-        if (viewId === this.viewId) return;
-        const other = DiagramPanel.panels.get(viewId);
-        if (other) {
-            other.panel.reveal();
+    navigate(viewId: string, reveal?: readonly string[]): void {
+        if (viewId === this.viewId) {
+            if (reveal) this.reveal(reveal);
             return;
         }
+        // The live diagram goes wherever it is sent: it is not one of the panels kept per view.
+        const other = this.isLive ? undefined : DiagramPanel.panels.get(viewId);
+        if (other) {
+            other.panel.reveal();
+            if (reveal) other.reveal(reveal);
+            return;
+        }
+        this.revealAfterRender = reveal;
         this.move(() => this.history.navigate(viewId));
     }
 
@@ -100,6 +187,11 @@ export class DiagramPanel implements vscode.Disposable {
 
     /** Change the shown view, keeping the panel registry keyed by view. */
     private move(step: () => void): void {
+        if (this.isLive) {
+            step();
+            void this.refresh(false);
+            return;
+        }
         DiagramPanel.panels.delete(this.viewId);
         step();
         // Another panel may have opened the view since it was left: keep one panel per view.
@@ -119,7 +211,7 @@ export class DiagramPanel implements vscode.Disposable {
                 this.post({ type: 'status', message: 'This view no longer exists in the model.' });
                 return;
             }
-            this.panel.title = panelTitle(view);
+            this.panel.title = this.isLive ? `Live: ${panelTitle(view)}` : panelTitle(view);
             const settings = this.host.settings();
             const graph = buildDiagramGraph(this.index, view, { showInherited: settings.showInherited, maxRows: 0 });
             const file = this.host.layouts.fileFor(this.index, this.viewId);
@@ -130,6 +222,9 @@ export class DiagramPanel implements vscode.Disposable {
             });
             this.post({ type: 'history', canGoBack: this.history.canGoBack, canGoForward: this.history.canGoForward });
             this.post({ type: 'breadcrumb', crumbs: breadcrumb(this.index, view).map(c => ({ label: c.label, ...(c.viewId ? { viewId: c.viewId } : {}) })) });
+            this.post({ type: 'live', live: this.isLive });
+            if (this.revealAfterRender) this.post({ type: 'reveal', elementIds: this.revealAfterRender });
+            this.revealAfterRender = undefined;
         } catch (error) {
             this.post({ type: 'status', message: error instanceof Error ? error.message : String(error) });
         }
@@ -191,10 +286,7 @@ export class DiagramPanel implements vscode.Disposable {
         const owner = index.owner(picked.usage);
         const view = (owner && automaticView(index, owner)) ?? automaticView(index, picked.usage);
         if (!view) return;
-        const panel = view.id === this.viewId ? this : DiagramPanel.panels.get(view.id) ?? this;
-        if (panel === this) this.navigate(view.id);
-        else panel.panel.reveal();
-        panel.reveal([picked.usage.id]);
+        this.navigate(view.id, [picked.usage.id]);
     }
 
     requestExport(format: 'svg' | 'png'): void {
@@ -209,6 +301,7 @@ export class DiagramPanel implements vscode.Disposable {
 
     dispose(): void {
         if (DiagramPanel.panels.get(this.viewId) === this) DiagramPanel.panels.delete(this.viewId);
+        if (DiagramPanel.live === this) DiagramPanel.live = undefined;
         if (DiagramPanel.active === this) DiagramPanel.active = undefined;
         while (this.disposables.length) this.disposables.pop()?.dispose();
         this.panel.dispose();
@@ -260,6 +353,9 @@ export class DiagramPanel implements vscode.Disposable {
             case 'resetLayout':
                 await this.resetLayout(message.nodeId);
                 break;
+            case 'lockLive':
+                this.lock();
+                break;
         }
     }
 
@@ -269,6 +365,7 @@ export class DiagramPanel implements vscode.Disposable {
         const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(element.uri));
         const start = new vscode.Position(element.range.start.line, element.range.start.character);
         const visible = vscode.window.visibleTextEditors.find(editor => editor.document.uri.toString() === element.uri);
+        DiagramPanel.lastSourceJump = Date.now();
         await vscode.window.showTextDocument(document, {
             viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One,
             preserveFocus: true,

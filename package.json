@@ -268,6 +268,17 @@
         "icon": "$(type-hierarchy)"
       },
       {
+        "command": "sysml.diagrams.openLive",
+        "title": "Open Live Diagram to the Side",
+        "category": "SysML",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "sysml.diagrams.lockLive",
+        "title": "Lock Live Diagram",
+        "category": "SysML"
+      },
+      {
         "command": "sysml.diagrams.exportSvg",
         "title": "Export Diagram as SVG",
         "category": "SysML"
@@ -431,6 +442,11 @@
           "when": "(resourceLangId == sysml || resourceLangId == kerml) && config.sysml.diagrams.renderer == 'legacy'",
           "group": "navigation@2",
           "icon": "$(preview)"
+        },
+        {
+          "command": "sysml.diagrams.openLive",
+          "when": "(resourceLangId == sysml || resourceLangId == kerml) && config.sysml.diagrams.renderer != 'legacy'",
+          "group": "navigation@1"
         },
         {
           "command": "sysml.diagrams.open",
@@ -870,6 +886,12 @@
       }
     ],
     "keybindings": [
+      {
+        "command": "sysml.diagrams.openLive",
+        "key": "ctrl+k v",
+        "mac": "cmd+k v",
+        "when": "editorTextFocus && (editorLangId == sysml || editorLangId == kerml) && config.sysml.diagrams.renderer != 'legacy'"
+      },
       {
         "command": "sysml.diagrams.back",
         "key": "alt+left",

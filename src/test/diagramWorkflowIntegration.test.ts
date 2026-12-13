@@ -1,7 +1,7 @@
 /**
  * Phase 3 workflow in a real VS Code (skipped under the unit-test mock):
  * commands, a diagram panel per view, drill-down with Back/Forward, and the
- * "Create View" code action. Run with SYSML_TEST_FILES=diagramWorkflowIntegration.test.js.
+ * "Create View" code action, the live diagram that follows the cursor. Run with SYSML_TEST_FILES=diagramWorkflowIntegration.test.js.
  */
 
 import * as assert from 'assert';
@@ -69,5 +69,46 @@ suite('Document diagrams: workflow (integration)', () => {
         const action = actions?.find(a => a.title.startsWith('Create InterconnectionView'));
         assert.strictEqual(action?.title, "Create InterconnectionView of 'CameraSystemAssembly'");
         assert.strictEqual(action?.command?.command, 'sysml.diagrams.createView');
+    });
+
+    test('the live diagram opens beside the editor, follows the cursor and can be locked', async function () {
+        if (_isUnitTest) return this.skip();
+        this.timeout(90000);
+        const document = vscode.workspace.textDocuments.find(d => d.uri.fsPath.endsWith('camera-ibd.sysml'));
+        assert.ok(document);
+        const editor = await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+        const lineOf = (text: string): number => document.getText().split(/\r?\n/).findIndex(line => line.includes(text));
+        const moveTo = (line: number): void => {
+            const position = new vscode.Position(line, document.lineAt(line).firstNonWhitespaceCharacterIndex + 1);
+            editor.selection = new vscode.Selection(position, position);
+        };
+
+        moveTo(lineOf('part def CameraSystemAssembly'));
+        await vscode.commands.executeCommand('sysml.diagrams.openLive');
+        const live = await pollForResult(async () => DiagramPanel.livePanel?.model ? DiagramPanel.livePanel : undefined, p => !!p, 45000);
+        assert.ok(live?.live);
+        assert.strictEqual(live.viewId, 'auto:interconnection:CameraTestIBD::CameraSystemAssembly');
+        assert.strictEqual(vscode.window.activeTextEditor?.document, document, 'the editor keeps the focus');
+
+        // Into a part with parts of its own: its diagram. A part with none inside keeps the one around it.
+        moveTo(lineOf('part camera : CameraSystem'));
+        await pollForResult(async () => live.viewId, id => id === 'auto:interconnection:CameraTestIBD::CameraSystemAssembly::camera', 10000);
+        moveTo(lineOf(':>> focalLengthMm'));
+        await new Promise(resolve => setTimeout(resolve, 600));
+        assert.strictEqual(live.viewId, 'auto:interconnection:CameraTestIBD::CameraSystemAssembly::camera');
+        moveTo(0);
+        await pollForResult(async () => live.viewId, id => id === 'auto:general:CameraTestIBD', 10000);
+
+        // Opening it again reuses it; locking makes it an ordinary panel and the next live diagram a new one.
+        await vscode.commands.executeCommand('sysml.diagrams.openLive');
+        assert.strictEqual(DiagramPanel.livePanel, live);
+        await vscode.commands.executeCommand('sysml.diagrams.lockLive');
+        assert.strictEqual(DiagramPanel.livePanel, undefined);
+        assert.ok(!live.live);
+        moveTo(lineOf('part def CameraSystemAssembly'));
+        await new Promise(resolve => setTimeout(resolve, 600));
+        assert.strictEqual(live.viewId, 'auto:general:CameraTestIBD', 'a locked diagram no longer follows the cursor');
+        await vscode.commands.executeCommand('sysml.diagrams.open', 'auto:general:CameraTestIBD');
+        assert.strictEqual(DiagramPanel.all().length, 1, 'the locked diagram is the panel of its view');
     });
 });

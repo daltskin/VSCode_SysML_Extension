@@ -2,7 +2,8 @@
  * Navigating large models one level at a time, as with call behaviours in
  * SysML v1 tools (views/decomposition.ts): the decomposition mark, which
  * view a double-click opens, where a definition is used, and the
- * breadcrumb. Fixture: src/test/fixtures/navigation/call-behaviors.sysml.
+ * breadcrumb, and which diagram the live diagram shows for the element at
+ * the cursor. Fixture: src/test/fixtures/navigation/call-behaviors.sysml.
  */
 
 import * as assert from 'assert';
@@ -13,7 +14,7 @@ import { DEFAULT_METRICS } from '../diagram/layout/metrics';
 import { FixedWidthMeasurer, lineText } from '../diagram/notation/text';
 import { buildDiagramGraph, renderDiagram } from '../diagram/pipeline';
 import { DEFAULT_NODE_OPTIONS } from '../diagram/views/common';
-import { breadcrumb, definitionOf, drillTargets, hasDecomposition, usagesOf } from '../diagram/views/decomposition';
+import { breadcrumb, definitionOf, drillTargets, hasDecomposition, liveViewFor, usagesOf } from '../diagram/views/decomposition';
 import type { GraphNode } from '../diagram/views/graph';
 import { automaticView, type ViewSpec } from '../diagram/views/viewSpec';
 
@@ -142,5 +143,36 @@ suite('Diagram navigation: call behaviours', () => {
         const names = nodes('CallTest::Drive::brake').map(n => n.header.map(lineText).join(' | '));
         assert.ok(names.some(n => /(^|\| )sense$/.test(n)), names.join('\n'));
         assert.ok(!names.some(n => n.includes('CallTest::Brake::sense')), names.join('\n'));
+    });
+});
+
+suite('Diagram navigation: the live diagram follows the cursor', () => {
+    const live = (element: string): string | undefined => liveViewFor(index, el(element))?.id;
+
+    test('inside an action with subactions of its own: its action flow', () => {
+        assert.strictEqual(live('CallTest::Brake'), viewOf('CallTest::Brake').id);
+        assert.strictEqual(live('CallTest::Brake::sense'), viewOf('CallTest::Brake').id, 'a subaction keeps the diagram around it');
+        assert.strictEqual(live('CallTest::Drive::accelerate'), viewOf('CallTest::Drive').id);
+    });
+
+    test('on a call: the diagram of the action that calls, not the called behaviour', () => {
+        assert.strictEqual(live('CallTest::Drive::brake'), viewOf('CallTest::Drive').id);
+        assert.strictEqual(live('CallTest::Drive::steer'), viewOf('CallTest::Drive').id);
+        assert.strictEqual(live('CallTest::Park::hold'), viewOf('CallTest::Park').id);
+    });
+
+    test('inside a usage that adds subactions: its own diagram', () => {
+        assert.strictEqual(live('CallTest::Drive::emergency'), viewOf('CallTest::Drive::emergency').id);
+        assert.strictEqual(live('CallTest::Drive::emergency::alarm'), viewOf('CallTest::Drive::emergency').id);
+    });
+
+    test('an element with nothing inside: the package around it', () => {
+        assert.strictEqual(live('CallTest::Steer'), viewOf('CallTest').id);
+        assert.strictEqual(live('CallTest'), viewOf('CallTest').id);
+    });
+
+    test('inside a view declaration: that view', () => {
+        assert.strictEqual(live('Views::overview'), 'Views::overview');
+        assert.strictEqual(liveViewFor(index, undefined), undefined);
     });
 });
