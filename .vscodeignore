@@ -62,3 +62,4 @@ node_modules/@esbuild/**
 node_modules/glob/**
 node_modules/c8/**
 node_modules/vitest/**
+vendor/**

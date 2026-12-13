@@ -46,7 +46,7 @@ export function loadFixture(name: string): Fixture {
         .map(text => /^\/\/ spec: (Table \d+) \| (.*) \| (p\. \d+)\s*$/.exec(text))
         .filter((match): match is RegExpExecArray => match !== null)
         .map(match => ({ table: match[1], row: match[2], page: match[3] }));
-    const index = new ModelIndex(model, [undefined], [source]);
+    const index = new ModelIndex(model, [undefined]);
     const [view] = declaredViews(index);
     if (!view) throw new Error(`Fixture ${name} declares no view`);
     const options = JSON.parse(/^\/\/ view-options: (.*)$/m.exec(source)?.[1] ?? '{}') as Partial<GraphOptions>;

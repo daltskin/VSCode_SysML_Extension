@@ -136,8 +136,8 @@ function namespaceOf(index: ModelIndex, view: ModelElement): string | undefined 
 }
 
 /**
- * Filter expression with spaces around its operators. The language server
- * reports filter text with whitespace removed (`@A::Bor@C::D`).
+ * Filter expression with single spaces around its operators, whatever the
+ * spacing it was written with (`@A::B  or@C::D` → `@A::B or @C::D`).
  */
 export function normalizeFilter(text: string): string {
     return text.trim()

@@ -525,7 +525,15 @@
        "attributes": {
         "isAnonymous": true
        },
-       "relationships": []
+       "relationships": [],
+       "ends": [
+        {
+         "path": "part2.p3"
+        },
+        {
+         "path": "part3.p4"
+        }
+       ]
       }
      ],
      "attributes": {
@@ -539,6 +547,20 @@
        "sourceId": "1d09f243-d6a8-579d-9ef1-82e7203b9377",
        "target": "Part1",
        "targetId": "fe18f22d-0418-54b9-a1b3-81f17468ab1b"
+      },
+      {
+       "type": "binding",
+       "language": "sysml",
+       "source": "p1",
+       "target": "part2.p2",
+       "ownerId": "1d09f243-d6a8-579d-9ef1-82e7203b9377"
+      },
+      {
+       "type": "binding",
+       "language": "sysml",
+       "source": "part3.p5",
+       "target": "p6",
+       "ownerId": "1d09f243-d6a8-579d-9ef1-82e7203b9377"
       }
      ]
     },
@@ -620,6 +642,20 @@
    "sourceId": "1d09f243-d6a8-579d-9ef1-82e7203b9377",
    "target": "Part1",
    "targetId": "fe18f22d-0418-54b9-a1b3-81f17468ab1b"
+  },
+  {
+   "type": "binding",
+   "language": "sysml",
+   "source": "p1",
+   "target": "part2.p2",
+   "ownerId": "1d09f243-d6a8-579d-9ef1-82e7203b9377"
+  },
+  {
+   "type": "binding",
+   "language": "sysml",
+   "source": "part3.p5",
+   "target": "p6",
+   "ownerId": "1d09f243-d6a8-579d-9ef1-82e7203b9377"
   },
   {
    "type": "typing",

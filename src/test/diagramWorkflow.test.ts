@@ -7,7 +7,7 @@
 
 import * as assert from 'assert';
 import { ModelIndex } from '../diagram/model/modelIndex';
-import { metadataInBody, metadataLabel } from '../diagram/model/sourceMetadata';
+import { metadataLabel } from '../diagram/model/metadataValues';
 import { buildDiagramGraph } from '../diagram/pipeline';
 import { NavigationHistory, newViewEdit, viewKindsFor } from '../diagram/views/viewAuthoring';
 import { viewCatalog, type CatalogNode } from '../diagram/views/viewCatalog';
@@ -61,7 +61,7 @@ function plant(diagnostics: SysMLModelResult['diagnostics'] = []): ModelIndex {
             ],
         })],
         diagnostics,
-    }, [URI], [SOURCE]);
+    }, [URI]);
 }
 
 const labels = (nodes: readonly CatalogNode[]): unknown[] =>
@@ -188,50 +188,45 @@ suite('Diagram workflow: Back/Forward', () => {
     });
 });
 
-suite('Diagram workflow: metadata values read from the source (Table 25)', () => {
-    const at = (text: string): RangeDTO => {
-        const lines = text.split('\n');
-        return range(0, 0, lines.length - 1, lines[lines.length - 1].length);
-    };
+suite('Diagram workflow: metadata values (Table 25)', () => {
+    const view = (metadata: NonNullable<SysMLElementDTO['metadata']>, annotations?: string): ModelIndex => new ModelIndex({
+        version: 1,
+        elements: [element('package', 'P', range(0, 0, 3, 1), {
+            children: [element('view', 'v', range(1, 4, 2, 5), { metadata, ...(annotations ? { attributes: { metadataAnnotations: annotations } } : {}) })],
+        })],
+    }, [undefined]);
 
-    test('@Def { … } with strings, enumeration literals and comments', () => {
-        const text = [
-            'view v {',
-            '    // @Ignored { a = "x"; }',
-            '    @ProjectInfo {',
-            '        projectName = "Pump; {stage} 2";  /* a comment; */',
-            '        status = StatusKind::Draft;',
-            "        :>> author = 'not a string';",
-            '        revision = 3;',
-            '    }',
-            '}',
-        ].join('\n');
-        assert.deepStrictEqual(metadataInBody(text, at(text), []), [{
+    test('values as shown: strings unquoted, enumeration literals by name, definitions by last segment', () => {
+        const index = view([{
+            definition: 'Lib::ProjectInfo',
+            values: [
+                { feature: 'projectName', value: '"Pump; {stage} 2"' },
+                { feature: 'status', value: 'StatusKind::Draft' },
+                { feature: 'author', value: "'not a string'" },
+                { feature: 'revision', value: '3' },
+                { feature: 'note', value: '"say \\"hi\\""' },
+            ],
+        }]);
+        assert.deepStrictEqual(index.metadataValues('P::v'), [{
             definition: 'ProjectInfo',
             values: [
                 { feature: 'projectName', value: 'Pump; {stage} 2' },
                 { feature: 'status', value: 'Draft' },
                 { feature: 'author', value: "'not a string'" },
                 { feature: 'revision', value: '3' },
+                { feature: 'note', value: 'say "hi"' },
             ],
         }]);
     });
 
-    test('metadata m : Def { … }, qualified definitions, and child elements left out', () => {
-        const text = [
-            'part p {',
-            '    metadata info : Lib::ProjectInfo { author = "A"; }',
-            '    part q { @ProjectInfo { author = "B"; } }',
-            '    #Safety',
-            '}',
-        ].join('\n');
-        assert.deepStrictEqual(metadataInBody(text, at(text), [range(2, 4, 2, 45)]), [
-            { definition: 'ProjectInfo', values: [{ feature: 'author', value: 'A' }] },
-        ]);
+    test('metadata usages in the body count for `@M` filters like prefix annotations', () => {
+        const index = view([{ name: 's', definition: 'Safety', values: [] }], 'Reviewed');
+        assert.deepStrictEqual([...index.require('P::v').metadata].sort(), ['Reviewed', 'Safety']);
     });
 
-    test('a declaration without a body has none', () => {
-        assert.deepStrictEqual(metadataInBody('part p;', range(0, 0, 0, 7), []), []);
+    test('an element without metadata usages has none', () => {
+        assert.deepStrictEqual(view([]).metadataValues('P::v'), []);
+        assert.deepStrictEqual(view([]).metadataValues('P::missing'), []);
     });
 
     test('labels as in the figure', () => {

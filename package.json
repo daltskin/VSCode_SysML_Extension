@@ -833,6 +833,7 @@
     "package": "vsce package --allow-missing-repository",
     "package:install": "npm run package && code --install-extension sysml-v2-support-$(node -p \"require('./package.json').version\").vsix",
     "clean": "rimraf out",
+    "lsp:vendor": "node scripts/vendor-lsp.cjs",
     "lsp:local": "cd ../sysml-v2-lsp && npm run clean && npm run package:server && cd ../VSCode_SysML_Extension && npm install ../sysml-v2-lsp/sysml-v2-lsp-$(node -p \"require('../sysml-v2-lsp/package.json').version\").tgz --save-exact && npm run compile",
     "lsp:npm": "npm install sysml-v2-lsp@$(node -p \"require('../sysml-v2-lsp/package.json').version\") --save-exact && npm run compile",
     "lsp:which": "node -e \"const p=require('./package.json').dependencies['sysml-v2-lsp']; console.log(p.startsWith('file:') ? 'local: '+p : 'npm: '+p)\""
@@ -869,7 +870,7 @@
   "dependencies": {
     "markdown-it": "^15.0.3",
     "papaparse": "^5.7.1",
-    "sysml-v2-lsp": "0.50.0",
+    "sysml-v2-lsp": "file:vendor/sysml-v2-lsp-0.50.0-anwestm.1.tgz",
     "vscode-languageclient": "^11.0.0",
     "yaml": "^2.9.1"
   },

@@ -114,7 +114,9 @@
         }
        },
        "children": [],
-       "attributes": {},
+       "attributes": {
+        "aliasTarget": "PartDef1"
+       },
        "relationships": []
       }
      ],
@@ -159,7 +161,9 @@
         }
        },
        "children": [],
-       "attributes": {},
+       "attributes": {
+        "aliasTarget": "PartDef1"
+       },
        "relationships": []
       }
      ],

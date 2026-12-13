@@ -117,6 +117,12 @@ export interface SysMLElementDTO {
     attributes: Record<string, string | number | boolean>;
     relationships: RelationshipDTO[];
     errors?: string[];
+    /** Connector ends in order, with the multiplicity each declares (anwestm/sysml-v2-lsp). */
+    ends?: { path: string; multiplicity?: string }[];
+    /** Metadata usages declared in the element's body, values as written (anwestm/sysml-v2-lsp). */
+    metadata?: { name?: string; definition: string; values: { feature: string; value: string }[] }[];
+    /** A state's `entry`/`do`/`exit` actions, as written without the keyword (anwestm/sysml-v2-lsp). */
+    stateActions?: { kind: 'entry' | 'do' | 'exit'; text: string }[];
 }
 
 // ---------------------------------------------------------------------------
@@ -136,6 +142,15 @@ export interface RelationshipDTO {
     /** Resolved specialization target identity; absent for unresolved or library targets. */
     targetId?: string;
     name?: string;
+    /** `symbolId` of the element whose body declares a relationship with no element of its own (anwestm/sysml-v2-lsp). */
+    ownerId?: string;
+    /** Transition trigger, guard and effect, as written (anwestm/sysml-v2-lsp). */
+    trigger?: string;
+    guard?: string;
+    effect?: string;
+    /** Multiplicities a connection's ends declare, as written (anwestm/sysml-v2-lsp). */
+    sourceMultiplicity?: string;
+    targetMultiplicity?: string;
 }
 
 // ---------------------------------------------------------------------------

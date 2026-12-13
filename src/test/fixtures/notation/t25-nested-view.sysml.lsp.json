@@ -245,7 +245,15 @@
          "attributes": {
           "isAnonymous": true
          },
-         "relationships": []
+         "relationships": [],
+         "ends": [
+          {
+           "path": "frontAxle"
+          },
+          {
+           "path": "frontWheel"
+          }
+         ]
         }
        ],
        "attributes": {},
@@ -359,7 +367,15 @@
          "attributes": {
           "isAnonymous": true
          },
-         "relationships": []
+         "relationships": [],
+         "ends": [
+          {
+           "path": "rearAxle"
+          },
+          {
+           "path": "rearWheel"
+          }
+         ]
         }
        ],
        "attributes": {},
@@ -688,7 +704,7 @@
      "attributes": {
       "partType": "PartsInterconnection",
       "exposeTargets": "vehicle_b::**",
-      "viewFilters": "@SysML::PartUsageor@SysML::ConnectionUsage",
+      "viewFilters": "@SysML::PartUsage or @SysML::ConnectionUsage",
       "viewRendering": "Views::asInterconnectionDiagram"
      },
      "relationships": [
@@ -699,6 +715,29 @@
        "sourceId": "178d29d7-bccb-5917-ac2c-3f5eb87c45c7",
        "target": "PartsInterconnection",
        "targetId": "8e8fe56b-a10f-5767-a4d8-2d66be40bf61"
+      }
+     ],
+     "metadata": [
+      {
+       "definition": "ProjectInfo",
+       "values": [
+        {
+         "feature": "modifiedAt",
+         "value": "\"2024-06-05\""
+        },
+        {
+         "feature": "status",
+         "value": "StatusKind::Draft"
+        },
+        {
+         "feature": "projectName",
+         "value": "\"My Project XYZ\""
+        },
+        {
+         "feature": "author",
+         "value": "\"John Doe\""
+        }
+       ]
       }
      ]
     }
