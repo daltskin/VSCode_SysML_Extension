@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { telemetryMetadata } from './index';
 import type { TelemetryMetadata } from './telemetryService';
 
-const repository = 'https://github.com/daltskin/VSCode_SysML_Extension';
+const repository = 'https://github.com/anwestm/VSCode_SysML_Extension';
 
 export interface IssueReportUI {
   review(draft: string): Promise<string | undefined>;

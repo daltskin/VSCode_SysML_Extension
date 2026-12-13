@@ -2,6 +2,52 @@
 
 ## [Unreleased]
 
+### Added
+
+- Document-style diagrams that follow the graphical notation of the SysML v2
+  specification (clause 8.2.3): General, Interconnection, Action Flow and State
+  Transition Views, for `view` usages in the model and as automatic views of
+  packages, parts, actions and states. Diagrams are styled with CSS: built-in
+  `document`, `omg-spec` and `dark` themes (`sysml.diagrams.theme`) and a
+  workspace stylesheet on top (`sysml.diagrams.stylesheet`).
+- Notation conformance tests for the representative notation tables (Tables 4,
+  9–11, 14, 15, 17, 24, 25) and layout tests.
+- A **SysML** activity bar with **Model**, **Diagrams** and **Properties** views.
+  Properties shows the element at the cursor, or the node clicked in a diagram,
+  drawn like a diagram node, with links to its types, features and usages.
+- **Open Live Diagram to the Side** (Ctrl+K V): a diagram of the element at the
+  cursor that follows the cursor, with **Lock** to keep a view.
+- Diagram tabs, one per view, with drill-down, Back/Forward, a breadcrumb and
+  **Create View…**, which writes a `view` usage into the model.
+- Call-behaviour navigation: a rake mark on nodes with a diagram of their own,
+  double-click to open it, **Open Definition Diagram**, **Open Element Diagram**
+  and **Show Usages…**.
+- Nodes placed by hand, saved in a layout file beside the model
+  (`*.sysml.layout.json`), with snapping (`sysml.diagrams.snapGrid`), routing
+  around placed nodes, line jumps (`sysml.diagrams.lineJumps`), **Reset Diagram
+  Layout** and **Reset Position**.
+- **Export All Diagrams as SVG…** and an **Open Diagram** button on Model view items.
+- A getting-started walkthrough for the diagram workflow.
+
+### Changed
+
+- Markdown `sysmlv2-view` fences use the new renderer in the document theme; `view`
+  accepts a view usage, an element or a standard view kind.
+- Model Workbench, Architecture Explorer and Model Dashboard (now **Model Metrics**)
+  share a stylesheet with the diagrams, and are in a **SysML Analysis** submenu.
+- Command titles no longer repeat the SysML category; the status bar shows
+  `SysML ✓` or the number of problems, without a coloured background.
+- The language server is a fork of `sysml-v2-lsp` (anwestm/sysml-v2-lsp) that
+  reports successions with guards, parallel states and connector end names.
+- **Report Issue** and the repository links point to this fork.
+
+### Removed
+
+- The Model Visualizer and its views (Sequence, Case, Package, Graph, Tree and
+  Hierarchy), `sysml.visualization.defaultView`, `sysml.export.defaultScale` and
+  the visualize-folder and visualize-package commands.
+- Feature Explorer, Feature Inspector and the SysRunner game.
+
 ## [0.64.0]
 
 ### Changed

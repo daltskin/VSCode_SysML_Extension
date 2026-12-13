@@ -11,11 +11,14 @@ import type { LspModelProvider } from '../../providers/lspModelProvider';
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { defaultViewName, newViewEdit, viewKindsFor } from '../views/viewAuthoring';
 import type { CatalogNode } from '../views/viewCatalog';
-import { liveViewFor } from '../views/decomposition';
+import { drillTargets, liveViewFor } from '../views/decomposition';
+import { buildDiagramGraph } from '../pipeline';
 import { automaticView, declaredViews, defaultViewKind, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
 import { DiagramHost } from './diagramHost';
 import { DiagramPanel, panelTitle } from './diagramPanel';
 import { DiagramTreeProvider } from './diagramTree';
+import { PropertiesViewProvider } from './propertiesView';
+import { SvgRenderer } from './svgRenderer';
 
 export interface DocumentDiagrams {
     /** Call when the language server has re-parsed a model file. */
@@ -29,6 +32,7 @@ export function registerDocumentDiagrams(
 ): DocumentDiagrams {
     const host = new DiagramHost(context.extensionUri, provider, output);
     const tree = new DiagramTreeProvider(host);
+    const properties = new PropertiesViewProvider(host);
     let stylesheetWatcher: vscode.FileSystemWatcher | undefined;
 
     const refreshAll = (): void => { for (const panel of DiagramPanel.all()) void panel.refresh(true); };
@@ -49,7 +53,9 @@ export function registerDocumentDiagrams(
         host,
         tree,
         { dispose: () => stylesheetWatcher?.dispose() },
-        vscode.window.registerTreeDataProvider('sysmlDiagrams', tree),
+        diagramTreeView(tree),
+        properties,
+        vscode.window.registerWebviewViewProvider(PropertiesViewProvider.viewId, properties),
         host.model.onDidChange(refreshAll),
         host.layouts.onDidChange(refreshAll),
         host.model.onDidChange(() => tree.refresh()),
@@ -118,9 +124,27 @@ export function registerDocumentDiagrams(
             if (context?.nodeId) void DiagramPanel.activePanel?.resetLayout(context.nodeId);
         }),
         vscode.commands.registerCommand('sysml.diagrams.createView', (target?: CatalogNode | CreateViewTarget) => createView(host, target)),
+        // From the Model tree: the element's diagram, else the diagram of the nearest owner that has one.
+        vscode.commands.registerCommand('sysml.diagrams.openForElement', (item?: ModelTreeTarget) => openForElement(host, item)),
+        vscode.commands.registerCommand('sysml.diagrams.exportAll', () => exportAll(host)),
     );
 
     return { notifyFileChanged: uri => host.model.notifyFileChanged(uri) };
+}
+
+/** The Diagrams view, which selects the view of the active diagram tab. */
+function diagramTreeView(tree: DiagramTreeProvider): vscode.Disposable {
+    const view = vscode.window.createTreeView('sysmlDiagrams', { treeDataProvider: tree, showCollapseAll: true });
+    const select = async (viewId: string | undefined): Promise<void> => {
+        if (!viewId || !view.visible) return;
+        const node = await tree.nodeFor(viewId);
+        if (node && view.selection[0] !== node) await view.reveal(node, { select: true, focus: false, expand: false }).then(undefined, () => undefined);
+    };
+    return vscode.Disposable.from(
+        view,
+        DiagramPanel.onDidChangeShownView(viewId => void select(viewId)),
+        view.onDidChangeVisibility(() => void select(DiagramPanel.activePanel?.viewId)),
+    );
 }
 
 /**
@@ -299,6 +323,80 @@ function waitForView(host: DiagramHost, name: string, uri: string, timeoutMs: nu
             resolve(id);
         });
     });
+}
+
+/** A Model tree item (explorer/modelExplorerProvider.ts ModelTreeItem). */
+interface ModelTreeTarget {
+    readonly elementUri?: vscode.Uri;
+    readonly element?: { readonly symbolId?: string; readonly range?: vscode.Range };
+}
+
+async function openForElement(host: DiagramHost, item: ModelTreeTarget | undefined): Promise<void> {
+    if (!item?.elementUri || !item.element) return;
+    const index = await loadIndex(host);
+    if (!index) return;
+    const element = index.bySymbolId(item.element.symbolId)
+        ?? (item.element.range ? index.elementAt(item.elementUri.toString(), item.element.range.start) : undefined);
+    if (!element) {
+        vscode.window.showInformationMessage('This element is not in the diagram model yet: save the file and try again.');
+        return;
+    }
+    const view = element.kind === 'view' ? liveViewFor(index, element) : drillTargets(index, element).usage ?? liveViewFor(index, element);
+    if (!view) {
+        vscode.window.showInformationMessage(`No diagram shows ${element.name || element.displayName}.`);
+        return;
+    }
+    const panel = DiagramPanel.open(host, view.id);
+    panel.revealAfterRenderOf(ownerChain(index, element));
+}
+
+/**
+ * Export All Diagrams: every view declared in the model as an SVG file with
+ * the current theme, the user stylesheet and the positions placed by hand.
+ */
+async function exportAll(host: DiagramHost): Promise<void> {
+    const index = await loadIndex(host);
+    if (!index) return;
+    const views = declaredViews(index);
+    if (!views.length) {
+        vscode.window.showInformationMessage('The model declares no views. Create one with SysML: Create View… first.');
+        return;
+    }
+    const folders = await vscode.window.showOpenDialog({
+        canSelectFiles: false, canSelectFolders: true, canSelectMany: false,
+        openLabel: 'Export Here', title: `Export ${views.length} diagram${views.length === 1 ? '' : 's'} as SVG`,
+        defaultUri: vscode.workspace.workspaceFolders?.[0]?.uri,
+    });
+    const folder = folders?.[0];
+    if (!folder) return;
+    const settings = host.settings();
+    let written = 0;
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Exporting diagrams', cancellable: true }, async (progress, token) => {
+        const renderer = new SvgRenderer(host.extensionUri, 60_000, () => host.styles());
+        token.onCancellationRequested(() => renderer.dispose());
+        const used = new Set<string>();
+        try {
+            for (const view of views) {
+                if (token.isCancellationRequested) break;
+                progress.report({ message: view.name, increment: 100 / views.length });
+                const graph = buildDiagramGraph(index, view, { showInherited: settings.showInherited, maxRows: 0 });
+                const file = host.layouts.fileFor(index, view.id);
+                const positions = file ? await host.layouts.positions(file, view.id) : undefined;
+                const svg = await renderer.render(graph, { ...(positions ? { positions } : {}), lineJumps: settings.lineJumps });
+                let name = view.name.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'diagram';
+                for (let n = 2; used.has(name.toLowerCase()); n++) name = `${name}_${n}`;
+                used.add(name.toLowerCase());
+                await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(folder, `${name}.svg`), new globalThis.TextEncoder().encode(svg));
+                written++;
+            }
+        } finally {
+            renderer.dispose();
+        }
+    });
+    if (written) {
+        const action = await vscode.window.showInformationMessage(`Exported ${written} diagram${written === 1 ? '' : 's'} to ${folder.fsPath}.`, 'Reveal');
+        if (action === 'Reveal') void vscode.commands.executeCommand('revealFileInOS', folder);
+    }
 }
 
 function exportActive(format: 'svg' | 'png'): void {

@@ -223,8 +223,7 @@ suite('Shared resource controls', () => {
             setTimeout: (callback: () => void) => { timers.set(++timerId, callback); return timerId; },
             clearTimeout: (id: number) => timers.delete(id),
             outputChannel: { appendLine: (message: string) => logs.push(message) },
-            VisualizationPanel: { currentPanel: { notifyFileChanged: () => notifications++ } },
-            ModelDashboardPanel: {},
+            ModelDashboardPanel: { currentPanel: { notifyFileChanged: () => notifications++ } },
             isModelDocument, parseSysMLDocument: () => parses++,
             invalidateWorkspaceModel: () => invalidations++,
         });
@@ -420,30 +419,6 @@ suite('Shared resource controls', () => {
         scope.vscode.workspace.workspaceFolders = [];
         closeHandler({ languageId: 'sysml', fileName: 'closed.sysml', uri: vscode.Uri.parse('file:///closed.sysml') });
         assert.strictEqual(clears, 1);
-    });
-    test('model selections forward KerML classifiers/features and SysML definitions to shared details', async () => {
-        const source = fs.readFileSync(path.resolve(__dirname, '../../src/extension.ts'), 'utf8');
-        const start = source.indexOf('    // Master-detail:');
-        const end = source.indexOf('    // \u2500\u2500\u2500 Commands', start);
-        assert.ok(start >= 0 && end > start);
-        let select!: (event: { selection: object[] }) => Promise<void>;
-        const selected: string[] = [];
-        vm.runInNewContext(ts.transpile(source.slice(start, end), {
-            target: ts.ScriptTarget.ES2022,
-        }), {
-            context: { subscriptions: [] },
-            modelExplorerTreeView: { onDidChangeSelection: (handler: typeof select) => { select = handler; } },
-            modelExplorerProvider: { getAllElements: () => [] },
-            featureExplorerProvider: { selectElement: async (element: { type: string }) => {
-                selected.push(element.type);
-            } },
-        });
-        const supported = ['class', 'classifier', 'feature', 'part def', 'event occurrence',
-            'occurrence', 'occurrence def', 'case', 'case def', 'rendering'];
-        for (const type of [...supported, 'comment']) {
-            await select({ selection: [{ itemType: 'sysml-element', element: { type } }] });
-        }
-        assert.deepStrictEqual(selected, supported);
     });
     test('validates settings, honors zero, and measures UTF-8 bytes', async () => {
         await withSettings({ 'modelLoading.budgetMiB': 2, 'limits.maxFiles': 1,
@@ -777,16 +752,18 @@ suite('Architecture Explorer host boundaries', () => {
         assert.equal(messages[0].graph, panel.graph);
     });
 
-    test('Files Explorer offers Architecture Explorer for model files and folders', () => {
+    test('Files Explorer offers Architecture Explorer for model files and folders (SysML Analysis submenu)', () => {
         const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'));
         const command = manifest.contributes.commands.find((entry: { command: string }) =>
             entry.command === 'sysml.showArchitectureExplorer');
-        assert.equal(command?.title, 'Analyze Model Relationships');
-        const menu = manifest.contributes.menus['explorer/context'].find((entry: { command: string }) =>
-            entry.command === 'sysml.showArchitectureExplorer');
-        assert.equal(menu?.when,
+        assert.equal(command?.title, 'Analyze Relationships');
+        const submenu = manifest.contributes.menus['explorer/context'].find((entry: { submenu?: string }) =>
+            entry.submenu === 'sysml.analysis');
+        assert.equal(submenu?.when,
             'explorerResourceIsFolder || resourceExtname == .sysml || resourceExtname == .kerml');
-        assert.equal(menu?.group, 'sysml@5');
+        const item = manifest.contributes.menus['sysml.analysis'].find((entry: { command: string }) =>
+            entry.command === 'sysml.showArchitectureExplorer');
+        assert.ok(item, 'Architecture Explorer is in the SysML Analysis submenu');
     });
 
     function host() {

@@ -126,12 +126,13 @@ suite('StatusBar', () => {
 
     // ── updateModelMetrics ──────────────────────────────────────
 
-    test('shows element count and parse time', () => {
+    test('shows a calm label; element count and parse time are in the tooltip', () => {
         updateModelMetrics(makeStats({ totalElements: 25, parseTimeMs: 100 }));
         const item = lastItem();
         assert.ok(item, 'status bar item should be created');
-        assert.ok(item.text.includes('25 elements'), `text should contain element count, got: ${item.text}`);
-        assert.ok(item.text.includes('100ms'), `text should contain parse time, got: ${item.text}`);
+        assert.strictEqual(item.text, '$(check) SysML');
+        assert.ok(item.tooltip.includes('25 elements'), `tooltip should contain element count, got: ${item.tooltip}`);
+        assert.ok(item.tooltip.includes('100ms'), `tooltip should contain parse time, got: ${item.tooltip}`);
         assert.strictEqual(item._visible, true, 'item should be visible');
     });
 
@@ -152,7 +153,7 @@ suite('StatusBar', () => {
             updateModelMetrics(makeStats(), uri);
             const item = lastItem();
             assert.ok(item.text.startsWith('$(error)'), `should start with error icon, got: ${item.text}`);
-            assert.ok(item.text.includes('$(alert) 1'), `should include alert count, got: ${item.text}`);
+            assert.strictEqual(item.text, '$(error) SysML 1', 'shows the number of problems');
         } finally {
             (vscode.languages as any).getDiagnostics = origGetDiag;
         }
@@ -173,7 +174,7 @@ suite('StatusBar', () => {
         }
     });
 
-    test('error background when errors present', () => {
+    test('no background colour when errors are present', () => {
         const uri = vscode.Uri.parse('file:///test.sysml');
         const origGetDiag = (vscode.languages as any).getDiagnostics;
         (vscode.languages as any).getDiagnostics = (_u: any) => [
@@ -182,14 +183,13 @@ suite('StatusBar', () => {
         try {
             updateModelMetrics(makeStats(), uri);
             const item = lastItem();
-            assert.ok(item.backgroundColor, 'should have background colour');
-            assert.strictEqual(item.backgroundColor.id, 'statusBarItem.errorBackground');
+            assert.strictEqual(item.backgroundColor, undefined, 'no alarm colour: the icon and count tell');
         } finally {
             (vscode.languages as any).getDiagnostics = origGetDiag;
         }
     });
 
-    test('warning background when only warnings present', () => {
+    test('no background colour when only warnings are present', () => {
         const uri = vscode.Uri.parse('file:///test.sysml');
         const origGetDiag = (vscode.languages as any).getDiagnostics;
         (vscode.languages as any).getDiagnostics = (_u: any) => [
@@ -198,8 +198,7 @@ suite('StatusBar', () => {
         try {
             updateModelMetrics(makeStats(), uri);
             const item = lastItem();
-            assert.ok(item.backgroundColor, 'should have background colour');
-            assert.strictEqual(item.backgroundColor.id, 'statusBarItem.warningBackground');
+            assert.strictEqual(item.backgroundColor, undefined, 'no alarm colour: the icon and count tell');
         } finally {
             (vscode.languages as any).getDiagnostics = origGetDiag;
         }
@@ -228,7 +227,7 @@ suite('StatusBar', () => {
         });
         updateModelMetrics(stats);
         const item = lastItem();
-        assert.ok(item.text.includes('MCI 42'), `should contain complexity index, got: ${item.text}`);
+        assert.ok(item.tooltip.includes('MCI 42'), `tooltip should contain complexity index, got: ${item.tooltip}`);
     });
 
     test('tooltip includes file name when URI provided', () => {
@@ -319,7 +318,7 @@ suite('StatusBar', () => {
     test('shows loading with string label', () => {
         showMetricsLoading('5 workspace files');
         const item = lastItem();
-        assert.ok(item.text.includes('Loading'), `text should contain Loading, got: ${item.text}`);
+        assert.ok(item.text.includes('loading~spin'), `text should show a spinner, got: ${item.text}`);
         assert.ok(item.tooltip.includes('5 workspace files'), `tooltip should contain label, got: ${item.tooltip}`);
         assert.strictEqual(item._visible, true);
     });
@@ -346,7 +345,7 @@ suite('StatusBar', () => {
         try {
             updateModelMetrics(makeStats(), uri);
             const item = lastItem();
-            assert.ok(item.backgroundColor, 'should have error background');
+            assert.strictEqual(item.backgroundColor, undefined);
             showMetricsLoading('reloading');
             assert.strictEqual(item.backgroundColor, undefined, 'loading should clear background');
         } finally {
@@ -379,7 +378,7 @@ suite('StatusBar', () => {
         // Simulates opening a workspace with no SysML file focused
         updateModelMetrics(makeStats({ totalElements: 50 }));
         const item = lastItem();
-        assert.ok(item.text.includes('50 elements'), 'should show workspace element count');
+        assert.ok(item.tooltip.includes('50 elements'), 'should show workspace element count');
         assert.strictEqual(item._visible, true, 'should be visible even without URI');
     });
 
@@ -390,17 +389,18 @@ suite('StatusBar', () => {
         updateModelMetrics(makeStats({ totalElements: 2 }));
         // No new item should be created — same one is reused
         assert.strictEqual(capturedItems.filter(i => i.name === 'SysML Model Metrics').length, 1);
-        assert.ok(firstItem.text.includes('2 elements'), 'should update in place');
+        assert.ok(firstItem.tooltip.includes('2 elements'), 'should update in place');
     });
 
     test('loading then update transitions correctly', () => {
         showMetricsLoading('3 workspace files');
         const item = lastItem();
-        assert.ok(item.text.includes('Loading'));
+        assert.ok(item.text.includes('loading~spin'));
         updateModelMetrics(makeStats({ totalElements: 30, parseTimeMs: 200 }));
         // Same item is reused
-        assert.ok(item.text.includes('30 elements'));
-        assert.ok(item.text.includes('200ms'));
+        assert.strictEqual(item.text, '$(check) SysML');
+        assert.ok(item.tooltip.includes('30 elements'));
+        assert.ok(item.tooltip.includes('200ms'));
         assert.strictEqual(item._visible, true);
     });
 });

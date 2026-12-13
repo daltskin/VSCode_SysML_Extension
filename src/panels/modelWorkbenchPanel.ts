@@ -308,10 +308,11 @@ export class ModelWorkbenchPanel {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
 <link rel="stylesheet" href="${resource('vendor/codicon.css')}">
+<link rel="stylesheet" href="${resource('ui/sysml-ui.css')}">
 <link rel="stylesheet" href="${resource('webview/modelWorkbench.css')}">
-<title>SysML Model Workbench</title></head><body>
+<title>SysML Model Workbench</title></head><body class="sysml-ui">
 <header><div><span class="codicon codicon-symbol-namespace" aria-hidden="true"></span>
-<h1>Model Workbench</h1><span id="model-count" class="muted"></span></div>
+<h1><span class="ui-keyword">«grid view»</span> Model Workbench</h1><span id="model-count" class="muted"></span></div>
 <div class="actions"><button id="add-files" title="Load model files" aria-label="Load model files"><span class="codicon codicon-folder-opened"></span></button>
 <button id="refresh" title="Refresh model" aria-label="Refresh model"><span class="codicon codicon-refresh"></span></button></div></header>
 <nav aria-label="Model views"><button data-tab="requirements" aria-selected="true">Requirements</button>

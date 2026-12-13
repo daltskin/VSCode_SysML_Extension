@@ -28,6 +28,9 @@ export class DiagramPanel implements vscode.Disposable {
     private static live: DiagramPanel | undefined;
     /** When a diagram last moved the editor's cursor to an element's source (a click). */
     private static lastSourceJump = 0;
+    private static readonly shownChanged = new vscode.EventEmitter<string | undefined>();
+    /** The view of the active diagram panel changed (another panel, or navigation within it): its id. */
+    static readonly onDidChangeShownView = DiagramPanel.shownChanged.event;
 
     private readonly disposables: vscode.Disposable[] = [];
     private ready = false;
@@ -107,6 +110,7 @@ export class DiagramPanel implements vscode.Disposable {
             panel.onDidChangeViewState(event => {
                 if (event.webviewPanel.active) DiagramPanel.active = this;
                 else if (DiagramPanel.active === this) DiagramPanel.active = undefined;
+                if (event.webviewPanel.active) DiagramPanel.shownChanged.fire(this.viewId);
             }),
             panel.webview.onDidReceiveMessage((message: WebviewMessage) => this.onMessage(message)),
         );
@@ -190,6 +194,7 @@ export class DiagramPanel implements vscode.Disposable {
         if (this.isLive) {
             step();
             void this.refresh(false);
+            if (DiagramPanel.active === this) DiagramPanel.shownChanged.fire(this.viewId);
             return;
         }
         DiagramPanel.panels.delete(this.viewId);
@@ -199,6 +204,7 @@ export class DiagramPanel implements vscode.Disposable {
         if (other && other !== this) other.dispose();
         DiagramPanel.panels.set(this.viewId, this);
         void this.refresh(false);
+        if (DiagramPanel.active === this) DiagramPanel.shownChanged.fire(this.viewId);
     }
 
     /** Re-render from the current workspace model. */
@@ -297,6 +303,12 @@ export class DiagramPanel implements vscode.Disposable {
     /** Select the first of these elements that the diagram shows. */
     reveal(elementIds: readonly string[]): void {
         if (this.ready) this.post({ type: 'reveal', elementIds });
+    }
+
+    /** Select the first of these elements the view shows: now if drawn, else once drawn. */
+    revealAfterRenderOf(elementIds: readonly string[]): void {
+        if (this.ready && this.index) this.reveal(elementIds);
+        else this.revealAfterRender = elementIds;
     }
 
     dispose(): void {

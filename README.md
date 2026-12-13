@@ -1,23 +1,240 @@
-# SysML v2 VS Code Extension
+# SysML v2 Diagrams for VS Code
 
-A Visual Studio Code extension for SysML v2.0 with syntax highlighting, formatting, validation, navigation, and interactive diagram visualization.
+Code-first SysML v2 modelling in Visual Studio Code: write the model as text and get
+professional, standard-conforming diagrams beside it. The diagrams follow the graphical
+notation of the OMG SysML v2 specification (clause 8.2.3) and are styled with CSS, so a
+company look is a stylesheet away.
+
+This is a fork of [daltskin/VSCode_SysML_Extension](https://github.com/daltskin/VSCode_SysML_Extension).
+Its language intelligence comes from a fork of the [sysml-v2-lsp](https://github.com/anwestm/sysml-v2-lsp)
+language server, bundled with the extension.
 
 ![SysML v2.0](https://img.shields.io/badge/SysML-v2.0-blue) ![VS Code Extension](https://img.shields.io/badge/VS%20Code-Extension-green) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow)
 
-[![Install from Marketplace](https://img.shields.io/badge/Install-VS%20Code%20Marketplace-007ACC?logo=visual-studio-code)](https://marketplace.visualstudio.com/items?itemName=JamieD.sysml-v2-support)
-[![Install from Open VSX](https://img.shields.io/badge/Install-Open%20VSX%20Registry-C160EF?logo=eclipse)](https://open-vsx.org/extension/JamieD/sysml-v2-support)
+![General View of the vehicle model in the document theme](assets/general_view.png)
 
-## Demo
+## Getting started
 
-![Demo](assets/visualiser.webp)
+The fork is not published to a marketplace. Build and install it from source:
 
-Open a SysML file, click **Show Model Visualizer** in the editor toolbar, then choose a diagram from the visualizer's view menu.
+```bash
+npm install
+npm run package:install     # builds sysml-v2-support-<version>.vsix and installs it
+```
 
-## Features
+Or build the package with `npm run package` and install it with **Extensions › ⋯ › Install from VSIX…**.
 
-### Language Support (LSP)
+Open a folder with `.sysml` or `.kerml` files and click the **SysML** icon in the activity bar.
+**Help › Welcome › Walkthroughs › Get started with SysML v2 diagrams** takes you through the
+workflow below with the samples in [`samples/`](samples).
 
-All language features are provided by the [sysml-v2-lsp](https://www.npmjs.com/package/sysml-v2-lsp) language server.
+```sysml
+package MySystem {
+    part def Vehicle {
+        attribute mass : Real;
+        port fuelIn : FuelPort;
+    }
+    port def FuelPort;
+    part car : Vehicle;
+}
+```
+
+## Workflow
+
+1. **Write the model** in a `.sysml` file, with completion, validation and navigation from the language server.
+2. **See it as you write.** Press **Ctrl+K V** (Cmd+K V), or click the diagram button in the editor title bar.
+   A live diagram opens beside the editor. It shows the element at the cursor in its standard view and
+   follows the cursor; **Lock** keeps the current view in its own tab.
+3. **Browse the diagrams** in the **Diagrams** view: the views declared in the model and an automatic
+   view of every package, part, action and state. Double-click a node to open the diagram of what is inside
+   it, and go back with **Alt+←**.
+4. **Save a view.** **Create View…** writes a `view` usage with `expose` members into the model, so the
+   diagram is part of the model, appears in the Diagrams view and is versioned with it.
+5. **Tidy the layout.** Drag nodes to place them. Positions are saved in a layout file beside the model
+   (`Camera.sysml.layout.json`) that you commit with it; placed nodes stay put when the model changes.
+   **Reset Diagram Layout** returns to the automatic layout.
+6. **Export** a diagram as SVG or PNG from its toolbar, or every declared view at once with
+   **Export All Diagrams as SVG…**. Diagrams can also be embedded in Markdown.
+
+## The SysML sidebar
+
+| View           | Shows                                                                                                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Model**      | Packages and elements of every file in the workspace, grouped by file or by package. The inline button opens an element's diagram.                                                                                                                         |
+| **Diagrams**   | Declared views, grouped by package, and the automatic views (SysML v2 Table 34). It selects the view of the active diagram tab. The title bar has **Open Live Diagram**, **Create View…**, **Open Diagram…** and **Export All Diagrams as SVG…**.             |
+| **Properties** | The element at the cursor, or the node clicked in a diagram, drawn like a diagram node: its keyword and name, general facts, typing, specialization, subsetting and redefinition, its feature compartments and where it is used. Every name is a link. |
+
+![Properties view in the light and dark themes](assets/properties_view.png)
+
+The status bar shows `SysML ✓` when the model is valid, or the number of problems; click it to open the
+Problems panel. Its tooltip has the file, element count and Model Complexity Index.
+
+## Diagrams
+
+Four of the SysML v2 standard views are drawn. Each is available for an element (the automatic views),
+for a `view` usage in the model (with its `expose` members and `filter`), and in Markdown.
+
+<table>
+<tr>
+<td align="center"><strong>General View</strong> (Tables 4, 9, 25)<br><a href="assets/general_view.png"><img src="assets/general_view.png" width="420" alt="General View with part definitions, compartments and specialization"></a></td>
+<td align="center"><strong>Interconnection View</strong> (Tables 9–11)<br><a href="assets/interconnection_view.png"><img src="assets/interconnection_view.png" width="420" alt="Interconnection View with nested parts, ports and connections"></a></td>
+</tr>
+<tr>
+<td align="center"><strong>Action Flow View</strong> (Tables 14, 15)<br><a href="assets/action_flow_view.png"><img src="assets/action_flow_view.png" width="420" alt="Action Flow View with parameters on the boundary and successions"></a></td>
+<td align="center"><strong>State Transition View</strong> (Table 17)<br><a href="assets/state_view.png"><img src="assets/state_view.png" width="420" alt="State Transition View with entry action and transitions"></a></td>
+</tr>
+</table>
+
+- **Notation from the specification.** Definitions have square corners and usages rounded ones; references
+  are dashed. The name compartment has the keyword (`«part def»`) and `name : Type [mult]`. Feature
+  compartments have italic titles and bold keywords, with `^` for inherited features. Ports sit across the
+  border with direction glyphs, connections, bindings, flows, successions and transitions use the markers
+  and labels of the representative notation tables, and every diagram is framed with its view name. The
+  conformance tests check each supported row of the tables; see [`src/diagram/README.md`](src/diagram/README.md).
+- **Layout.** ELK lays out nested nodes, ports and lanes; edges are drawn with right angles and line jumps
+  where they cross. Nodes you place yourself are kept in the layout file.
+- **Navigation through large models.** As with call behaviour actions in SysML v1 tools, split a large flow
+  into actions typed by action definitions (`action brake : Brake;`). A node with a diagram of its own
+  carries a rake mark; double-click it to open that diagram. Its context menu has **Open Definition
+  Diagram**, **Open Element Diagram** and **Show Usages…**, and the breadcrumb under the toolbar leads back
+  to the owners. The same holds for states and parts.
+- **Validation.** Elements with errors from the language server are marked in the diagram.
+
+### Themes and your own CSS
+
+The renderer decides what is drawn (shapes, corners, markers, dashing, text); CSS decides how it looks.
+
+| Setting                     | Default      | Description                                                                                                       |
+| --------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `sysml.diagrams.theme`      | `"document"` | Built-in stylesheet: `document` (light, for documents), `omg-spec` (black and white, as in the specification), `dark` |
+| `sysml.diagrams.stylesheet` | `""`         | CSS file applied on top of the theme, e.g. `.sysml/diagrams.css`, relative to the first workspace folder         |
+
+```css
+/* .sysml/diagrams.css */
+.sysml-diagram {
+  --sysml-font-family: "Arial", sans-serif;
+  --sysml-header-structure: #dbe7f3;   /* header band of parts and ports */
+  --sysml-frame-line: #00305e;
+}
+```
+
+Fonts and sizes are measured, so a larger font gives larger nodes. **Reload Diagrams and Stylesheets** picks
+up changes, and exported SVGs embed the stylesheet. The variables are listed in
+[`src/diagram/README.md`](src/diagram/README.md#styling).
+
+### Diagram settings
+
+| Setting                                | Default | Description                                                                         |
+| -------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `sysml.diagrams.lineJumps`             | `true`  | Draw a small semicircle where a line crosses another (clause 8.2.3.1)              |
+| `sysml.diagrams.snapGrid`              | `10`    | Grid in pixels that dragged nodes snap to; `0` for none. Hold **Alt** to place freely |
+| `sysml.diagrams.showInheritedFeatures` | `true`  | List inherited features, prefixed with `^`, in compartments                         |
+
+## Diagrams in Markdown
+
+Use `sysmlv2-view` fences in VS Code's built-in Markdown preview. Model paths are relative to the saved
+Markdown document and must stay inside a workspace folder.
+
+````markdown
+```sysmlv2-view
+model: ../samples/Camera Example/camera-ibd.sysml
+view: CameraSystemAssembly
+```
+````
+
+`model` is required. `view` is optional and is one of:
+
+- a **view usage** declared in the model, with its `expose` members and filters (qualify an ambiguous name
+  as `Package::View`);
+- an **element**, shown in its standard view (`view: SmartHome`);
+- a **standard view kind**: `GeneralView` (the whole file, also the default), `InterconnectionView`,
+  `ActionFlowView` or `StateTransitionView`, for the first element of the file that has one.
+
+Diagrams are drawn with the same renderer as the diagram editor, in the document theme. For GitHub or PDF
+workflows, run **SysML: Export Markdown Diagrams to SVG** from the Markdown editor to save a copy with SVG
+images instead. Try [the sample document](samples/markdown-views.md).
+
+<a href="assets/markdown_preview.png"><img src="assets/markdown_preview.png" width="640" alt="Markdown preview with a declared view and an element in its standard view"></a>
+
+## Analysis
+
+The **SysML Analysis** submenu in the editor and Explorer context menus, and the Model view's **⋯** menu,
+open three tools that share the look of the diagrams.
+
+### Model Workbench
+
+Open a SysML file and run **SysML: Open Model Workbench**.
+
+<a href="assets/model_workbench.png"><img src="assets/model_workbench.png" width="640" alt="Requirements table in the Model Workbench"></a>
+
+| View          | Supported workflow                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Requirements  | Edit identifiers, requirement text, and a single usage type; create definitions or typed usages; inspect satisfaction and verification counts. |
+| Elements      | Edit identifiers, documentation, single typing, and multiplicity on supported simple declarations.                                             |
+| Relationships | Create, retarget, or delete explicit `satisfy`, `verify`, and `dependency` links.                                                              |
+| Traceability  | Inspect requirement coverage or dependency links; toggle cells through an edit preview; filter uncovered targets; export CSV.                  |
+
+<a href="assets/traceability_matrix.png"><img src="assets/traceability_matrix.png" width="640" alt="Satisfaction matrix showing uncovered requirements"></a>
+
+Use **Load model files** for cross-file relationships and requirement types. File, package, and search filters narrow the tables; matrix filters narrow target rows while source columns include all loaded files. Coverage reflects resolved links in those loaded files, not the entire workspace or inherited semantics.
+
+Edits are staged until **Review changes** and **Apply changes**. A batch is applied as one VS Code workspace edit, leaving documents unsaved. Use the source editor's normal Undo/Redo and Save commands. Changes elsewhere invalidate stale previews; pending table changes must be reviewed or discarded before other editing operations. Editing requires a trusted workspace and writable destination files.
+
+#### Spreadsheet Paste
+
+**Bulk paste** accepts comma-separated CSV or tab-separated spreadsheet text with a header row, including quoted commas and multiline cells. Choose an operation and, for new requirements, a destination file/package.
+
+| Operation                | Accepted column headers                                                    |
+| ------------------------ | -------------------------------------------------------------------------- |
+| Create requirements      | `name`, `identifier`, `documentation`, `typeName`, `definition`            |
+| Create relationships     | `kind`, `source`, `target`                                                 |
+| Update existing elements | `qualifiedName`, `identifier`, `documentation`, `typeName`, `multiplicity` |
+
+For creation, `name` is required; omitted fields default to empty, and `definition` is `true` or `false` (default `false`). A `typeName` must identify a requirement definition in a loaded file. Relationship kinds are `satisfy`, `verify`, and `dependency`; endpoints and update rows use unique loaded qualified names. Omit an update column to leave it unchanged; an empty cell clears that field. Batches are limited to 500 rows and 1 MB and rejected without partial edits when validation fails.
+
+```csv
+name,identifier,documentation,typeName,definition
+minimumRange,REQ-001,"Travel at least 100 km, fully charged.",Mobility::RangeSpecification,false
+```
+
+CSV export includes the complete filtered view, not just the current page, and neutralizes spreadsheet formula prefixes. Element exports can be pasted using **Update existing elements**; matrix exports are for reporting, not reimport.
+
+#### Editing Boundaries
+
+The workbench preserves source as the authority. It edits simple named declarations and leading `doc` comments, not arbitrary expressions, specializations, or every SysML/KerML construct. Advanced declarations remain available for source navigation. Names are not editable: workspace-wide reference-safe rename is not part of this feature.
+
+Use a row's trash action to remove a requirement, element, or explicit relationship. Review the source preview and confirm **Delete**; no source changes occur until confirmation. Removing a container also removes its nested declarations and relationships. Known satisfaction, verification, or dependency links outside the deleted declaration must be removed first, including links to its children. Other references, such as type usages or references in unloaded files, are not checked automatically; review diagnostics after deletion. Deletion uses the same version-checked, undoable workspace edit as other changes.
+
+Satisfaction links originate from part usages and target requirement usages. Verification links originate from verification cases and are written inside a simple `objective`; advanced objective forms remain source-only. Named, multi-target, quoted-endpoint, or otherwise complex existing relationships may be shown as source-only and cannot be changed through matrix cells. Normal LSP diagnostics continue after applying edits; preview validation is not a full semantic proof of the model.
+
+### Architecture Explorer
+
+Select an element in a SysML editor and run **SysML: Analyze Relationships**. It runs fully locally,
+without AI credentials or cloud calls.
+
+<a href="assets/architecture_explorer.png"><img src="assets/architecture_explorer.png" width="640" alt="Removal-impact analysis with a modeled containment trace and source-linked findings"></a>
+
+| Question                                        | Evidence returned                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| What breaks if I remove this?                   | Contained declarations and potentially affected elements, with modeled relationship paths. |
+| Show every requirement impacted by this element | Reachable requirements and their trace paths.                                              |
+| Why does this connector exist?                  | Authored documentation and declared endpoints; missing rationale is reported explicitly.   |
+| Show the shortest trace to implementation       | Fewest-link path from the selected need or requirement to a chosen implementation.         |
+
+Select a finding to animate its trace. Expand its evidence to open the source. Use **Load model files** for cross-file queries; source edits refresh models and clear old answers. Search and findings are paginated without truncation, and the canvas shows one trace at a time.
+
+Results use explicit relationships in loaded files, not every workspace reference, inherited behavior, or physical failure predictions. Traces can follow links in either direction, but not package containment. Unresolved links and missing rationale are reported, not guessed.
+
+Try [samples/architecture-explorer.sysml](samples/architecture-explorer.sysml).
+
+### Model Metrics
+
+**SysML: Show Model Metrics** shows element counts, type and documentation coverage, the Model Complexity
+Index (0–100) with its hotspots, and language-server timing and health.
+
+<a href="assets/model_dashboard.png"><img src="assets/model_dashboard.png" width="560" alt="Model Metrics for the torch model"></a>
+
+## Language support
 
 `.sysml` files use the **SysML** language mode; `.kerml` files use **KerML**.
 Both modes share highlighting, editor configuration and model tooling. The selected
@@ -45,236 +262,67 @@ overrides and untitled documents. SysML-specific snippets remain in SysML mode.
 | **Inlay Hints**         | Inline type annotations next to identifiers (opt-in, off by default)                                                                                                             |
 | **Snippets**            | 29 code snippets for rapid scaffolding (`partdef`, `part`, `package`, `attrdef`, `portdef`, `actiondef`, `statedef`, `reqdef`, `enumdef`, `connect`, `flow`, `import`, and more) |
 
-### Tooling
-
-| Feature                            | Description                                                                                                                                                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Model Explorer**                 | Tree view showing packages and elements across your workspace, with two modes: **By File** and **Semantic Model**                                                                                      |
-| **Feature Explorer**               | Master-detail tree view showing resolved type information, specialization chains, feature groups (parts, ports, attributes), multiplicity, direction, and modifiers for the selected definition        |
-| **Feature Inspector**              | Interactive sidebar panel showing detailed type information, specialization breadcrumbs, feature tables with direction/multiplicity/modifier badges, clickable type drill-down, and navigation history |
-| **Interactive Diagrams**           | 10 diagram views: General, Interconnection, Action Flow, State Transition, Sequence, Case, Package, Graph, Tree, and Hierarchy — with search, pan, zoom, and PNG/SVG export                            |
-| **Model Dashboard**                | Webview panel displaying model-wide statistics, element counts, build timing metrics, and Model Complexity Index (MCI)                                                                                 |
-| **Model Workbench**                | Requirement and element tables, guided editing and deletion, spreadsheet paste, relationship editing, and traceability matrices with source previews                                                   |
-| **Model Complexity Index**         | Status bar indicator (0–100 score) with hotspot detection for complex elements, documentation coverage, and coupling analysis                                                                          |
-| **Animated Parse Progress**        | Status bar animation showing parse stages (assembling, building, linking) with real-time progress feedback                                                                                             |
-| **Diagnostic-Reactive Status Bar** | Live error/warning counts with colour-coded icons; click to open the Problems panel                                                                                                                    |
-| **LSP Server Health**              | Status bar tooltip showing uptime, memory usage, and cache statistics                                                                                                                                  |
-| **MCP Server**                     | Built-in [Model Context Protocol](https://modelcontextprotocol.io/) server for Copilot agent mode integration, enabling AI-assisted SysML modelling                                                    |
+A built-in [Model Context Protocol](https://modelcontextprotocol.io/) server gives Copilot agent mode
+access to the model.
 
 ### Workspace Support
 
 Opening a folder or multi-root workspace automatically pre-parses `.sysml` and `.kerml` files in the background, without opening model editors. This enables:
 
 - **Cross-file navigation** — Go to Definition, Find References, and Rename work across all files in the workspace
-- **Workspace-wide Model Explorer** — The tree view aggregates packages and elements from every file, with two modes:
-  - **By File** — elements grouped under their source file
-  - **Semantic Model** — a unified view merging all packages into a single model tree
+- **A workspace-wide Model view and Diagrams view** — elements and views from every file, in the Model view grouped by file or by package
 - **Background pre-parsing** — automatic for folders and saved workspaces via `sysml.workspace.preloadOnOpen` (default: `always`)
 - **Directory exclusions** — `sysml.scan.skipDirectories` uses exact directory names. Its defaults skip dependency, build, test, and temporary directories; a custom list replaces these defaults.
 
 Set `sysml.workspace.preloadOnOpen` to `workspaceOnly` for saved workspaces only, or `never` for lazy parsing when files are opened. Restart the language server after changing preload or scan settings.
 
-## Screenshots
+## Commands
 
-Click an image to open it at full resolution.
+All commands are in the **SysML** category of the command palette (Ctrl+Shift+P).
 
-### Modeling Tools
-
-<table>
-<tr>
-<td align="center"><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/model_explorer.png"><strong>Model Explorer</strong></a><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/model_explorer.png"><img src="assets/model_explorer.png" width="400" alt="Camera package expanded in Model Explorer beside its SysML source"></a></td>
-<td align="center"><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/feature_explorer.png"><strong>Feature Explorer</strong></a><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/feature_explorer.png"><img src="assets/feature_explorer.png" width="400" alt="Resolved CameraSystem parts in Feature Explorer"></a></td>
-</tr>
-<tr>
-<td align="center"><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/feature_inspector.png"><strong>Feature Inspector</strong></a><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/feature_inspector.png"><img src="assets/feature_inspector.png" width="400" alt="CameraSystem resolved feature table in Feature Inspector"></a></td>
-<td align="center"><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/model_dashboard.png"><strong>Model Dashboard</strong></a><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/model_dashboard.png"><img src="assets/model_dashboard.png" width="400" alt="Torch model statistics, type coverage, and complexity in Model Dashboard"></a></td>
-</tr>
-<tr>
-<td align="center"><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/model_workbench.png"><strong>Requirements Workbench</strong></a><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/model_workbench.png"><img src="assets/model_workbench.png" width="400" alt="Torch requirements with editable documentation and deletion actions"></a></td>
-<td align="center"><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/workbench_elements.png"><strong>Element Editing</strong></a><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/workbench_elements.png"><img src="assets/workbench_elements.png" width="400" alt="Torch element table with identifiers, types, multiplicity, and documentation"></a></td>
-</tr>
-<tr>
-<td colspan="2" align="center"><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/architecture_explorer.png"><strong>Architecture Explorer</strong></a><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/architecture_explorer.png"><img src="assets/architecture_explorer.png" width="800" alt="Torch removal-impact analysis with a modeled containment trace and source-linked findings in Architecture Explorer"></a></td>
-</tr>
-<tr>
-<td colspan="2" align="center"><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/traceability_matrix.png"><strong>Traceability Matrix</strong></a><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/traceability_matrix.png"><img src="assets/traceability_matrix.png" width="800" alt="Satisfaction matrix showing uncovered requirements"></a></td>
-</tr>
-<tr>
-<td colspan="2" align="center"><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/markdown_preview.png"><strong>Diagrams in Markdown</strong></a><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/markdown_preview.png"><img src="assets/markdown_preview.png" width="800" alt="Markdown source with sysmlv2-view fences beside the rendered sequence diagram preview"></a></td>
-</tr>
-</table>
-
-### Diagram Views
-
-<table>
-<tr>
-<td align="center"><strong>General</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/general_view.png"><img src="assets/general_view.png" width="400" alt="Camera General diagram in VS Code Dark Modern"></a></td>
-<td align="center"><strong>Interconnection</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/interconnection_view.png"><img src="assets/interconnection_view.png" width="400" alt="Smart-home parts, ports, and connections"></a></td>
-</tr>
-<tr>
-<td align="center"><strong>Action Flow</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/action_flow_view.png"><img src="assets/action_flow_view.png" width="400" alt="Smart-home automatic lighting action flow"></a></td>
-<td align="center"><strong>State Transition</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/state_view.png"><img src="assets/state_view.png" width="400" alt="Camera states and transition paths"></a></td>
-</tr>
-<tr>
-<td align="center"><strong>Sequence</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/sequence_view.png"><img src="assets/sequence_view.png" width="400" alt="Camera interaction sequence with participants and messages"></a></td>
-<td align="center"><strong>Case</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/case_view.png"><img src="assets/case_view.png" width="400" alt="Smart-home actors and use cases"></a></td>
-</tr>
-<tr>
-<td align="center"><strong>Package</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/package_view.png"><img src="assets/package_view.png" width="400" alt="View Showcase package diagram"></a></td>
-<td align="center"><strong>Graph</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/graph_view.png"><img src="assets/graph_view.png" width="400" alt="Smart-home model force-directed graph"></a></td>
-</tr>
-<tr>
-<td align="center"><strong>Tree</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/tree_view.png"><img src="assets/tree_view.png" width="400" alt="Smart-home tree close-up showing LightingSystem, AutomaticLighting, and nested action steps"></a></td>
-<td align="center"><strong>Hierarchy</strong><br><a href="https://raw.githubusercontent.com/daltskin/VSCode_SysML_Extension/main/assets/hierarchy_view.png"><img src="assets/hierarchy_view.png" width="400" alt="Camera hierarchical block diagram"></a></td>
-</tr>
-</table>
-
-## Installation
-
-Install from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=JamieD.sysml-v2-support) or the [Open VSX Registry](https://open-vsx.org/extension/JamieD/sysml-v2-support) (for VS Code-compatible editors such as VSCodium, AWS Kiro, and other Eclipse Theia-based IDEs):
-
-1. Open the Extensions panel (Ctrl+Shift+X)
-2. Search for "SysML v2"
-3. Click Install
-
-Or install manually from `.vsix`: Extensions → ⋯ → Install from VSIX
-
-## Usage
-
-Create `.sysml` or `.kerml` files — the extension activates automatically and provides full language support for both:
-
-```sysml
-package MySystem {
-    part def Vehicle {
-        attribute mass : Real;
-    }
-    part car : Vehicle;
-}
-```
-
-### Diagrams in Markdown
-
-Use `sysmlv2-view` fences in VS Code's built-in Markdown preview. Model paths are relative to the saved Markdown document and must stay inside a workspace folder.
-
-````markdown
-```sysmlv2-view
-model: ../samples/Camera Example/camera-sequence.sysml
-view: SequenceView
-```
-````
-
-`model` is required. `view` is optional and is either the name of a view usage in the model, including its expose targets and filters (qualify ambiguous names with `Package::View`), or a standard view definition from the SysML v2 specification: `GeneralView`, `InterconnectionView`, `ActionFlowView`, `StateTransitionView`, `SequenceView`, `BrowserView`, and `GridView`. A model view takes precedence over a type name. The Visualizer's extra diagrams are also available: `CaseView`, `PackageView`, `graph`, `hierarchy`, and `textual`, along with renderer aliases such as `usecase`, `tree`, and `table`. `GeometryView` is not currently supported by the renderer. Without `view`, the General View is used.
-
-For GitHub or PDF workflows, run **SysML: Export Markdown Diagrams to SVG** from the Markdown editor to save markdown content with SVG images instead.
-
-Try [the sample document](samples/markdown-views.md).
-
-### Commands (Ctrl+Shift+P)
-
-| Command                                        | Description                                                         |
-| ---------------------------------------------- | ------------------------------------------------------------------- |
-| `SysML: Show Model Visualizer`                 | Open interactive diagram for the current file                       |
-| `SysML: Show Model Explorer`                   | Open the tree view showing packages and elements                    |
-| `SysML: Validate SysML Model`                  | Run validation on the current file                                  |
-| `SysML: Format SysML Document`                 | Format the current SysML file                                       |
-| `SysML: Export Visualization (PNG/SVG)`        | Export the current diagram as PNG or SVG                            |
-| `SysML: Export Markdown Diagrams to SVG`       | Save a portable Markdown copy with adjacent SVG diagrams            |
-| `SysML: Change Visualizer View`                | Switch between diagram views (General, IBD, Activity, etc.)         |
-| `SysML: Refresh Visualization`                 | Re-render the current diagram                                       |
-| `SysML: Jump to Definition`                    | Navigate to the definition of the symbol under cursor               |
-| `SysML: Show Type Hierarchy`                   | View supertypes and subtypes of the current definition              |
-| `SysML: Show Call Hierarchy`                   | Trace incoming and outgoing action/state invocations                |
-| `SysML: Show Feature Inspector`                | Inspect attributes, types, and relationships of an element          |
-| `SysML: Inspect Model Metrics`                 | View model statistics, build timing, and complexity index           |
-| `SysML: Edit Model`                            | Edit requirements, relationships, tables, and traceability matrices |
-| `SysML: Analyze Model Relationships`           | Analyze impact, requirements, connectors, and implementation traces |
-| `SysML: Visualize Model`                       | Visualize the selected model files or folder                        |
-| `SysML: Visualize Model (Choose View)`         | Visualize the selected model with a chosen diagram view             |
-| `SysML: Clear Parse Cache`                     | Flush server caches and re-parse the active file                    |
-| `SysML: Refresh Model Tree`                    | Refresh the Model Explorer tree view                                |
-| `SysML: Toggle View: By File / Semantic Model` | Switch Model Explorer between file and semantic views               |
-| `SysML: Restart Language Server`               | Restart the SysML LSP server                                        |
-
-### Context Menu
-
-Right-click files or folders in the Explorer:
-
-- **Visualize Model** to aggregate and visualize all `.sysml` files in that folder.
-- **Visualize Model (Choose View)** to pick a specific view/diagram type.
-
-- **Show Feature Inspector** to inspect the element at the cursor.
-
-- **Inspect Model Metrics** for statistics and complexity analysis.
-
-- **Analyze Model Relationships** to load its models in Architecture Explorer.
-
-- **Edit Model** to edit a model's requirements, relationships, and traceability.
-
-Right-click a package node in the **SysML Model Explorer**:
-
-- **Visualize Package** to open an isolated diagram for that package.
-
-## Architecture Explorer
-
-Select an element in a SysML editor and run **SysML: Analyze Model Relationships**,
-or use its editor or Model Explorer context menu. In the visualizer, select an element and choose **Explore Architecture**. This feature runs fully locally, without AI credentials or cloud calls.
-
-| Question                                        | Evidence returned                                                                          |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| What breaks if I remove this?                   | Contained declarations and potentially affected elements, with modeled relationship paths. |
-| Show every requirement impacted by this element | Reachable requirements and their trace paths.                                              |
-| Why does this connector exist?                  | Authored documentation and declared endpoints; missing rationale is reported explicitly.   |
-| Show the shortest trace to implementation       | Fewest-link path from the selected need or requirement to a chosen implementation.         |
-
-Select a finding to animate its trace. Expand its evidence to open the source. Use **Load model files** for cross-file queries; source edits refresh models and clear old answers. Search and findings are paginated without truncation, and the canvas shows one trace at a time.
-
-Results use explicit relationships in loaded files, not every workspace reference, inherited behavior, or physical failure predictions. Traces can follow links in either direction, but not package containment. Unresolved links and missing rationale are reported, not guessed.
-
-Try [samples/architecture-explorer.sysml](samples/architecture-explorer.sysml).
-
-## Model Workbench
-
-Open a SysML file and run **SysML: Edit Model**. It is also available from the editor context menu, a package's Model Explorer context menu, or **Edit Model** in the visualizer.
-
-| View          | Supported workflow                                                                                                                             |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Requirements  | Edit identifiers, requirement text, and a single usage type; create definitions or typed usages; inspect satisfaction and verification counts. |
-| Elements      | Edit identifiers, documentation, single typing, and multiplicity on supported simple declarations.                                             |
-| Relationships | Create, retarget, or delete explicit `satisfy`, `verify`, and `dependency` links.                                                              |
-| Traceability  | Inspect requirement coverage or dependency links; toggle cells through an edit preview; filter uncovered targets; export CSV.                  |
-
-Use **Load model files** for cross-file relationships and requirement types. File, package, and search filters narrow the tables; matrix filters narrow target rows while source columns include all loaded files. Coverage reflects resolved links in those loaded files, not the entire workspace or inherited semantics.
-
-Edits are staged until **Review changes** and **Apply changes**. A batch is applied as one VS Code workspace edit, leaving documents unsaved. Use the source editor's normal Undo/Redo and Save commands. Changes elsewhere invalidate stale previews; pending table changes must be reviewed or discarded before other editing operations. Editing requires a trusted workspace and writable destination files.
-
-### Spreadsheet Paste
-
-**Bulk paste** accepts comma-separated CSV or tab-separated spreadsheet text with a header row, including quoted commas and multiline cells. Choose an operation and, for new requirements, a destination file/package.
-
-| Operation                | Accepted column headers                                                    |
-| ------------------------ | -------------------------------------------------------------------------- |
-| Create requirements      | `name`, `identifier`, `documentation`, `typeName`, `definition`            |
-| Create relationships     | `kind`, `source`, `target`                                                 |
-| Update existing elements | `qualifiedName`, `identifier`, `documentation`, `typeName`, `multiplicity` |
-
-For creation, `name` is required; omitted fields default to empty, and `definition` is `true` or `false` (default `false`). A `typeName` must identify a requirement definition in a loaded file. Relationship kinds are `satisfy`, `verify`, and `dependency`; endpoints and update rows use unique loaded qualified names. Omit an update column to leave it unchanged; an empty cell clears that field. Batches are limited to 500 rows and 1 MB and rejected without partial edits when validation fails.
-
-```csv
-name,identifier,documentation,typeName,definition
-minimumRange,REQ-001,"Travel at least 100 km, fully charged.",Mobility::RangeSpecification,false
-```
-
-CSV export includes the complete filtered view, not just the current page, and neutralizes spreadsheet formula prefixes. Element exports can be pasted using **Update existing elements**; matrix exports are for reporting, not reimport.
-
-### Editing Boundaries
-
-The workbench preserves source as the authority. It edits simple named declarations and leading `doc` comments, not arbitrary expressions, specializations, or every SysML/KerML construct. Advanced declarations remain available for source navigation. Names are not editable: workspace-wide reference-safe rename is not part of this feature.
-
-Use a row's trash action to remove a requirement, element, or explicit relationship. Review the source preview and confirm **Delete**; no source changes occur until confirmation. Removing a container also removes its nested declarations and relationships. Known satisfaction, verification, or dependency links outside the deleted declaration must be removed first, including links to its children. Other references, such as type usages or references in unloaded files, are not checked automatically; review diagnostics after deletion. Deletion uses the same version-checked, undoable workspace edit as other changes.
-
-Satisfaction links originate from part usages and target requirement usages. Verification links originate from verification cases and are written inside a simple `objective`; advanced objective forms remain source-only. Named, multi-target, quoted-endpoint, or otherwise complex existing relationships may be shown as source-only and cannot be changed through matrix cells. Normal LSP diagnostics continue after applying edits; preview validation is not a full semantic proof of the model.
+| Command                             | Description                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `Open Live Diagram to the Side`     | Diagram of the element at the cursor, following the cursor (Ctrl+K V)    |
+| `Lock Live Diagram`                 | Keep the live diagram's view in its own tab                              |
+| `Open Diagram…`                     | Pick a declared or automatic view of the current file                    |
+| `Create View…`                      | Write a `view` usage exposing chosen elements into the model             |
+| `Diagram: Back` / `Diagram: Forward` | Diagram history (Alt+← / Alt+→)                                         |
+| `Export Diagram as SVG` / `as PNG`  | Export the active diagram                                                |
+| `Export All Diagrams as SVG…`       | Write every declared view to a folder                                    |
+| `Export Markdown Diagrams to SVG`   | Save a portable Markdown copy with adjacent SVG diagrams                 |
+| `Reset Diagram Layout`              | Forget the placed positions of the active view                           |
+| `Reload Diagrams and Stylesheets`   | Re-read the theme and custom stylesheet                                  |
+| `Refresh Diagrams`                  | Rebuild the Diagrams view                                                |
+| `Show Model`                        | Reveal the Model view                                                    |
+| `Refresh Model`                     | Reload the model from the language server                                |
+| `Toggle Model Grouping (File / Package)` | Group the Model view by file or by package                          |
+| `Open Model Workbench`              | Requirement and element tables, relationships, traceability             |
+| `Analyze Relationships`             | Architecture Explorer for the element at the cursor                      |
+| `Show Model Metrics`                | Statistics, coverage and complexity                                      |
+| `Validate Model`                    | Run validation on the current file                                       |
+| `Format Document`                   | Format the current file                                                  |
+| `Show Type Hierarchy` / `Show Call Hierarchy` | Supertypes and subtypes, incoming and outgoing invocations     |
+| `Cancel Active Operations`          | Cancel running model operations and background loads                     |
+| `Clear Parse Cache`                 | Flush server caches and re-parse the active file                         |
+| `Restart Language Server`           | Restart the SysML language server                                        |
+| `Report Issue`                      | Preview and file an issue in this fork's repository                      |
 
 ## Settings
+
+The diagram settings are listed under [Diagrams](#diagram-settings).
+
+| Setting                            | Default         | Description                                                                                                                             |
+| ---------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `sysml.validation.enabled`         | `true`          | Enable SysML model validation                                                                                                           |
+| `sysml.validation.disabledCodes`   | `[]`            | Suppress individual diagnostic codes, e.g. `["missing-doc"]`; applies immediately to open documents                                     |
+| `sysml.format.indentSize`          | `4`             | Number of spaces for indentation                                                                                                        |
+| `sysml.library.path`               | `""`            | Path to SysML v2 standard library directory                                                                                             |
+| `sysml.maxNumberOfProblems`        | `100`           | Maximum number of problems reported per file                                                                                            |
+| `sysml.inlayHints.enabled`         | `false`         | Enable inlay hints (inline type annotations). May interfere with renaming — disable if you experience editing issues                    |
+| `sysml.workspace.preloadOnOpen`    | `"always"`      | Control workspace pre-parsing: `always`, `workspaceOnly`, `never`. Restart the language server after changing this setting.             |
+| `sysml.scan.skipDirectories`       | Server defaults | Exact directory names to exclude from automatic discovery and pre-parsing. Custom lists replace the defaults; `[]` disables exclusions. |
+| `sysml.telemetry.enabled`          | `true`          | Allow usage and error telemetry when VS Code's telemetry settings permit it (see [Privacy](#privacy-and-telemetry))                    |
+| `sysmlLanguageServer.trace.server` | `"off"`         | Traces communication between VS Code and the language server (`off`, `messages`, `verbose`)                                             |
 
 ### Resource Controls
 
@@ -290,25 +338,11 @@ These settings apply to model tools and Markdown loading, starting with the next
 - **Progress:** operations lasting over 500 ms share a cancellable notification.
   **SysML: Cancel Active Operations** also cancels background loads.
 - **Reuse:** switching views or closing files reuses the workspace model. Edits, file or
-  workspace changes, relevant settings, and **Refresh Model Tree** invalidate it.
+  workspace changes, relevant settings, and **Refresh Model** invalidate it.
 - **Safety:** previews, spreadsheet batches, exports, and nesting retain internal guards.
   Path validation remains enforced.
 
 Cancellation and timeouts do not stop the language server or interrupt synchronous work or committed writes. Cancelled Markdown exports may leave SVGs already written, but no final Markdown copy.
-
-| Setting                            | Default         | Description                                                                                                                                                  |
-| ---------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sysml.validation.enabled`         | `true`          | Enable SysML model validation                                                                                                                                |
-| `sysml.validation.disabledCodes`   | `[]`            | Suppress individual diagnostic codes, e.g. `["missing-doc"]`; applies immediately to open documents                                                          |
-| `sysml.format.indentSize`          | `4`             | Number of spaces for indentation                                                                                                                             |
-| `sysml.visualization.defaultView`  | `"sysml"`       | Default view when opening the visualizer (`sysml`, `tree`, `elk`, `bdd`, `package`, `ibd`, `graph`, `hierarchy`, `sequence`, `activity`, `state`, `usecase`) |
-| `sysml.export.defaultScale`        | `2`             | Default scale factor for PNG exports (1x–4x)                                                                                                                 |
-| `sysml.library.path`               | `""`            | Path to SysML v2 standard library directory                                                                                                                  |
-| `sysml.maxNumberOfProblems`        | `100`           | Maximum number of problems reported per file                                                                                                                 |
-| `sysml.inlayHints.enabled`         | `false`         | Enable inlay hints (inline type annotations). May interfere with renaming — disable if you experience editing issues                                         |
-| `sysml.workspace.preloadOnOpen`    | `"always"`      | Control workspace pre-parsing: `always`, `workspaceOnly`, `never`. Restart the language server after changing this setting.                                  |
-| `sysml.scan.skipDirectories`       | Server defaults | Exact directory names to exclude from automatic discovery and pre-parsing. Custom lists replace the defaults; `[]` disables exclusions.                      |
-| `sysmlLanguageServer.trace.server` | `"off"`         | Traces communication between VS Code and the language server (`off`, `messages`, `verbose`)                                                                  |
 
 ### Diagnostic Suppression
 
@@ -346,12 +380,29 @@ Codes are case-sensitive. Changes apply to open documents immediately; `[]` rest
 ## Development
 
 ```bash
-npm install && npm run compile && npm test
+npm install && npm run compile
+npm run lint && npm run test:unit   # unit, notation-conformance and layout tests, no VS Code needed
+npm test                            # integration tests in a downloaded VS Code
 ```
 
 Run `make debug` to open the local extension in its dedicated samples workspace. In VS Code, select **Run Extension** and press **F5** to compile, launch the same workspace, and attach the Node debugger on `127.0.0.1:6008`. Development launches do not disable installed extensions.
 
 On WSL, the launcher locates the Windows desktop `code` wrapper because the remote terminal's `code` command ignores extension-development arguments. Windows VS Code must be on the Windows `PATH`. Close any older Extension Development Host windows once before using this setup: VS Code otherwise reloads their old workspace. Stop the existing debug session before launching another one on port 6008.
+
+The panels can be developed in a browser, against a real language server, without VS Code:
+
+| Script                                 | Serves                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| `npm run preview:diagrams -- samples`  | Every view of the models in a folder, with themes, dragging and drill-down     |
+| `npm run preview:markdown`             | `samples/markdown-views.md` rendered as in the Markdown preview                |
+| `npm run preview:workbench`            | The Model Workbench                                                            |
+| `npm run preview:architecture`         | The Architecture Explorer                                                      |
+| `npm run notation:sheet`               | Each notation conformance case beside the matching figure of the specification |
+| `npm run test:diagram-themes`          | CSS checks of every built-in theme in Chromium                                 |
+
+The language server is the [anwestm/sysml-v2-lsp](https://github.com/anwestm/sysml-v2-lsp) fork, vendored
+as a package. `npm run lsp:local` builds it from a sibling checkout; `npm run lsp:which` tells which build
+is in use.
 
 Note for when packaged as a VSIX, the extension registers its MCP server from the extension install path at activation time. A workspace `.vscode/mcp.json` is only a local development override (for example, to pin Copilot chat to a specific local server build).
 

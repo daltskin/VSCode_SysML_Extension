@@ -1,5 +1,5 @@
 /**
- * Model Dashboard Panel — a webview showing model-wide metrics and
+ * Model Metrics panel (ModelDashboardPanel) — a webview showing model-wide metrics and
  * a breakdown of the current SysML document.
  *
  * Displays:
@@ -85,6 +85,8 @@ export class ModelDashboardPanel {
     private _targetMode: DashboardTargetMode = 'semantic';
     /** Optional selected package label for workspace package selection. */
     private _selectedPackageName: string | undefined;
+    /** The shared UI stylesheet (media/ui/sysml-ui.css), as a webview URI. */
+    private _stylesheet = '';
 
     private constructor(
         panel: vscode.WebviewPanel,
@@ -117,7 +119,7 @@ export class ModelDashboardPanel {
         );
     }
 
-    /** Create or reveal the Model Dashboard panel. */
+    /** Create or reveal the Model Metrics panel. */
     static async createOrShow(
         extensionUri: vscode.Uri,
         lspModelProvider: LspModelProvider | undefined,
@@ -145,12 +147,13 @@ export class ModelDashboardPanel {
 
         const panel = vscode.window.createWebviewPanel(
             'sysmlModelDashboard',
-            'SysML Model Dashboard',
+            'SysML Model Metrics',
             vscode.ViewColumn.Active,
-            { enableScripts: true, enableCommandUris: true, localResourceRoots: [] },
+            { enableScripts: true, enableCommandUris: true, localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')] },
         );
 
         const dashboard = new ModelDashboardPanel(panel, lspModelProvider, documentUri, packageName);
+        dashboard._stylesheet = String(panel.webview.asWebviewUri?.(vscode.Uri.joinPath(extensionUri, 'media', 'ui', 'sysml-ui.css')) ?? '');
         ModelDashboardPanel.currentPanel = dashboard;
         // Show a loading skeleton immediately so the panel isn't blank
         dashboard._panel.webview.html = dashboard._loadingHtml();
@@ -246,7 +249,7 @@ export class ModelDashboardPanel {
         if (!this._lspModelProvider) {
             this._lastDataKey = undefined;
             this._showEmpty(
-                'Model Dashboard requires an LSP model provider',
+                'Model Metrics requires an LSP model provider',
             );
             return;
         }
@@ -595,10 +598,10 @@ export class ModelDashboardPanel {
 <style>
 body { font-family: var(--vscode-font-family, sans-serif); color: var(--vscode-foreground);
        background: var(--vscode-editor-background); padding: 20px; max-width: 800px; margin: 0 auto; }
-h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+h1 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .subtitle { font-size: 12px; color: var(--vscode-descriptionForeground, #888); margin-bottom: 20px; }
 @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
-.skeleton { border-radius: 8px; margin-bottom: 12px;
+.skeleton { border-radius: 0; margin-bottom: 12px;
   background: linear-gradient(90deg, var(--vscode-sideBarSectionHeader-background, #252526) 25%,
     var(--vscode-panel-border, #444) 50%, var(--vscode-sideBarSectionHeader-background, #252526) 75%);
   background-size: 800px 100%; animation: shimmer 1.5s infinite linear; }
@@ -606,7 +609,7 @@ h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
 .skel-bar  { height: 22px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
 </style></head><body>
-<h1>Model Dashboard</h1>
+<h1>Model Metrics</h1>
 <div class="subtitle">Loading model data…</div>
 <div class="cards">
   <div class="skeleton skel-card"></div>
@@ -683,7 +686,7 @@ p { opacity: 0.6; font-style: italic; text-align: center; font-size: 14px; }
         const cx = stats.complexity;
 
         // ── Health indicator ──
-        const healthIcon = diagnosticErrors > 0 ? '🔴' : diagnosticWarnings > 0 ? '🟡' : '🟢';
+        const healthIcon = `<span class="health-dot health-dot--${diagnosticErrors > 0 ? 'error' : diagnosticWarnings > 0 ? 'warning' : 'ok'}" aria-hidden="true"></span>`;
         const healthText = diagnosticErrors > 0
             ? `${diagnosticErrors} error(s), ${diagnosticWarnings} warning(s)`
             : diagnosticWarnings > 0
@@ -724,204 +727,134 @@ p { opacity: 0.6; font-style: italic; text-align: center; font-size: 14px; }
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${this._panel.webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
+${this._stylesheet ? `<link rel="stylesheet" href="${this._stylesheet}">` : ''}
 <style>
-:root {
-    --bg: var(--vscode-editor-background);
-    --fg: var(--vscode-foreground);
-    --border: var(--vscode-panel-border, #444);
-    --badge-bg: var(--vscode-badge-background, #007acc);
-    --badge-fg: var(--vscode-badge-foreground, #fff);
-    --subtle: var(--vscode-descriptionForeground, #888);
-    --header-bg: var(--vscode-sideBarSectionHeader-background, #252526);
-    --accent: var(--vscode-textLink-foreground, #3794ff);
-    --success: #89d185;
-    --warning: #dca06e;
-    --error: #f48771;
+/* Model Metrics in the look of the diagrams (media/ui/sysml-ui.css): each
+   section is a frame with a name tab, figures are nodes with a header band. */
+body {
+    --bg: var(--ui-bg, var(--vscode-editor-background));
+    --fg: var(--ui-fg, var(--vscode-foreground));
+    --border: var(--ui-line, var(--vscode-panel-border, #c8c8c8));
+    --subtle: var(--ui-muted, var(--vscode-descriptionForeground, #777));
+    --header-bg: var(--ui-header-structure, #e6ecf5);
+    --accent: var(--ui-link, var(--vscode-textLink-foreground, #0060c0));
+    --success: var(--ui-ok, #388a34);
+    --warning: var(--ui-warning, #a86400);
+    --error: var(--ui-error, #c42b1c);
+    --node-line: var(--ui-node-line, #3a3a3a);
+    --frame-line: var(--ui-frame-line, #6b6b6b);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: var(--vscode-font-family, 'Segoe UI', sans-serif);
+body, body.sysml-ui { font-family: var(--vscode-font-family, 'Segoe UI', sans-serif);
        font-size: var(--vscode-font-size, 13px); color: var(--fg);
-       background: var(--bg); padding: 20px; line-height: 1.5; max-width: 800px; margin: 0 auto; }
+       background: var(--bg); padding: 12px 20px 24px; line-height: 1.45; max-width: 880px; margin: 0 auto; }
 
-h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
-.top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-.subtitle { font-size: 12px; color: var(--subtle); margin-bottom: 0; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.target-select {
-    max-width: 460px;
-    min-width: 220px;
-    background: var(--header-bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 4px 8px;
-    font-size: 12px;
-}
-.mode-toggle {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-    background: var(--header-bg);
-}
-.mode-btn {
-    appearance: none;
-    border: 0;
-    border-right: 1px solid var(--border);
-    background: transparent;
-    color: var(--subtle);
-    min-width: 30px;
-    height: 28px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-}
+h1 { display: inline-block; margin: 0 0 12px; padding: 4px 24px 4px 10px; font-size: 13px; font-weight: 600;
+     border: 1px solid var(--frame-line); background: var(--ui-frame-tab-fill, #f0f2f5);
+     clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.subtitle { font-size: 12px; color: var(--subtle); display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.target-select { max-width: 460px; min-width: 220px; padding: 3px 6px; font-size: 12px;
+    background: var(--vscode-input-background, transparent); color: var(--vscode-input-foreground, var(--fg));
+    border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 2px; }
+.mode-toggle { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 2px; overflow: hidden; }
+.mode-btn { appearance: none; border: 0; border-right: 1px solid var(--border); background: transparent; color: var(--subtle);
+    min-width: 28px; height: 24px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .mode-btn:last-child { border-right: 0; }
-.mode-btn:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--fg); }
-.mode-btn.active {
-    background: color-mix(in srgb, var(--accent) 20%, transparent);
-    color: var(--vscode-icon-foreground, var(--fg));
-}
-.mode-btn:focus-visible {
-    outline: 1px solid var(--accent);
-    outline-offset: -1px;
-}
-.mode-icon {
-    width: 15px;
-    height: 15px;
-    display: block;
-}
-.updating-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 11px;
-    color: var(--subtle);
-}
-.spinner {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 1.5px solid var(--border);
-    border-top-color: var(--accent);
-    animation: dashspin 0.9s linear infinite;
-}
-@keyframes dashspin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-}
+.mode-btn:hover { background: var(--ui-hover, rgba(0,0,0,.05)); color: var(--fg); }
+.mode-btn.active { background: var(--header-bg); color: var(--fg); }
+.mode-btn:focus-visible { outline: 1px solid var(--ui-focus, var(--accent)); outline-offset: -1px; }
+.mode-icon { width: 15px; height: 15px; display: block; }
+.updating-badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 9px;
+    padding: 0 8px; font-size: 11px; color: var(--subtle); }
+.spinner { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--border); border-top-color: var(--accent);
+    animation: dashspin 0.9s linear infinite; }
+@keyframes dashspin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-/* ── Cards grid ── */
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-         gap: 12px; margin-bottom: 24px; }
-.card { background: var(--header-bg); border-radius: 8px; padding: 16px;
-        border: 1px solid var(--border); }
-.card-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px;
-              color: var(--subtle); margin-bottom: 6px; }
-.card-value { font-size: 28px; font-weight: 700; }
-.card-detail { font-size: 11px; color: var(--subtle); margin-top: 4px; }
+/* ── Figures: nodes with a header band ── */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.card, .feature-stat, .cx-metric { display: flex; flex-direction: column; border: 1px solid var(--node-line);
+    background: var(--ui-node-fill, var(--bg)); }
+.card-label, .feature-stat .lbl, .cx-metric .lbl { order: -1; padding: 2px 8px; background: var(--header-bg);
+    color: var(--ui-node-muted, var(--subtle)); font-size: 11px; text-align: center; }
+.card-value { padding: 6px 10px 0; font-size: 24px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.card-value span { color: var(--subtle); font-weight: 400; }
+.card-detail { padding: 0 10px 8px; font-size: 11px; color: var(--subtle); text-align: center; }
+.coverage-bar { height: 6px; margin: 0 10px 10px; background: var(--ui-surface, transparent); border: 1px solid var(--border); overflow: hidden; }
+.coverage-fill { height: 100%; transition: width 0.3s; }
 
-/* ── Coverage bar ── */
-.coverage-bar { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden;
-                margin-top: 8px; }
-.coverage-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
-
-/* ── Section ── */
-.section { margin-bottom: 24px; }
-.section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px;
-                 color: var(--subtle); margin-bottom: 10px; border-bottom: 1px solid var(--border);
-                 padding-bottom: 4px; }
+/* ── Sections: frames with a name tab (Table 25) ── */
+.section { margin-bottom: 16px; border: 1px solid var(--frame-line); padding: 0 12px 12px; }
+.section-title { display: inline-block; margin: 0 0 10px -12px; padding: 3px 22px 3px 10px; font-size: 12px; font-weight: 600;
+    border-right: 1px solid var(--frame-line); border-bottom: 1px solid var(--frame-line); background: var(--ui-frame-tab-fill, #f0f2f5);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
 
 /* ── Bar chart ── */
-.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.bar-label { width: 120px; font-size: 11px; text-align: right; flex-shrink: 0;
-             overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar-track { flex: 1; height: 18px; background: var(--border); border-radius: 3px;
-             overflow: hidden; position: relative; }
-.bar-fill { height: 100%; border-radius: 3px; min-width: 2px; }
-.bar-count { font-size: 11px; color: var(--subtle); width: 30px; flex-shrink: 0; }
+.bar-row, .depth-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.bar-label, .depth-label { width: 130px; font-size: 11px; text-align: right; flex-shrink: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+.bar-track { flex: 1; height: 14px; background: var(--ui-surface, transparent); border: 1px solid var(--border); overflow: hidden; position: relative; }
+.bar-fill, .depth-bar { height: 100%; min-width: 2px; }
+.bar-count, .depth-count { font-size: 11px; color: var(--subtle); width: 30px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 
-/* ── Health badge ── */
-.health { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-          border-radius: 12px; background: var(--header-bg); font-size: 12px; }
-.health-link { margin-left: 8px; color: var(--accent); text-decoration: none; font-weight: 600; }
+/* ── Health ── */
+.health { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 12px; }
+.health-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+.health-dot--warning { background: var(--warning); }
+.health-dot--error { background: var(--error); }
+.health-link { margin-left: 6px; color: var(--accent); text-decoration: none; }
 .health-link:hover { text-decoration: underline; }
 
-/* ── Depth histogram ── */
-.depth-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-.depth-label { width: 60px; font-size: 11px; text-align: right; color: var(--subtle); }
-.depth-bar { height: 14px; border-radius: 2px; min-width: 2px; }
-.depth-count { font-size: 11px; color: var(--subtle); }
-
 /* ── Feature summary ── */
-.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-                gap: 8px; }
-.feature-stat { background: var(--header-bg); border-radius: 6px; padding: 10px;
-                text-align: center; border: 1px solid var(--border); }
-.feature-stat .val { font-size: 20px; font-weight: 700; }
-.feature-stat .lbl { font-size: 10px; color: var(--subtle); text-transform: uppercase; }
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.feature-stat .val { padding: 4px 8px 6px; font-size: 20px; font-weight: 600; text-align: center; }
 
-/* ── Color palette for bars ── */
-.c0 { background: #4fc3f7; }
-.c1 { background: #81c784; }
-.c2 { background: #ffb74d; }
-.c3 { background: #e57373; }
-.c4 { background: #ba68c8; }
-.c5 { background: #4db6ac; }
-.c6 { background: #ff8a65; }
-.c7 { background: #a1887f; }
-.c8 { background: #90a4ae; }
-.c9 { background: #aed581; }
+/* ── Series colours: the element-category colours of the diagrams ── */
+.c0, .c6 { background: var(--ui-series-1, #5677a8); }
+.c1, .c7 { background: var(--ui-series-2, #a8844a); }
+.c2, .c8 { background: var(--ui-series-3, #7f6aa3); }
+.c3, .c9 { background: var(--ui-series-4, #5d8f5d); }
+.c4 { background: var(--ui-series-5, #a85a5a); }
+.c5 { background: var(--ui-series-6, #7a7a7a); }
 
 /* ── Complexity gauge ── */
-.gauge-container { display: flex; align-items: center; gap: 20px; margin-bottom: 16px; }
-.gauge { position: relative; width: 120px; height: 120px; }
+.gauge-container { display: flex; align-items: center; gap: 20px; }
+.gauge { position: relative; width: 112px; height: 112px; flex: none; }
 .gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.gauge-bg { fill: none; stroke: var(--border); stroke-width: 10; }
-.gauge-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.5s; }
-.gauge-text { position: absolute; inset: 0; display: flex; flex-direction: column;
-              align-items: center; justify-content: center; }
-.gauge-score { font-size: 28px; font-weight: 700; }
-.gauge-label { font-size: 10px; text-transform: uppercase; color: var(--subtle); }
+.gauge-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+.gauge-fill { fill: none; stroke-width: 8; stroke-linecap: butt; transition: stroke-dashoffset 0.5s; }
+.gauge-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gauge-score { font-size: 26px; font-weight: 600; }
+.gauge-label { font-size: 11px; color: var(--subtle); }
 .gauge-legend { flex: 1; }
 .gauge-legend p { margin-bottom: 6px; font-size: 12px; line-height: 1.5; color: var(--subtle); }
-.gauge-legend .rating-badge { display: inline-block; padding: 2px 10px; border-radius: 10px;
-                               font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.gauge-legend .rating-badge { display: inline-block; padding: 0 8px; border: 1px solid currentColor; border-radius: 9px;
+    font-size: 11px; font-weight: 600; background: transparent !important; }
 
-/* ── Complexity metrics grid ── */
-.cx-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-              gap: 10px; margin-bottom: 24px; }
-.cx-metric { background: var(--header-bg); border-radius: 8px; padding: 14px;
-             border: 1px solid var(--border); }
-.cx-metric .val { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
-.cx-metric .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px;
-                  color: var(--subtle); margin-bottom: 4px; }
-.cx-metric .desc { font-size: 11px; color: var(--subtle); line-height: 1.4; }
+/* ── Complexity figures ── */
+.cx-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.cx-metric .val { padding: 4px 8px 0; font-size: 20px; font-weight: 600; text-align: center; }
+.cx-metric .desc { padding: 2px 8px 8px; font-size: 11px; color: var(--subtle); line-height: 1.4; }
+.cx-metric .coverage-bar { margin: 0 8px 8px; }
 
-/* ── Hotspots table ── */
+/* ── Hotspots: a grid view's table ── */
 .hotspot-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.hotspot-table th { text-align: left; font-size: 10px; text-transform: uppercase;
-                    letter-spacing: 0.6px; color: var(--subtle); padding: 6px 8px;
-                    border-bottom: 1px solid var(--border); }
-.hotspot-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
-.hotspot-table tr:hover { background: var(--header-bg); }
-.hotspot-rank { font-weight: 700; color: var(--subtle); }
-.hotspot-score-bar { height: 6px; border-radius: 3px; min-width: 2px; }
+.hotspot-table th { text-align: left; padding: 3px 8px; background: var(--header-bg); color: var(--ui-node-text, var(--fg));
+    font-weight: 600; border: 1px solid var(--border); }
+.hotspot-table td { padding: 3px 8px; border: 1px solid var(--border); }
+.hotspot-table tr:hover td { background: var(--ui-hover, rgba(0,0,0,.04)); }
+.hotspot-rank { color: var(--subtle); font-variant-numeric: tabular-nums; }
+.hotspot-score-bar { height: 100%; min-width: 2px; }
 .hotspot-name { font-family: var(--vscode-editor-font-family, monospace); font-size: 11px; }
 .doc-badge { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
 .doc-yes { background: var(--success); }
 .doc-no { background: var(--error); }
 </style>
 </head>
-<body>
+<body class="sysml-ui">
 
-<h1>Model Dashboard</h1>
+<h1>Model Metrics</h1>
 <div class="top-row">
     <div class="subtitle">${modeSelectorHtml} ${workspaceSelectorHtml} ${updatingBadge}</div>
     <span class="health">${healthIcon} ${this._esc(healthText)}${issueLink}</span>
@@ -1054,16 +987,11 @@ if (targetSelect) {
         const circumference = 2 * Math.PI * radius;
         const offset = circumference - (cx.complexityIndex / 100) * circumference;
         const gaugeColor = cx.complexityIndex <= 10 ? 'var(--success)'
-            : cx.complexityIndex <= 25 ? '#4fc3f7'
+            : cx.complexityIndex <= 25 ? 'var(--ui-series-1, #5677a8)'
             : cx.complexityIndex <= 50 ? 'var(--warning)'
-            : cx.complexityIndex <= 75 ? '#ff8a65'
+            : cx.complexityIndex <= 75 ? 'var(--ui-series-5, #a85a5a)'
             : 'var(--error)';
-
-        const ratingBadgeColor = cx.complexityIndex <= 10 ? 'var(--success)'
-            : cx.complexityIndex <= 25 ? '#4fc3f7'
-            : cx.complexityIndex <= 50 ? 'var(--warning)'
-            : cx.complexityIndex <= 75 ? '#ff8a65'
-            : 'var(--error)';
+        const ratingBadgeColor = gaugeColor;
 
         // Doc coverage bar color
         const docColor = cx.documentationCoverage >= 80 ? 'var(--success)'
@@ -1094,7 +1022,7 @@ if (targetSelect) {
         </div>
         <div class="gauge-legend">
             <p>
-                <span class="rating-badge" style="background: ${ratingBadgeColor}; color: #000;">
+                <span class="rating-badge" style="color: ${ratingBadgeColor};">
                     ${this._esc(cx.rating)}
                 </span>
             </p>

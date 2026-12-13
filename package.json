@@ -1,14 +1,14 @@
 {
   "name": "sysml-v2-support",
   "displayName": "SysML v2.0 Language Support",
-  "description": "Complete SysML v2.0 support with visualiser, model explorer, model dashboard, feature inspector, including syntax highlighting, formatting, validation, navigation, and interactive views",
+  "description": "SysML v2 modelling in code with standard-conformant, CSS-styled diagrams (general, interconnection, action flow, state transition), a live diagram that follows the cursor, model tree, properties, validation, formatting and navigation.",
   "version": "0.64.0",
   "publisher": "JamieD",
   "license": "MIT",
   "icon": "icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/daltskin/VSCode_SysML_Extension.git"
+    "url": "https://github.com/anwestm/VSCode_SysML_Extension.git"
   },
   "engines": {
     "vscode": "^1.125.0"
@@ -34,31 +34,24 @@
     "workspaceContains:**/*.sysml",
     "workspaceContains:**/*.kerml",
     "onMcpServerDefinitionProvider:sysml-v2-mcp",
-    "onCommand:sysml.showVisualizer",
-    "onCommand:sysml.showModelExplorer",
     "onCommand:sysml.formatDocument",
     "onCommand:sysml.validateModel",
-    "onCommand:sysml.visualizeFolder",
-    "onCommand:sysml.visualizeFolderWithView",
-    "onCommand:sysml.changeVisualizerView",
-    "onCommand:sysml.exportVisualization",
     "onCommand:sysml.refreshModelTree",
-    "onCommand:sysml.refreshVisualization",
     "onCommand:sysml.jumpToDefinition",
     "onCommand:sysml.showTypeHierarchy",
     "onCommand:sysml.showCallHierarchy",
-    "onCommand:sysml.showFeatureInspector",
-    "onCommand:sysml.showModelDashboard",
-    "onCommand:sysml.showSysRunner",
-    "onCommand:sysml.visualizePackage"
+    "onCommand:sysml.showModelDashboard"
   ],
   "contributes": {
     "markdown.markdownItPlugins": true,
     "markdown.previewScripts": [
-      "./media/markdown-preview/bootstrap.js"
+      "./media/vendor/elk.bundled.js",
+      "./media/diagram-v2/markdown.js"
     ],
     "markdown.previewStyles": [
-      "./media/markdown-preview/preview.css"
+      "./media/diagram-v2/themes/base.css",
+      "./media/diagram-v2/themes/document.css",
+      "./media/diagram-v2/markdown.css"
     ],
     "languages": [
       {
@@ -111,54 +104,25 @@
       },
       {
         "command": "sysml.reportIssue",
-        "title": "SysML: Report Issue",
-        "icon": "$(bug)"
+        "title": "Report Issue",
+        "icon": "$(bug)",
+        "category": "SysML"
       },
       {
         "command": "sysml.formatDocument",
-        "title": "Format SysML Document",
+        "title": "Format Document",
         "category": "SysML"
       },
       {
         "command": "sysml.validateModel",
-        "title": "Validate SysML Model",
+        "title": "Validate Model",
         "category": "SysML"
       },
       {
         "command": "sysml.showModelExplorer",
-        "title": "Show Model Explorer",
+        "title": "Show Model",
         "category": "SysML",
         "icon": "$(graph)"
-      },
-      {
-        "command": "sysml.showVisualizer",
-        "title": "Show Model Visualizer",
-        "category": "SysML",
-        "icon": "$(type-hierarchy)"
-      },
-      {
-        "command": "sysml.exportVisualization",
-        "title": "Export Visualization (PNG/SVG)",
-        "category": "SysML",
-        "icon": "$(save)"
-      },
-      {
-        "command": "sysml.visualizeFolder",
-        "title": "Visualize Model",
-        "category": "SysML",
-        "icon": "$(type-hierarchy)"
-      },
-      {
-        "command": "sysml.visualizeFolderWithView",
-        "title": "Visualize Model (Choose View)",
-        "category": "SysML",
-        "icon": "$(type-hierarchy)"
-      },
-      {
-        "command": "sysml.changeVisualizerView",
-        "title": "Change Visualizer View",
-        "category": "SysML",
-        "icon": "$(layout-panel)"
       },
       {
         "command": "sysml.clearCache",
@@ -168,27 +132,27 @@
       },
       {
         "command": "sysml.refreshModelTree",
-        "title": "Refresh Model Tree",
+        "title": "Refresh Model",
         "category": "SysML",
         "icon": "$(refresh)"
       },
       {
         "command": "sysml.toggleModelExplorerViewMode",
-        "title": "Toggle View: By File / Semantic Model",
+        "title": "Toggle Model Grouping (File / Package)",
         "category": "SysML",
         "icon": "$(list-tree)"
       },
       {
         "command": "sysml.switchToFileView",
-        "title": "Switch to By File view",
+        "title": "Group by File",
         "category": "SysML",
         "icon": "$(files)"
       },
       {
         "command": "sysml.switchToSemanticView",
-        "title": "Switch to Semantic Model view",
+        "title": "Group by Package",
         "category": "SysML",
-        "icon": "$(symbol-class)"
+        "icon": "$(symbol-namespace)"
       },
       {
         "command": "sysml.jumpToDefinition",
@@ -200,12 +164,6 @@
         "title": "Restart Language Server",
         "category": "SysML",
         "icon": "$(debug-restart)"
-      },
-      {
-        "command": "sysml.refreshVisualization",
-        "title": "Refresh Visualization",
-        "category": "SysML",
-        "icon": "$(refresh)"
       },
       {
         "command": "sysml.showTypeHierarchy",
@@ -220,20 +178,14 @@
         "icon": "$(call-hierarchy)"
       },
       {
-        "command": "sysml.showFeatureInspector",
-        "title": "Show Feature Inspector",
-        "category": "SysML",
-        "icon": "$(inspect)"
-      },
-      {
         "command": "sysml.showModelWorkbench",
-        "title": "Edit Model",
+        "title": "Open Model Workbench",
         "category": "SysML",
         "icon": "$(table)"
       },
       {
         "command": "sysml.showArchitectureExplorer",
-        "title": "Analyze Model Relationships",
+        "title": "Analyze Relationships",
         "category": "SysML",
         "icon": "$(type-hierarchy)"
       },
@@ -245,21 +197,9 @@
       },
       {
         "command": "sysml.showModelDashboard",
-        "title": "Inspect Model Metrics",
+        "title": "Show Model Metrics",
         "category": "SysML",
         "icon": "$(dashboard)"
-      },
-      {
-        "command": "sysml.showSysRunner",
-        "title": "Play SysML World — Learn SysML v2",
-        "category": "SysML",
-        "icon": "$(game)"
-      },
-      {
-        "command": "sysml.visualizePackage",
-        "title": "Visualize Package",
-        "category": "SysML",
-        "icon": "$(preview)"
       },
       {
         "command": "sysml.diagrams.open",
@@ -290,7 +230,7 @@
       },
       {
         "command": "sysml.diagrams.reload",
-        "title": "Reload Diagrams",
+        "title": "Reload Diagrams and Stylesheets",
         "category": "SysML"
       },
       {
@@ -303,11 +243,11 @@
         "command": "sysml.diagrams.createView",
         "title": "Create View…",
         "category": "SysML",
-        "icon": "$(new-file)"
+        "icon": "$(add)"
       },
       {
         "command": "sysml.diagrams.resetLayout",
-        "title": "Diagram: Reset Layout",
+        "title": "Reset Diagram Layout",
         "category": "SysML",
         "icon": "$(discard)"
       },
@@ -354,61 +294,148 @@
         "title": "Go to Source",
         "category": "SysML",
         "icon": "$(go-to-file)"
+      },
+      {
+        "command": "sysml.diagrams.openForElement",
+        "title": "Open Diagram",
+        "category": "SysML",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "sysml.diagrams.exportAll",
+        "title": "Export All Diagrams as SVG…",
+        "category": "SysML",
+        "icon": "$(save-all)"
       }
     ],
     "menus": {
+      "editor/title": [
+        {
+          "command": "sysml.diagrams.openLive",
+          "when": "resourceLangId == sysml || resourceLangId == kerml",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sysml.diagrams.open",
+          "when": "resourceLangId == sysml || resourceLangId == kerml",
+          "group": "navigation@2"
+        }
+      ],
       "editor/context": [
         {
-          "command": "sysml.showArchitectureExplorer",
-          "when": "resourceLangId == sysml || resourceLangId == kerml",
-          "group": "sysml@4"
-        },
-        {
-          "command": "sysml.showModelWorkbench",
-          "when": "resourceLangId == sysml || resourceLangId == kerml",
-          "group": "sysml@2"
-        },
-        {
-          "command": "sysml.showFeatureInspector",
+          "command": "sysml.diagrams.openLive",
           "when": "resourceLangId == sysml || resourceLangId == kerml",
           "group": "sysml@1"
         },
         {
           "command": "sysml.diagrams.createView",
-          "when": "(resourceLangId == sysml || resourceLangId == kerml) && config.sysml.diagrams.renderer != 'legacy'",
-          "group": "sysml@5"
+          "when": "resourceLangId == sysml || resourceLangId == kerml",
+          "group": "sysml@2"
+        },
+        {
+          "submenu": "sysml.analysis",
+          "when": "resourceLangId == sysml || resourceLangId == kerml",
+          "group": "sysml@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "submenu": "sysml.analysis",
+          "when": "explorerResourceIsFolder || resourceExtname == .sysml || resourceExtname == .kerml",
+          "group": "sysml@1"
+        }
+      ],
+      "sysml.analysis": [
+        {
+          "command": "sysml.showModelWorkbench",
+          "group": "analysis@1"
+        },
+        {
+          "command": "sysml.showArchitectureExplorer",
+          "group": "analysis@2"
+        },
+        {
+          "command": "sysml.showModelDashboard",
+          "group": "analysis@3"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "sysml.switchToFileView",
+          "when": "view == sysmlModelExplorer && sysml.hasWorkspace && sysml.workspaceViewMode == bySemantic",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sysml.switchToSemanticView",
+          "when": "view == sysmlModelExplorer && sysml.hasWorkspace && sysml.workspaceViewMode == byFile",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sysml.refreshModelTree",
+          "when": "view == sysmlModelExplorer",
+          "group": "navigation@2"
+        },
+        {
+          "command": "sysml.showModelWorkbench",
+          "when": "view == sysmlModelExplorer",
+          "group": "analysis@1"
+        },
+        {
+          "command": "sysml.showArchitectureExplorer",
+          "when": "view == sysmlModelExplorer",
+          "group": "analysis@2"
+        },
+        {
+          "command": "sysml.showModelDashboard",
+          "when": "view == sysmlModelExplorer",
+          "group": "analysis@3"
+        },
+        {
+          "command": "sysml.diagrams.openLive",
+          "when": "view == sysmlDiagrams",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sysml.diagrams.createView",
+          "when": "view == sysmlDiagrams",
+          "group": "navigation@2"
+        },
+        {
+          "command": "sysml.diagrams.refreshTree",
+          "when": "view == sysmlDiagrams",
+          "group": "navigation@3"
+        },
+        {
+          "command": "sysml.diagrams.open",
+          "when": "view == sysmlDiagrams",
+          "group": "diagrams@1"
+        },
+        {
+          "command": "sysml.diagrams.exportAll",
+          "when": "view == sysmlDiagrams",
+          "group": "diagrams@2"
         }
       ],
       "view/item/context": [
         {
-          "command": "sysml.showArchitectureExplorer",
-          "when": "view == sysmlModelExplorer",
-          "group": "sysml@4"
+          "command": "sysml.diagrams.openForElement",
+          "when": "view == sysmlModelExplorer && viewItem =~ /^sysml(Package|Element)$/",
+          "group": "inline@1"
         },
         {
-          "command": "sysml.showModelWorkbench",
-          "when": "view == sysmlModelExplorer && viewItem == sysmlPackage",
-          "group": "sysml@3"
+          "command": "sysml.diagrams.openForElement",
+          "when": "view == sysmlModelExplorer && viewItem =~ /^sysml(Package|Element)$/",
+          "group": "navigation@1"
         },
         {
-          "command": "sysml.visualizePackage",
-          "when": "view == sysmlModelExplorer && viewItem == sysmlPackage",
-          "group": "inline"
+          "command": "sysml.diagrams.createView",
+          "when": "view == sysmlModelExplorer && viewItem =~ /^sysml(Package|Element)$/",
+          "group": "navigation@2"
         },
         {
-          "command": "sysml.showModelDashboard",
+          "submenu": "sysml.analysis",
           "when": "view == sysmlModelExplorer && viewItem == sysmlPackage",
-          "group": "inline"
-        },
-        {
-          "command": "sysml.visualizePackage",
-          "when": "view == sysmlModelExplorer && viewItem == sysmlPackage",
-          "group": "sysml@1"
-        },
-        {
-          "command": "sysml.showModelDashboard",
-          "when": "view == sysmlModelExplorer && viewItem == sysmlPackage",
-          "group": "sysml@2"
+          "group": "navigation@3"
         },
         {
           "command": "sysml.diagrams.openToSide",
@@ -434,144 +461,6 @@
           "command": "sysml.diagrams.createView",
           "when": "view == sysmlDiagrams && viewItem == 'sysmlElement'",
           "group": "navigation@3"
-        }
-      ],
-      "editor/title": [
-        {
-          "command": "sysml.showVisualizer",
-          "when": "(resourceLangId == sysml || resourceLangId == kerml) && config.sysml.diagrams.renderer == 'legacy'",
-          "group": "navigation@2",
-          "icon": "$(preview)"
-        },
-        {
-          "command": "sysml.diagrams.openLive",
-          "when": "(resourceLangId == sysml || resourceLangId == kerml) && config.sysml.diagrams.renderer != 'legacy'",
-          "group": "navigation@1"
-        },
-        {
-          "command": "sysml.diagrams.open",
-          "when": "(resourceLangId == sysml || resourceLangId == kerml) && config.sysml.diagrams.renderer != 'legacy'",
-          "group": "navigation@2"
-        }
-      ],
-      "view/title": [
-        {
-          "command": "sysml.switchToFileView",
-          "when": "view == sysmlModelExplorer && sysml.hasWorkspace && sysml.workspaceViewMode == bySemantic",
-          "group": "navigation"
-        },
-        {
-          "command": "sysml.switchToSemanticView",
-          "when": "view == sysmlModelExplorer && sysml.hasWorkspace && sysml.workspaceViewMode == byFile",
-          "group": "navigation"
-        },
-        {
-          "command": "sysml.refreshModelTree",
-          "when": "view == sysmlModelExplorer",
-          "group": "navigation"
-        },
-        {
-          "command": "sysml.diagrams.open",
-          "when": "view == sysmlDiagrams",
-          "group": "navigation@1"
-        },
-        {
-          "command": "sysml.diagrams.refreshTree",
-          "when": "view == sysmlDiagrams",
-          "group": "navigation@2"
-        }
-      ],
-      "commandPalette": [
-        {
-          "command": "sysml.visualizePackage",
-          "when": "false"
-        },
-        {
-          "command": "sysml.switchToFileView",
-          "when": "false"
-        },
-        {
-          "command": "sysml.switchToSemanticView",
-          "when": "false"
-        },
-        {
-          "command": "sysml.formatDocument",
-          "when": "resourceLangId == sysml || resourceLangId == kerml"
-        },
-        {
-          "command": "sysml.validateModel",
-          "when": "resourceLangId == sysml || resourceLangId == kerml"
-        },
-        {
-          "command": "sysml.changeVisualizerView"
-        },
-        {
-          "command": "sysml.showTypeHierarchy",
-          "when": "resourceLangId == sysml || resourceLangId == kerml"
-        },
-        {
-          "command": "sysml.showCallHierarchy",
-          "when": "resourceLangId == sysml || resourceLangId == kerml"
-        },
-        {
-          "command": "sysml.showFeatureInspector",
-          "when": "resourceLangId == sysml || resourceLangId == kerml"
-        },
-        {
-          "command": "sysml.showModelDashboard",
-          "when": "resourceLangId == sysml || resourceLangId == kerml"
-        },
-        {
-          "command": "sysml.showSysRunner",
-          "when": "false"
-        },
-        {
-          "command": "sysml.diagrams.exportSvg",
-          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
-        },
-        {
-          "command": "sysml.diagrams.exportPng",
-          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
-        },
-        {
-          "command": "sysml.diagrams.back",
-          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
-        },
-        {
-          "command": "sysml.diagrams.forward",
-          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
-        },
-        {
-          "command": "sysml.diagrams.resetLayout",
-          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
-        },
-        {
-          "command": "sysml.diagrams.resetNodePosition",
-          "when": "false"
-        },
-        {
-          "command": "sysml.diagrams.openDefinitionDiagram",
-          "when": "false"
-        },
-        {
-          "command": "sysml.diagrams.openElementDiagram",
-          "when": "false"
-        },
-        {
-          "command": "sysml.diagrams.showUsages",
-          "when": "false"
-        },
-        {
-          "command": "sysml.diagrams.openToSide",
-          "when": "false"
-        },
-        {
-          "command": "sysml.diagrams.revealSource",
-          "when": "false"
-        },
-        {
-          "command": "sysml.diagrams.createView",
-          "when": "resourceLangId == sysml || resourceLangId == kerml"
         }
       ],
       "webview/context": [
@@ -601,60 +490,114 @@
           "group": "layout@2"
         }
       ],
-      "explorer/context": [
+      "commandPalette": [
         {
-          "command": "sysml.showArchitectureExplorer",
-          "when": "explorerResourceIsFolder || resourceExtname == .sysml || resourceExtname == .kerml",
-          "group": "sysml@5"
+          "command": "sysml.switchToFileView",
+          "when": "false"
         },
         {
-          "command": "sysml.showModelWorkbench",
-          "when": "explorerResourceIsFolder || resourceExtname == .sysml || resourceExtname == .kerml",
-          "group": "sysml@4"
+          "command": "sysml.switchToSemanticView",
+          "when": "false"
         },
         {
-          "command": "sysml.visualizeFolder",
-          "when": "explorerResourceIsFolder",
-          "group": "sysml@1"
+          "command": "sysml.jumpToDefinition",
+          "when": "false"
         },
         {
-          "command": "sysml.visualizeFolder",
-          "when": "resourceExtname == .sysml || resourceExtname == .kerml",
-          "group": "sysml@1"
+          "command": "sysml.diagrams.openForElement",
+          "when": "false"
         },
         {
-          "command": "sysml.visualizeFolderWithView",
-          "when": "explorerResourceIsFolder",
-          "group": "sysml@2"
+          "command": "sysml.diagrams.resetNodePosition",
+          "when": "false"
         },
         {
-          "command": "sysml.visualizeFolderWithView",
-          "when": "resourceExtname == .sysml || resourceExtname == .kerml",
-          "group": "sysml@2"
+          "command": "sysml.diagrams.openDefinitionDiagram",
+          "when": "false"
         },
         {
-          "command": "sysml.showModelDashboard",
-          "when": "resourceExtname == .sysml || resourceExtname == .kerml",
-          "group": "sysml@3"
+          "command": "sysml.diagrams.openElementDiagram",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.showUsages",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.openToSide",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.revealSource",
+          "when": "false"
+        },
+        {
+          "command": "sysml.formatDocument",
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
+        },
+        {
+          "command": "sysml.validateModel",
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
+        },
+        {
+          "command": "sysml.showTypeHierarchy",
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
+        },
+        {
+          "command": "sysml.showCallHierarchy",
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
+        },
+        {
+          "command": "sysml.diagrams.createView",
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
+        },
+        {
+          "command": "sysml.diagrams.openLive",
+          "when": "resourceLangId == sysml || resourceLangId == kerml"
+        },
+        {
+          "command": "sysml.diagrams.exportSvg",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.exportPng",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.back",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.forward",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.resetLayout",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.lockLive",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
         }
       ]
     },
     "views": {
-      "explorer": [
+      "sysml": [
         {
           "id": "sysmlModelExplorer",
-          "name": "SysML Model Explorer",
-          "when": "sysml.modelLoaded"
-        },
-        {
-          "id": "sysmlFeatureExplorer",
-          "name": "SysML Feature Explorer",
+          "name": "Model",
           "when": "sysml.modelLoaded"
         },
         {
           "id": "sysmlDiagrams",
-          "name": "SysML Diagrams",
-          "when": "sysml.modelLoaded && config.sysml.diagrams.renderer != 'legacy'"
+          "name": "Diagrams",
+          "when": "sysml.modelLoaded"
+        },
+        {
+          "type": "webview",
+          "id": "sysmlProperties",
+          "name": "Properties",
+          "when": "sysml.modelLoaded"
         }
       ]
     },
@@ -662,6 +605,10 @@
       {
         "view": "sysmlModelExplorer",
         "contents": "No SysML model loaded.\n[Open SysML File](command:workbench.action.files.openFile)"
+      },
+      {
+        "view": "sysmlDiagrams",
+        "contents": "The model has no packages, parts, actions, states or views yet.\n[Open Live Diagram](command:sysml.diagrams.openLive)"
       }
     ],
     "configuration": {
@@ -689,7 +636,7 @@
             "telemetry",
             "usesOnlineServices"
           ],
-          "markdownDescription": "Allow SysML usage and error telemetry when permitted by VS Code's telemetry settings. No model content is collected. Disable to stop SysML telemetry. [Privacy details](https://github.com/daltskin/VSCode_SysML_Extension/blob/main/PRIVACY.md)."
+          "markdownDescription": "Allow SysML usage and error telemetry when permitted by VS Code's telemetry settings. No model content is collected. Disable to stop SysML telemetry. [Privacy details](https://github.com/anwestm/VSCode_SysML_Extension/blob/main/PRIVACY.md)."
         },
         "sysml.validation.disabledCodes": {
           "type": "array",
@@ -728,36 +675,6 @@
           "type": "number",
           "default": 4,
           "description": "Number of spaces for indentation"
-        },
-        "sysml.visualization.defaultView": {
-          "type": "string",
-          "enum": [
-            "sysml",
-            "tree",
-            "elk",
-            "bdd",
-            "package",
-            "ibd",
-            "graph",
-            "hierarchy",
-            "sequence",
-            "activity",
-            "state",
-            "usecase"
-          ],
-          "default": "sysml",
-          "description": "Default view to load when opening the SysML Model Visualizer"
-        },
-        "sysml.export.defaultScale": {
-          "type": "number",
-          "enum": [
-            1,
-            2,
-            3,
-            4
-          ],
-          "default": 2,
-          "markdownDescription": "Default scale factor for PNG exports. Higher values produce larger, higher-quality images.\n- 1x: Original size\n- 2x: Double size (default, good quality)\n- 3x: Triple size (high quality)\n- 4x: Quadruple size (very high quality, large files)"
         },
         "sysmlLanguageServer.trace.server": {
           "scope": "window",
@@ -826,19 +743,6 @@
           "default": [],
           "deprecationMessage": "This setting was not used by the language server. Use sysml.scan.skipDirectories with exact directory names instead."
         },
-        "sysml.diagrams.renderer": {
-          "type": "string",
-          "enum": [
-            "document",
-            "legacy"
-          ],
-          "enumDescriptions": [
-            "Document-style diagrams following the SysML v2 notation, with the SysML Diagrams tree (SysML: Open Diagram…).",
-            "The original Model Visualizer."
-          ],
-          "default": "document",
-          "markdownDescription": "Which diagrams the editor title button opens, and whether the **SysML Diagrams** tree is shown. Both remain available from the Command Palette."
-        },
         "sysml.diagrams.theme": {
           "type": "string",
           "enum": [
@@ -890,7 +794,7 @@
         "command": "sysml.diagrams.openLive",
         "key": "ctrl+k v",
         "mac": "cmd+k v",
-        "when": "editorTextFocus && (editorLangId == sysml || editorLangId == kerml) && config.sysml.diagrams.renderer != 'legacy'"
+        "when": "editorTextFocus && (editorLangId == sysml || editorLangId == kerml)"
       },
       {
         "command": "sysml.diagrams.back",
@@ -904,18 +808,123 @@
         "mac": "ctrl+shift+-",
         "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
       }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sysml",
+          "title": "SysML",
+          "icon": "media/icons/sysml.svg"
+        }
+      ]
+    },
+    "submenus": [
+      {
+        "id": "sysml.analysis",
+        "label": "SysML Analysis"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "sysml.gettingStarted",
+        "title": "Get started with SysML v2 diagrams",
+        "description": "Write the model as text and see standard-conforming diagrams beside it.",
+        "steps": [
+          {
+            "id": "openModel",
+            "title": "Open a SysML model",
+            "description": "Open a folder with `.sysml` or `.kerml` files; the language server parses them all. The **SysML** icon in the activity bar shows the **Model**, **Diagrams** and **Properties** views.\n[Open Folder](command:workbench.action.files.openFolder)\n[Show the SysML views](command:sysml.showModelExplorer)",
+            "media": {
+              "image": "media/walkthrough/properties.png",
+              "altText": "The Properties view of an action definition and a part"
+            },
+            "completionEvents": [
+              "onContext:sysml.modelLoaded"
+            ]
+          },
+          {
+            "id": "liveDiagram",
+            "title": "See the diagram as you write",
+            "description": "Press **Ctrl+K V** (Cmd+K V) in a SysML file. A live diagram opens beside the editor and shows the element at the cursor in its standard view, following the cursor. **Lock** keeps the current view in its own tab.\n[Open Live Diagram](command:sysml.diagrams.openLive)",
+            "media": {
+              "image": "media/walkthrough/live-diagram.png",
+              "altText": "A live Action Flow View beside the editor"
+            },
+            "completionEvents": [
+              "onCommand:sysml.diagrams.openLive"
+            ]
+          },
+          {
+            "id": "browseDiagrams",
+            "title": "Browse and drill down",
+            "description": "The **Diagrams** view lists the views declared in the model and an automatic view of every package, part, action and state. Double-click a node with a rake mark to open the diagram of what is inside it; **Alt+Left** goes back.\n[Show Diagrams](command:sysmlDiagrams.focus)",
+            "media": {
+              "image": "media/walkthrough/diagrams.png",
+              "altText": "A General View of part definitions"
+            },
+            "completionEvents": [
+              "onView:sysmlDiagrams"
+            ]
+          },
+          {
+            "id": "createView",
+            "title": "Save a view in the model",
+            "description": "**Create View…** writes a `view` usage with `expose` members into the model, so the diagram is part of the model and versioned with it.\n[Create View…](command:sysml.diagrams.createView)",
+            "media": {
+              "markdown": "media/walkthrough/view.md"
+            },
+            "completionEvents": [
+              "onCommand:sysml.diagrams.createView"
+            ]
+          },
+          {
+            "id": "layout",
+            "title": "Tidy the layout",
+            "description": "Drag nodes to place them; they snap to a grid (hold **Alt** to place freely). Positions are saved beside the model in a `.layout.json` file that you commit with it, and placed nodes stay put when the model changes. Edges are routed again around them.\n[Reset Diagram Layout](command:sysml.diagrams.resetLayout)",
+            "media": {
+              "image": "media/walkthrough/layout.png",
+              "altText": "An Interconnection View with nested parts and ports"
+            }
+          },
+          {
+            "id": "export",
+            "title": "Export for documents",
+            "description": "Export a diagram as SVG or PNG from its toolbar, or every declared view at once. In Markdown, a `sysmlv2-view` fence shows a diagram in the preview.\n[Export All Diagrams as SVG…](command:sysml.diagrams.exportAll)",
+            "media": {
+              "image": "media/walkthrough/diagrams.png",
+              "altText": "An exported General View"
+            },
+            "completionEvents": [
+              "onCommand:sysml.diagrams.exportAll",
+              "onCommand:sysml.diagrams.exportSvg",
+              "onCommand:sysml.diagrams.exportPng"
+            ]
+          },
+          {
+            "id": "style",
+            "title": "Give the diagrams your look",
+            "description": "Choose a built-in theme or add your own stylesheet on top of it.\n[Open Diagram Settings](command:workbench.action.openSettings?%5B%22sysml.diagrams%22%5D)",
+            "media": {
+              "markdown": "media/walkthrough/style.md"
+            },
+            "completionEvents": [
+              "onSettingChanged:sysml.diagrams.theme",
+              "onSettingChanged:sysml.diagrams.stylesheet"
+            ]
+          }
+        ]
+      }
     ]
   },
   "scripts": {
     "vscode:prepublish": "npm run compile && npm run build:web -- --production && npm run build:webview-assets",
-    "compile": "tsc -p ./ && node scripts/telemetry-config.cjs && node scripts/build-diagram-shell.cjs && node ./esbuild.diagram.mjs",
+    "compile": "tsc -p ./ && node scripts/telemetry-config.cjs && node ./esbuild.diagram.mjs",
     "preview:workbench": "npm run compile && node scripts/workbench-preview.cjs",
     "preview:architecture": "npm run compile && node scripts/workbench-preview.cjs --architecture",
     "test:architecture": "npm run compile && node scripts/architecture-explorer.test.cjs",
     "test:diagram-themes": "npm run compile && node scripts/diagram-themes.test.cjs",
     "preview:markdown": "npm run compile && node scripts/markdown-preview.cjs",
     "preview:diagrams": "npm run compile && node scripts/diagram-preview.cjs",
-    "test:visual-parity": "npm run compile && node scripts/compare-diagrams.cjs",
     "watch": "tsc -watch -p ./",
     "build:web": "node ./esbuild.web.mjs",
     "watch:web": "node ./esbuild.web.mjs --watch",
@@ -954,17 +963,12 @@
     "@vscode/vsce": "^4.1.1",
     "c8": "^12.0.0",
     "cytoscape": "^3.35.0",
-    "cytoscape-elk": "^2.4.0",
-    "cytoscape-svg": "^0.4.0",
-    "d3": "^7.9.2",
     "elkjs": "^0.12.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "glob": "^14.0.4",
     "mocha": "^12.0.3",
-    "pixelmatch": "^8.0.0",
     "playwright": "^1.65.1",
-    "pngjs": "^7.0.0",
     "rimraf": "^6.1.4",
     "typescript": "^6.0.3"
   },

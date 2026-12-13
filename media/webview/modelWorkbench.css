@@ -1,13 +1,14 @@
-:root {
-    color-scheme: light dark;
-    --background: var(--vscode-editor-background, #fff);
-    --foreground: var(--vscode-editor-foreground, #242424);
-    --border: var(--vscode-panel-border, #d6d6d6);
-    --subtle: var(--vscode-sideBar-background, #f6f6f6);
-    --muted: var(--vscode-descriptionForeground, #666);
-    --focus: var(--vscode-focusBorder, #0078d4);
-    --positive: var(--vscode-testing-iconPassed, #16825d);
-    --warning: var(--vscode-editorWarning-foreground, #9a6700);
+/* Model Workbench: tables in the look of the diagrams (media/ui/sysml-ui.css is loaded first). */
+:root { color-scheme: light dark; }
+body {
+    --background: var(--ui-bg);
+    --foreground: var(--ui-fg);
+    --border: var(--ui-line);
+    --subtle: var(--ui-surface);
+    --muted: var(--ui-muted);
+    --focus: var(--ui-focus);
+    --positive: var(--ui-ok);
+    --warning: var(--ui-warning);
 }
 * { box-sizing: border-box; letter-spacing: 0; }
 [hidden] { display: none !important; }
@@ -17,19 +18,28 @@ body {
     font: 13px var(--vscode-font-family, 'Segoe UI', sans-serif);
 }
 header, .toolbar, footer, nav, .coverage { flex: none; border-bottom: 1px solid var(--border); }
-header { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+header { padding: 8px 12px 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--ui-frame-line); }
 header > div, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-h1 { font-size: 18px; font-weight: 600; margin: 0; }
-h2 { font-size: 17px; margin: 0; }
+/* The title as a view frame's name tab (Table 25). */
+h1 {
+    margin: 0 0 -1px; padding: 4px 24px 4px 10px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--ui-frame-line); border-bottom: none; background: var(--ui-frame-tab-fill);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+h1 .ui-keyword { font-weight: 400; }
+header > div:first-child { align-items: flex-end; padding-bottom: 0; }
+header > div:first-child > .codicon { display: none; }
+header .actions { padding-bottom: 4px; }
+h2 { font-size: 15px; font-weight: 600; margin: 0; }
 h3 { font-size: 12px; overflow-wrap: anywhere; }
 small, .muted { color: var(--muted); }
 nav { display: flex; gap: 4px; padding: 0 12px; overflow-x: auto; }
-nav button { border: 0; border-radius: 0; border-bottom: 2px solid transparent; padding: 12px 10px; white-space: nowrap; }
+nav button { border: 0; border-radius: 0; border-bottom: 2px solid transparent; padding: 8px 10px; min-height: 0; white-space: nowrap; color: var(--muted); }
 nav button[aria-selected="true"] { border-bottom-color: var(--focus); color: var(--foreground); font-weight: 600; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button {
-    border: 1px solid transparent; border-radius: 3px; background: transparent;
-    padding: 6px 9px; min-height: 30px; cursor: pointer; display: inline-flex;
+    border: 1px solid transparent; border-radius: 2px; background: transparent;
+    padding: 3px 8px; min-height: 26px; cursor: pointer; display: inline-flex;
     align-items: center; justify-content: center; gap: 6px; white-space: normal;
 }
 button:hover { background: var(--vscode-toolbar-hoverBackground, #e9e9e9); }
@@ -40,10 +50,10 @@ button:focus-visible, input:focus, select:focus, textarea:focus { outline: 1px s
 input, select, textarea {
     background: var(--vscode-input-background, #fff); color: var(--vscode-input-foreground, #242424);
     border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 2px;
-    padding: 6px 8px; min-width: 0; max-width: 100%;
+    padding: 4px 6px; min-width: 0; max-width: 100%;
 }
 input[type="checkbox"] { accent-color: var(--focus); }
-.toolbar { padding: 10px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; background: var(--subtle); }
+.toolbar { padding: 6px 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; background: var(--background); }
 .toolbar input[type="search"] { flex: 1 1 190px; }
 .toolbar select { max-width: 220px; }
 .toolbar .actions { margin-left: auto; }
@@ -51,9 +61,10 @@ input[type="checkbox"] { accent-color: var(--focus); }
 #notice.error, #dialog-error, #preview-error { color: var(--vscode-errorForeground, #b42318); }
 #content { flex: 1; overflow: auto; min-height: 100px; }
 table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1080px; table-layout: fixed; }
-th { position: sticky; top: 0; z-index: 2; background: var(--subtle); text-align: left; font-weight: 600; padding: 10px; }
+/* Column headers as a node's header band. */
+th { position: sticky; top: 0; z-index: 2; background: var(--ui-header-structure); color: var(--ui-node-text); text-align: left; font-weight: 600; padding: 5px 8px; }
 th, td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); overflow-wrap: anywhere; }
-td { padding: 6px 8px; vertical-align: middle; }
+td { padding: 4px 8px; vertical-align: middle; }
 th:first-child { width: 225px; }
 td:first-child { background: var(--background); }
 tr:hover td { background: var(--vscode-list-hoverBackground, #f4f7f8); }
@@ -79,10 +90,10 @@ td .dirty { border-left: 3px solid var(--warning); background: var(--vscode-diff
 .empty-state { margin: 60px 24px; text-align: center; color: var(--muted); }
 footer { border-top: 1px solid var(--border); padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 dialog {
-    padding: 20px; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+    padding: 16px 20px; width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
     overflow: auto; color: var(--foreground); background: var(--background);
-    border: 1px solid var(--border); border-radius: 6px;
-    box-shadow: 0 12px 48px #0003;
+    border: 1px solid var(--ui-frame-line); border-radius: 0;
+    box-shadow: 0 6px 24px #0003;
 }
 dialog::backdrop { background: #0006; }
 .dialog-heading, .dialog-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

@@ -105,7 +105,7 @@ suite('MCP Server Test Suite', () => {
         assert.strictEqual(ext.isActive, true, 'Extension should be active');
     });
 
-    test('All 22 extension commands are registered after activation', async function () {
+    test('The extension commands are registered after activation', async function () {
         if (_isUnitTest) { return this.skip(); }
         this.timeout(10000);
 
@@ -113,12 +113,7 @@ suite('MCP Server Test Suite', () => {
         const expectedCommands = [
             'sysml.formatDocument',
             'sysml.validateModel',
-            'sysml.showVisualizer',
             'sysml.showModelExplorer',
-            'sysml.exportVisualization',
-            'sysml.visualizeFolder',
-            'sysml.visualizeFolderWithView',
-            'sysml.changeVisualizerView',
             'sysml.clearCache',
             'sysml.refreshModelTree',
             'sysml.toggleModelExplorerViewMode',
@@ -126,14 +121,16 @@ suite('MCP Server Test Suite', () => {
             'sysml.switchToSemanticView',
             'sysml.jumpToDefinition',
             'sysml.restartServer',
-            'sysml.refreshVisualization',
             'sysml.showTypeHierarchy',
             'sysml.showCallHierarchy',
-            'sysml.showFeatureInspector',
             'sysml.showModelDashboard',
+            'sysml.showModelWorkbench',
+            'sysml.showArchitectureExplorer',
             'sysml.openProblemForUri',
-            'sysml.showSysRunner',
-            'sysml.visualizePackage',
+            'sysml.diagrams.open',
+            'sysml.diagrams.openLive',
+            'sysml.diagrams.openForElement',
+            'sysml.diagrams.exportAll',
         ];
 
         for (const cmd of expectedCommands) {

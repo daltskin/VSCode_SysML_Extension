@@ -21,6 +21,7 @@ export class DiagramTreeProvider implements vscode.TreeDataProvider<CatalogNode>
     private readonly changed = new vscode.EventEmitter<CatalogNode | undefined>();
     readonly onDidChangeTreeData = this.changed.event;
     private roots: Promise<CatalogNode[]> | undefined;
+    private readonly parents = new Map<CatalogNode, CatalogNode>();
 
     constructor(private readonly host: DiagramHost) {}
 
@@ -48,6 +49,23 @@ export class DiagramTreeProvider implements vscode.TreeDataProvider<CatalogNode>
         return item;
     }
 
+    getParent(node: CatalogNode): CatalogNode | undefined {
+        return this.parents.get(node);
+    }
+
+    /** The node that opens a view (the first, if several do). */
+    async nodeFor(viewId: string): Promise<CatalogNode | undefined> {
+        const find = (nodes: readonly CatalogNode[]): CatalogNode | undefined => {
+            for (const node of nodes) {
+                if (node.viewId === viewId) return node;
+                const found = find(node.children);
+                if (found) return found;
+            }
+            return undefined;
+        };
+        return find(await this.getChildren());
+    }
+
     async getChildren(node?: CatalogNode): Promise<CatalogNode[]> {
         if (node) return [...node.children];
         this.roots ??= this.load();
@@ -60,7 +78,11 @@ export class DiagramTreeProvider implements vscode.TreeDataProvider<CatalogNode>
 
     private async load(): Promise<CatalogNode[]> {
         try {
-            return viewCatalog(await this.host.model.load());
+            const roots = viewCatalog(await this.host.model.load());
+            this.parents.clear();
+            const link = (node: CatalogNode): void => node.children.forEach(child => { this.parents.set(child, node); link(child); });
+            roots.forEach(link);
+            return roots;
         } catch (error) {
             this.host.log(`Diagram tree: ${error instanceof Error ? error.message : String(error)}`);
             // Loaded again on the next model change.

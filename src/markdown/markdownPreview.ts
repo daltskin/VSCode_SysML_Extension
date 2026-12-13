@@ -4,7 +4,6 @@ import { LspModelProvider } from '../providers/lspModelProvider';
 import { SysMLModelResult } from '../providers/sysmlModelTypes';
 import { internalSafetyLimits, withModelProgress } from '../resourceLimits';
 import { telemetry } from '../telemetry';
-import { VisualizationPanel } from '../visualization/visualizationPanel';
 import { DiagramCache } from './diagramCache';
 import { findExportFences, registerMarkdownExport } from './exportDiagrams';
 import { parseFence, resolveModelUri } from './fenceParser';
@@ -22,28 +21,6 @@ export function registerMarkdownPreview(
     ready: () => Promise<void>,
 ): MarkdownPreviewApi {
     registerMarkdownExport(context, getProvider, ready);
-    context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider('sysml-diagram', {
-        provideTextDocumentContent: async link => {
-            const started = Date.now();
-            try {
-                const uri = vscode.Uri.parse(decodeURIComponent(link.query));
-                const name = uri.path.split('/').pop() ?? '';
-                const verified = resolveModelUri(name, vscode.Uri.joinPath(uri, '..', 'preview.md'),
-                    vscode.workspace.workspaceFolders?.map(folder => folder.uri) ?? []);
-                if (verified.toString() !== uri.toString()) throw new Error('Invalid model URI.');
-                const document = await openPreviewModel(verified, false);
-                await ready();
-                VisualizationPanel.createOrShow(context.extensionUri, document, undefined, getProvider());
-                telemetry?.operation('markdown', 'open-visualizer', 'success', Date.now() - started);
-                return document.getText();
-            } catch (error) {
-                telemetry?.operation('markdown', 'open-visualizer', 'rejected', Date.now() - started);
-                const message = error instanceof Error ? error.message : 'Unable to open the model.';
-                void vscode.window.showErrorMessage(message);
-                return message;
-            }
-        },
-    }));
     const versionOf = (uri: string): number => vscode.workspace.textDocuments.find(document =>
         document.uri.toString() === uri)?.version ?? -1;
     const cache = new DiagramCache<SysMLModelResult>(async (value, signal) => {

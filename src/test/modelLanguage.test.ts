@@ -10,10 +10,8 @@ import {
 } from 'vscode-jsonrpc/node';
 import type { BaseLanguageClient } from 'vscode-languageclient';
 import { dtosToSysMLElements, ModelExplorerProvider, ModelTreeItem } from '../explorer/modelExplorerProvider';
-import { FeatureInspectorPanel } from '../panels/featureInspectorPanel';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import type { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
-import { convertModelElements } from '../visualization/core/modelSnapshot';
 
 const kermlText = 'package K { class T; feature x[0..*] : T; }';
 const sysmlText = 'package P { part def T; part def Owner { alias Local for P::T; '
@@ -23,35 +21,6 @@ const sysmlText = 'package P { part def T; part def Owner { alias Local for P::T
 function flatten<T extends { children: T[] }>(elements: readonly T[]): T[] {
     return elements.flatMap(element => [element, ...flatten(element.children)]);
 }
-
-suite('Shared model language features', () => {
-    test('Feature Inspector requests resolved types for an active KerML editor', async function () {
-        if (!Reflect.get(vscode, '_isMock')) return this.skip();
-        const descriptor = Object.getOwnPropertyDescriptor(vscode.window, 'activeTextEditor');
-        assert.ok(descriptor);
-        const document = await vscode.workspace.openTextDocument({ language: 'kerml', content: kermlText });
-        const requests: string[] = [];
-        const provider = new LspModelProvider({
-            sendRequest: async (_method: string, params: { textDocument: { uri: string } }) => {
-                requests.push(params.textDocument.uri);
-                return { version: 1, elements: [], resolvedTypes: {}, stats: { totalElements: 0 } };
-            },
-        } as BaseLanguageClient);
-        try {
-            Object.defineProperty(vscode.window, 'activeTextEditor', {
-                configurable: true, value: {
-                    document, selection: new vscode.Selection(0, 0, 0, 0),
-                },
-            });
-            FeatureInspectorPanel.createOrShow(vscode.Uri.parse('file:///extension'), provider);
-            await new Promise<void>(resolve => setTimeout(resolve, 0));
-            assert.deepStrictEqual(requests, [document.uri.toString()]);
-        } finally {
-            FeatureInspectorPanel.currentPanel?.dispose();
-            Object.defineProperty(vscode.window, 'activeTextEditor', descriptor);
-        }
-    });
-});
 
 suite('Installed LSP model language compatibility', function () {
     this.timeout(60000);
@@ -144,9 +113,7 @@ suite('Installed LSP model language compatibility', function () {
     function checkConsumers(elements: SysMLElementDTO[], uri: string): void {
         const source = flatten(elements);
         const explorer = flatten(dtosToSysMLElements(elements));
-        const renderer = flatten(convertModelElements(elements) as SysMLElementDTO[]);
         assert.strictEqual(explorer.length, source.length);
-        assert.strictEqual(renderer.length, source.length);
         for (let index = 0; index < source.length; index++) {
             const dto = source[index];
             assert.strictEqual(explorer[index].type, dto.type);
@@ -154,15 +121,9 @@ suite('Installed LSP model language compatibility', function () {
             assert.strictEqual(explorer[index].declaredName, dto.declaredName);
             assert.deepStrictEqual(Object.fromEntries(explorer[index].attributes), dto.attributes);
             assert.ok(new ModelTreeItem(explorer[index], vscode.Uri.parse(uri)).label);
-            assert.strictEqual(renderer[index].type, dto.type);
-            assert.strictEqual(renderer[index].language, dto.language);
-            assert.strictEqual(renderer[index].declaredName, dto.declaredName);
-            assert.deepStrictEqual(renderer[index].attributes, dto.attributes);
-            assert.strictEqual(renderer[index].relationships.length, dto.relationships.length);
             for (let edge = 0; edge < dto.relationships.length; edge++) {
                 for (const key of ['language', 'sourceId', 'targetId', 'symbolId', 'target', 'name'] as const) {
                     assert.strictEqual(explorer[index].relationships[edge][key], dto.relationships[edge][key]);
-                    assert.strictEqual(renderer[index].relationships[edge][key], dto.relationships[edge][key]);
                 }
             }
         }

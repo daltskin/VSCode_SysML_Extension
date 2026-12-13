@@ -262,8 +262,9 @@ export class ArchitectureExplorerPanel {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
 <link rel="stylesheet" href="${resource('vendor/codicon.css')}">
+<link rel="stylesheet" href="${resource('ui/sysml-ui.css')}">
 <link rel="stylesheet" href="${resource('webview/architectureExplorer.css')}">
-<title>Architecture Explorer</title></head><body>
+<title>Architecture Explorer</title></head><body class="sysml-ui">
 <header><h1>Architecture Explorer</h1><span id="scope"></span><div class="tools">
 <button id="add-files" title="Load model files" aria-label="Load model files"><span class="codicon codicon-folder-opened"></span></button>
 <button id="refresh" title="Refresh model" aria-label="Refresh model"><span class="codicon codicon-refresh"></span></button></div></header>

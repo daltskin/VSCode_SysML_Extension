@@ -3,11 +3,11 @@ import * as vscode from 'vscode';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import { checkCancelled, checkFileBudgets, internalSafetyLimits, withModelProgress } from '../resourceLimits';
 import { telemetry } from '../telemetry';
-import { diagramShell } from '../visualization/core/diagramShell';
-import { modelSnapshot } from '../visualization/core/modelSnapshot';
-import { selectView } from '../visualization/core/viewScope';
+import type { DiagramGraph } from '../diagram/views/graph';
 import { parseFence, resolveModelUri } from './fenceParser';
+import { markdownGraph } from './markdownView';
 import { assertSafeOutputPath, openPreviewModel } from './modelAccess';
+import { SvgRenderer } from '../diagram/host/svgRenderer';
 
 export interface ExportFence {
     readonly content: string;
@@ -42,7 +42,11 @@ export function replaceExportFences(
     return lines.join(newline);
 }
 
-/** Export fences through the same offline renderer used by the Visualizer. */
+/**
+ * Export fences as SVG files beside a copy of the Markdown document, drawn
+ * like the preview: the document-style renderer and the document theme, with
+ * the stylesheets embedded in each SVG.
+ */
 export function registerMarkdownExport(
     context: vscode.ExtensionContext,
     getProvider: () => LspModelProvider,
@@ -56,7 +60,7 @@ export function registerMarkdownExport(
             void vscode.window.showErrorMessage('Open a Markdown document containing sysmlv2-view fences.');
             return;
         }
-        let panel: vscode.WebviewPanel | undefined;
+        let renderer: SvgRenderer | undefined;
         try {
             const source = document.getText();
             const fences = findExportFences(source);
@@ -70,96 +74,54 @@ export function registerMarkdownExport(
                 telemetry?.operation('markdown', 'export', 'cancelled', Date.now() - started);
                 return;
             }
-            await withModelProgress('Exporting SysML diagrams', async (loadProgress, cancellation) => {
-            if (target.toString() === document.uri.toString()) throw new Error('Choose a different file to preserve the source Markdown.');
-            await assertSafeOutputPath(target);
-            const models = new Map<string, Awaited<ReturnType<LspModelProvider['getModel']>>>();
-            const payloads: Record<string, unknown>[] = [];
-            await ready();
-            const modelUris = fences.map(block => resolveModelUri(parseFence(block.content).model, document.uri,
-                vscode.workspace.workspaceFolders?.map(folder => folder.uri) ?? []));
-            await checkFileBudgets([...new Map(modelUris.map(uri => [uri.toString(), uri])).values()], cancellation);
-            for (const block of fences) {
-                checkCancelled(cancellation);
-                const fence = parseFence(block.content);
-                const uri = resolveModelUri(fence.model, document.uri,
-                    vscode.workspace.workspaceFolders?.map(folder => folder.uri) ?? []);
-                await openPreviewModel(uri);
-                let model = models.get(uri.toString());
-                if (!model) {
-                    loadProgress.report({ message: vscode.workspace.asRelativePath(uri) });
-                    model = await getProvider().getModel(uri.toString(), undefined, cancellation);
-                    models.set(uri.toString(), model);
-                }
-                payloads.push({
-                    ...modelSnapshot(model), ...selectView(model.elements ?? [], fence),
-                    readOnly: true, exportOnRender: true,
-                    exportRequestId: payloads.length + 1,
-                });
-            }
-            const imageFolderName = `${(target.path.split('/').pop() ?? 'model').replace(/\.md$/i, '')}.diagrams`;
-            const folder = vscode.Uri.joinPath(target, '..', imageFolderName);
-            await assertSafeOutputPath(folder);
-            await vscode.workspace.fs.createDirectory(folder);
-            panel = vscode.window.createWebviewPanel('sysmlMarkdownExport', 'SysML Markdown Export',
-                vscode.ViewColumn.Beside, {
-                    enableScripts: true,
-                    localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')],
-                });
-            const exportPanel = panel;
-            const imagePaths: string[] = [];
-            let nextPayload = 0;
-            let pending: { requestId: number; resolve(value: string): void; reject(reason: Error): void } | undefined;
-            const listener = exportPanel.webview.onDidReceiveMessage(message => {
-                if (message.command === 'webviewReady') {
-                    void exportPanel.webview.postMessage(payloads[nextPayload]);
-                } else if (pending && message.requestId === pending.requestId) {
-                    if (message.command === 'diagramSVG' && typeof message.data === 'string') {
-                        pending.resolve(message.data);
-                    } else if (message.command === 'renderError') {
-                        pending.reject(new Error(String(message.message)));
+            await withModelProgress('Exporting SysML diagrams', async (progress, cancellation) => {
+                if (target.toString() === document.uri.toString()) throw new Error('Choose a different file to preserve the source Markdown.');
+                await assertSafeOutputPath(target);
+                const roots = vscode.workspace.workspaceFolders?.map(folder => folder.uri) ?? [];
+                const models = new Map<string, Awaited<ReturnType<LspModelProvider['getModel']>>>();
+                const graphs: DiagramGraph[] = [];
+                await ready();
+                const modelUris = fences.map(block => resolveModelUri(parseFence(block.content).model, document.uri, roots));
+                await checkFileBudgets([...new Map(modelUris.map(uri => [uri.toString(), uri])).values()], cancellation);
+                for (const block of fences) {
+                    checkCancelled(cancellation);
+                    const fence = parseFence(block.content);
+                    const uri = resolveModelUri(fence.model, document.uri, roots);
+                    await openPreviewModel(uri);
+                    let model = models.get(uri.toString());
+                    if (!model) {
+                        progress.report({ message: vscode.workspace.asRelativePath(uri) });
+                        model = await getProvider().getModel(uri.toString(), undefined, cancellation);
+                        models.set(uri.toString(), model);
                     }
+                    graphs.push(markdownGraph(model, uri.toString(), fence.view).graph);
                 }
-            });
-            const closed = exportPanel.onDidDispose(() => pending?.reject(new Error('Export cancelled.')));
-            try {
-                await withModelProgress('Rendering SysML diagrams', async (progress, token) => {
-                    const cancelled = token.onCancellationRequested(() => pending?.reject(new vscode.CancellationError()));
-                    try {
-                        for (let index = 0; index < payloads.length; index++) {
-                            checkCancelled(token);
-                            nextPayload = index;
-                            const svg = await new Promise<string>((resolve, reject) => {
-                                const timeout = internalSafetyLimits.exportTimeoutMs;
-                                const timer = timeout > 0 ? setTimeout(() => reject(new Error('Diagram export timed out.')), timeout) : undefined;
-                                pending = {
-                                    requestId: index + 1,
-                                    resolve: value => { clearTimeout(timer); resolve(value); },
-                                    reject: error => { clearTimeout(timer); reject(error); },
-                                };
-                                if (index === 0) {
-                                    exportPanel.webview.html = diagramShell(exportPanel.webview, context.extensionUri)
-                                        .replace('</style>', '#controls,#status-bar,#minimap-container{display:none!important}</style>');
-                                } else void exportPanel.webview.postMessage(payloads[index]);
-                            });
-                            pending = undefined;
-                            checkCancelled(token);
-                            const name = `diagram-${index + 1}.svg`;
-                            const imageUri = vscode.Uri.joinPath(folder, name);
-                            await assertSafeOutputPath(imageUri);
-                            await vscode.workspace.fs.writeFile(imageUri, new globalThis.TextEncoder().encode(svg));
-                            imagePaths.push(`${encodeURIComponent(imageFolderName)}/${name}`);
-                            progress.report({ increment: 100 / payloads.length });
-                        }
-                    } finally { cancelled.dispose(); }
-                }, cancellation);
-            } finally { listener.dispose(); closed.dispose(); }
-            checkCancelled(cancellation);
-            await assertSafeOutputPath(target);
-            checkCancelled(cancellation);
-            await vscode.workspace.fs.writeFile(target,
-                new globalThis.TextEncoder().encode(replaceExportFences(source, fences, imagePaths)));
-            await vscode.window.showTextDocument(target);
+                const imageFolderName = `${(target.path.split('/').pop() ?? 'model').replace(/\.md$/i, '')}.diagrams`;
+                const folder = vscode.Uri.joinPath(target, '..', imageFolderName);
+                await assertSafeOutputPath(folder);
+                await vscode.workspace.fs.createDirectory(folder);
+                renderer = new SvgRenderer(context.extensionUri, internalSafetyLimits.exportTimeoutMs, undefined, 'SysML Markdown Export');
+                const active = renderer;
+                const cancelled = cancellation.onCancellationRequested(() => active.dispose());
+                const imagePaths: string[] = [];
+                try {
+                    for (let index = 0; index < graphs.length; index++) {
+                        checkCancelled(cancellation);
+                        progress.report({ message: `Diagram ${index + 1} of ${graphs.length}` });
+                        const svg = await active.render(graphs[index]);
+                        checkCancelled(cancellation);
+                        const name = `diagram-${index + 1}.svg`;
+                        const imageUri = vscode.Uri.joinPath(folder, name);
+                        await assertSafeOutputPath(imageUri);
+                        await vscode.workspace.fs.writeFile(imageUri, new globalThis.TextEncoder().encode(svg));
+                        imagePaths.push(`${encodeURIComponent(imageFolderName)}/${name}`);
+                    }
+                } finally { cancelled.dispose(); }
+                checkCancelled(cancellation);
+                await assertSafeOutputPath(target);
+                await vscode.workspace.fs.writeFile(target,
+                    new globalThis.TextEncoder().encode(replaceExportFences(source, fences, imagePaths)));
+                await vscode.window.showTextDocument(target);
             });
             telemetry?.operation('markdown', 'export', 'success', Date.now() - started);
         } catch (error) {
@@ -168,6 +130,6 @@ export function registerMarkdownExport(
             if (!(error instanceof vscode.CancellationError)) {
                 void vscode.window.showErrorMessage(`SysML Markdown export: ${error instanceof Error ? error.message : String(error)}`);
             }
-        } finally { panel?.dispose(); }
+        } finally { renderer?.dispose(); }
     }));
 }

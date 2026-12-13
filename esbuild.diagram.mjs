@@ -1,7 +1,9 @@
 // @ts-check
 /**
- * Webview bundle for the document-style diagrams: `media/diagram-v2/renderer.js`.
- * ELK is not bundled; the webview loads the vendored `media/vendor/elk.bundled.js`.
+ * Browser bundles for the document-style diagrams: the diagram webview
+ * (`media/diagram-v2/renderer.js`) and the Markdown preview script
+ * (`media/diagram-v2/markdown.js`). ELK is not bundled; both load the
+ * vendored `media/vendor/elk.bundled.js`.
  */
 import * as esbuild from 'esbuild';
 
@@ -14,8 +16,11 @@ const config = {
     format: 'iife',
     platform: 'browser',
     target: 'es2022',
-    entryPoints: ['src/diagram/webview/main.browser.ts'],
-    outfile: 'media/diagram-v2/renderer.js',
+    entryPoints: [
+        { in: 'src/diagram/webview/main.browser.ts', out: 'renderer' },
+        { in: 'src/diagram/webview/markdown.browser.ts', out: 'markdown' },
+    ],
+    outdir: 'media/diagram-v2',
     sourcemap: !isProduction,
     minify: isProduction,
     logLevel: 'warning',

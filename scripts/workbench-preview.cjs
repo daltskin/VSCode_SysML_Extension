@@ -114,7 +114,7 @@ async function start() {
                 }, vscode.Uri.file(root));
                 const nonce = /nonce="([^"]+)"/.exec(html)[1];
                 html = html.replace("default-src 'none';", "default-src 'none'; connect-src 'self';")
-                    .replace('<body>', `<body><script nonce="${nonce}">${shim}</script>`);
+                    .replace(/<body([^>]*)>/, `<body$1><script nonce="${nonce}">${shim}</script>`);
                 response.setHeader('Content-Type', 'text/html');
                 response.end(html);
             } else {

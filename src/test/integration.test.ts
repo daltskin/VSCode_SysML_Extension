@@ -96,10 +96,9 @@ suite('Extension Integration Test Suite', () => {
 
         assert.ok(commands.includes('sysml.formatDocument'));
         assert.ok(commands.includes('sysml.validateModel'));
-        assert.ok(commands.includes('sysml.showVisualizer'));
         assert.ok(commands.includes('sysml.showModelWorkbench'));
         assert.ok(commands.includes('sysml.refreshModelTree'));
-        assert.ok(commands.includes('sysml.exportVisualization'));
+        assert.ok(commands.includes('sysml.diagrams.openLive'));
         assert.ok(commands.includes('sysml.restartServer'));
     });
 
@@ -115,11 +114,9 @@ suite('Extension Integration Test Suite', () => {
         // Check default values
         const validationEnabled = config.get('validation.enabled');
         const indentSize = config.get('format.indentSize');
-        const defaultView = config.get('visualization.defaultView');
 
         assert.strictEqual(typeof validationEnabled, 'boolean');
         assert.strictEqual(typeof indentSize, 'number');
-        assert.strictEqual(typeof defaultView, 'string');
     });
 
     test('LSP configuration should be available', () => {

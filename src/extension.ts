@@ -1,12 +1,9 @@
 import * as vscode from 'vscode';
-import { FeatureExplorerProvider } from './explorer/featureExplorerProvider';
 import { ModelExplorerProvider, ModelTreeItem } from './explorer/modelExplorerProvider';
-import { SysRunnerPanel } from './game/sysRunnerPanel';
 import { getLanguageClient, startLanguageClient, stopLanguageClient } from './lsp/client';
 import { registerMarkdownPreview } from './markdown/markdownPreview';
 import { isModelDocument } from './modelLanguage';
 import { ArchitectureExplorerPanel } from './panels/architectureExplorerPanel';
-import { FeatureInspectorPanel } from './panels/featureInspectorPanel';
 import { ModelDashboardPanel } from './panels/modelDashboardPanel';
 import { ModelWorkbenchPanel } from './panels/modelWorkbenchPanel';
 import { ParseOrchestrator } from './parseOrchestrator';
@@ -28,36 +25,19 @@ import {
 } from './statusBar';
 import { initializeTelemetry, telemetry } from './telemetry';
 import { registerIssueReport } from './telemetry/reportIssue';
-import { VisualizationPanel } from './visualization/visualizationPanel';
 import { registerDocumentDiagrams, type DocumentDiagrams } from './diagram/host/register';
 
 // Re-export so client.ts (which does `require('../extension')`) still works
 export { hideModelMetrics, hideParseProgress, showMetricsLoading, showParseProgress, updateModelMetrics } from './statusBar';
 
 let modelExplorerProvider: ModelExplorerProvider;
-let featureExplorerProvider: FeatureExplorerProvider;
 let outputChannel: vscode.LogOutputChannel;
 let lspModelProvider: LspModelProvider;
 let parseOrchestrator: ParseOrchestrator;
 let documentDiagrams: DocumentDiagrams | undefined;
 
-/** Available visualization views — matches the webview's dropdown options */
-const visualizationViews = [
-    { id: 'elk',       label: '◆ General',          description: 'General view with auto-layout' },
-    { id: 'ibd',       label: '▦ Interconnection',  description: 'Interconnection view (parts, ports, connections)' },
-    { id: 'activity',  label: '▶ Activity',         description: 'Activity view (actions and flow)' },
-    { id: 'state',     label: '⌘ State',            description: 'State view (states and transitions)' },
-    { id: 'sequence',  label: '⇄ Sequence',         description: 'Sequence view (interactions)' },
-    { id: 'usecase',   label: '◎ Case',             description: 'Use case view (actors and cases)' },
-    { id: 'tree',      label: '▲ Tree',             description: 'Tree layout' },
-    { id: 'package',   label: '▤ Package',          description: 'Package diagram' },
-    { id: 'graph',     label: '● Graph',            description: 'Force-directed graph' },
-    { id: 'hierarchy', label: '■ Hierarchy',        description: 'Hierarchical block diagram' },
-];
-
 /**
- * Parse a SysML document for the **Model Explorer** and **Visualization**
- * panels only.  Language features (diagnostics, completions, hover,
+ * Parse a SysML document for the **Model Explorer** and the diagrams only.  Language features (diagnostics, completions, hover,
  * go-to-def, formatting, etc.) are handled by the LSP server.
  *
  * All parsing is performed by the LSP server via `sysml/model` requests.
@@ -151,7 +131,7 @@ export function activate(context: vscode.ExtensionContext) {
             return vscode.commands.executeCommand(contribution.command, ...args);
         }));
     }
-    for (const view of ['sysmlModelExplorer', 'sysmlFeatureExplorer']) {
+    for (const view of ['sysmlModelExplorer']) {
         placeholders.push(vscode.window.registerTreeDataProvider<vscode.TreeItem>(view, {
             getTreeItem: item => item,
             getChildren: () => { initialize(); return []; },
@@ -185,7 +165,6 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     context.subscriptions.push(outputChannel);
 
     outputChannel.appendLine('SysML v2.0 extension is now active');
-    outputChannel.show(true);  // Auto-show so the user can see LSP status
 
     // ─── LSP Client ────────────────────────────────────────────────
     // The language server (sysml-v2-lsp) provides all core language
@@ -206,18 +185,12 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     modelExplorerProvider = new ModelExplorerProvider(lspModelProvider);
     const modelExplorerTreeView = vscode.window.createTreeView('sysmlModelExplorer', {
         treeDataProvider: modelExplorerProvider,
+        showCollapseAll: true,
     });
     modelExplorerProvider.setTreeView(modelExplorerTreeView);
     context.subscriptions.push(modelExplorerTreeView);
     // Set the initial workspace view mode context for menu icons
     vscode.commands.executeCommand('setContext', 'sysml.workspaceViewMode', modelExplorerProvider.getWorkspaceViewMode());
-
-    // ─── Feature Explorer (linked detail view) ─────────────────────
-    featureExplorerProvider = new FeatureExplorerProvider(lspModelProvider);
-    const featureExplorerTreeView = vscode.window.createTreeView('sysmlFeatureExplorer', {
-        treeDataProvider: featureExplorerProvider,
-    });
-    context.subscriptions.push(featureExplorerTreeView);
 
     // ─── Parse Orchestrator ────────────────────────────────────────
     parseOrchestrator = new ParseOrchestrator(
@@ -233,16 +206,8 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 const serverStats = await lspModelProvider.getServerStats();
                 if (serverStats) setStatusBarServerStats(serverStats);
             },
-            pushResolvedTypes: async (uri, token) => {
-                if (!(FeatureInspectorPanel.currentPanel || featureExplorerProvider) || !lspModelProvider) return;
-                const result = await lspModelProvider.getModel(uri, ['resolvedTypes'], token);
-                if (result.resolvedTypes) {
-                    FeatureInspectorPanel.currentPanel?.updateResolvedTypes(result.resolvedTypes, uri);
-                    featureExplorerProvider?.pushResolvedTypes(uri, result.resolvedTypes);
-                }
-            },
+            pushResolvedTypes: async () => undefined,
             notifyVisualization: (uri) => {
-                VisualizationPanel.currentPanel?.notifyFileChanged(uri);
                 documentDiagrams?.notifyFileChanged(uri);
             },
             log: (msg) => outputChannel?.appendLine(msg),
@@ -260,39 +225,6 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 return undefined;
             },
         },
-    );
-
-    // Master-detail: when user selects a definition in Model Explorer,
-    // populate the Feature Explorer with its resolved type info.
-    context.subscriptions.push(
-        modelExplorerTreeView.onDidChangeSelection(async (e) => {
-            const selected = e.selection[0];
-            if (selected && (selected as ModelTreeItem).itemType === 'sysml-element') {
-                const treeItem = selected as ModelTreeItem;
-                const el = treeItem.element;
-                // Only show details for definition-like elements
-                const defTypes = new Set([
-                    'part def', 'item def', 'port def', 'action def',
-                    'state def', 'constraint def', 'requirement def',
-                    'use case def', 'enum def', 'datatype', 'package',
-                    'part', 'port', 'action', 'state', 'attribute',
-                    'item', 'reference', 'connection', 'interface',
-                    'type', 'classifier', 'class', 'struct', 'assoc', 'assoc struct',
-                    'behavior', 'function', 'predicate', 'interaction', 'metaclass',
-                    'feature', 'step', 'expr', 'bool', 'inv',
-                    'event occurrence', 'occurrence', 'occurrence def',
-                    'case', 'case def', 'analysis case', 'analysis case def',
-                    'verification case', 'verification case def', 'rendering', 'rendering def',
-                ]);
-                if (defTypes.has(el.type)) {
-                    // Collect all known elements for where-used lookup
-                    const allElements = modelExplorerProvider.getAllElements();
-                    await featureExplorerProvider.selectElement(
-                        el, treeItem.elementUri, allElements,
-                    );
-                }
-            }
-        })
     );
 
     // ─── Commands ──────────────────────────────────────────────────
@@ -320,111 +252,9 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('sysml.showVisualizer', async () => {
-            // Prefer the active editor, but fall back to any visible
-            // SysML editor (e.g. when focus is in the Output panel).
-            let editor = vscode.window.activeTextEditor;
-            if (!editor || !isModelDocument(editor.document)) {
-                editor = vscode.window.visibleTextEditors.find(
-                    e => isModelDocument(e.document) && !e.document.isClosed,
-                );
-            }
-            if (editor) {
-                VisualizationPanel.createOrShow(context.extensionUri, editor.document, undefined, lspModelProvider);
-            }
-        })
-    );
-
-
-    context.subscriptions.push(
         vscode.commands.registerCommand('sysml.refreshModelTree', () => {
             if (vscode.workspace.workspaceFolders?.length) void loadWorkspaceSysMLFiles(true);
             else modelExplorerProvider.refresh();
-        })
-    );
-
-    // Visualize a specific package from the Model Explorer context menu
-    context.subscriptions.push(
-        vscode.commands.registerCommand('sysml.visualizePackage', async (treeItem: ModelTreeItem) => {
-            if (!treeItem || !treeItem.element || treeItem.element.type !== 'package') {
-                return;
-            }
-
-            const packageName = treeItem.element.name;
-            const fileUri = treeItem.elementUri;
-
-            // In workspace mode, pass all workspace file URIs so the
-            // visualizer loads every package — not just the one file.
-            const isWorkspace = modelExplorerProvider.isWorkspaceMode();
-            const workspaceUris = isWorkspace ? modelExplorerProvider.getWorkspaceFileUris() : undefined;
-
-            // Open the file to get a TextDocument for the visualizer
-            const document = await vscode.workspace.openTextDocument(fileUri);
-
-            // Build a combined document proxy when in workspace mode so
-            // the visualizer sees all files (mirrors sysml.visualizeFolder logic).
-            if (isWorkspace && workspaceUris && workspaceUris.length > 1) {
-                const openDocs: vscode.TextDocument[] = [];
-                let combinedContent = '';
-                const fileNames: string[] = [];
-
-                for (const uri of workspaceUris) {
-                    try {
-                        const doc = await vscode.workspace.openTextDocument(uri);
-                        openDocs.push(doc);
-                        const fileName = uri.fsPath.substring(uri.fsPath.lastIndexOf('/') + 1);
-                        fileNames.push(fileName);
-                        combinedContent += `// === ${fileName} ===\n`;
-                        combinedContent += doc.getText();
-                        combinedContent += '\n\n';
-                    } catch { /* skip unreadable files */ }
-                }
-
-                if (openDocs.length > 0) {
-                    const firstDoc = openDocs[0];
-                    const combinedDocumentProxy = {
-                        getText: () => combinedContent,
-                        uri: firstDoc.uri,
-                        languageId: firstDoc.languageId,
-                        version: firstDoc.version,
-                        lineCount: combinedContent.split('\n').length,
-                        lineAt: (line: number) => firstDoc.lineAt(Math.min(line, firstDoc.lineCount - 1)),
-                        offsetAt: (position: vscode.Position) => firstDoc.offsetAt(position),
-                        positionAt: (offset: number) => firstDoc.positionAt(offset),
-                        getWordRangeAtPosition: (position: vscode.Position) => firstDoc.getWordRangeAtPosition(position),
-                        validateRange: (range: vscode.Range) => firstDoc.validateRange(range),
-                        validatePosition: (position: vscode.Position) => firstDoc.validatePosition(position),
-                        fileName: firstDoc.fileName,
-                        isUntitled: false,
-                        isDirty: false,
-                        isClosed: false,
-                        eol: firstDoc.eol,
-                        encoding: 'utf8',
-                        save: () => Promise.resolve(false)
-                    } as unknown as vscode.TextDocument;
-
-                    const title = `SysML Visualization - ${fileNames.length} file(s)`;
-                    VisualizationPanel.createOrShow(context.extensionUri, combinedDocumentProxy, title, lspModelProvider, workspaceUris);
-
-                    // Select the specific package once data loads
-                    setTimeout(() => {
-                        if (VisualizationPanel.currentPanel) {
-                            VisualizationPanel.currentPanel.selectPackage(packageName);
-                        }
-                    }, 500);
-                    return;
-                }
-            }
-
-            // Single-file fallback
-            VisualizationPanel.createOrShow(context.extensionUri, document, undefined, lspModelProvider);
-
-            // Wait briefly for the panel to initialise and data to load, then select the package
-            setTimeout(() => {
-                if (VisualizationPanel.currentPanel) {
-                    VisualizationPanel.currentPanel.selectPackage(packageName);
-                }
-            }, 500);
         })
     );
 
@@ -501,261 +331,6 @@ function initializeSysML(context: vscode.ExtensionContext): void {
         })
     );
 
-    context.subscriptions.push(
-        vscode.commands.registerCommand('sysml.refreshVisualization', () => {
-            if (VisualizationPanel.currentPanel) {
-                // Get the document from the current panel
-                const currentDocument = VisualizationPanel.currentPanel.getDocument();
-
-                if (currentDocument && isModelDocument(currentDocument)) {
-                    VisualizationPanel.currentPanel.dispose();
-                    VisualizationPanel.createOrShow(context.extensionUri, currentDocument, undefined, lspModelProvider);
-                }
-            }
-        })
-    );
-
-    context.subscriptions.push(
-        vscode.commands.registerCommand('sysml.visualizeFolder', async (uri: vscode.Uri, selectedUris?: vscode.Uri[]) => {
-            try {
-                await withModelProgress('Loading SysML folder visualization', async (progress, token) => {
-                // Handle multi-selection: when multiple items are selected in explorer,
-                // VS Code passes the right-clicked item as first arg and all selected items as second arg
-                let targetUris: vscode.Uri[] = [];
-
-                if (selectedUris && selectedUris.length > 0) {
-                    // Multi-selection case
-                    targetUris = selectedUris;
-                } else if (uri) {
-                    // Single selection case
-                    targetUris = [uri];
-                } else {
-                    // No URI provided, try to get from active editor
-                    const editor = vscode.window.activeTextEditor;
-                    if (editor) {
-                        targetUris = [editor.document.uri];
-                    }
-                }
-
-                if (targetUris.length === 0) {
-                    vscode.window.showErrorMessage('No folder or file selected for SysML visualization');
-                    return;
-                }
-
-                // Collect both model languages from all selected folders/files
-                const allSysmlFiles: vscode.Uri[] = [];
-                const folderNames: string[] = [];
-
-                for (const targetUri of targetUris) {
-                    const stat = await vscode.workspace.fs.stat(targetUri);
-
-                    if (stat.type === vscode.FileType.Directory) {
-                        // Handle folder - find model files recursively
-                        const folderName = targetUri.fsPath.substring(targetUri.fsPath.lastIndexOf('/') + 1);
-                        folderNames.push(folderName);
-
-                        const sysmlFiles = await vscode.workspace.findFiles(
-                            new vscode.RelativePattern(targetUri, '**/*.{sysml,kerml}'),
-                            '**/node_modules/**', undefined, token
-                        );
-                        allSysmlFiles.push(...sysmlFiles);
-                    } else if (/\.(sysml|kerml)$/i.test(targetUri.path)) {
-                        // Handle a single model file
-                        allSysmlFiles.push(targetUri);
-                    }
-                }
-
-                // Remove duplicates (in case same file is in multiple selected folders)
-                const uniqueFiles = [...new Map(allSysmlFiles.map(f => [f.fsPath, f])).values()];
-                await checkFileBudgets(uniqueFiles, token);
-
-                if (uniqueFiles.length === 0) {
-                    vscode.window.showInformationMessage('No SysML files found in the selected folders/files');
-                    return;
-                }
-
-                // Open ALL files via openTextDocument so the LSP server
-                // receives textDocument/didOpen for each and can parse them.
-                const openDocs: vscode.TextDocument[] = [];
-                let combinedContent = '';
-                const fileNames: string[] = [];
-
-                for (const fileUri of uniqueFiles) {
-                    checkCancelled(token);
-                    progress.report({ message: vscode.workspace.asRelativePath(fileUri), increment: 100 / uniqueFiles.length });
-                    try {
-                        const doc = await vscode.workspace.openTextDocument(fileUri);
-                        openDocs.push(doc);
-                        const fileName = fileUri.fsPath.substring(fileUri.fsPath.lastIndexOf('/') + 1);
-                        fileNames.push(fileName);
-
-                        combinedContent += `// === ${fileName} ===\n`;
-                        combinedContent += doc.getText();
-                        combinedContent += '\n\n';
-                    } catch (error) {
-                        outputChannel?.appendLine(`[warn] Failed to open SysML file ${fileUri.fsPath}: ${error}`);
-                    }
-                }
-
-                if (openDocs.length === 0) {
-                    vscode.window.showErrorMessage('Failed to read any SysML files');
-                    return;
-                }
-
-                // Use the first opened document as the base document
-                const firstFileDocument = openDocs[0];
-
-                // Create a wrapper that provides combined content but uses the real file URI
-                // This avoids creating an untitled document
-                const combinedDocumentProxy = {
-                    getText: () => combinedContent,
-                    uri: firstFileDocument.uri,
-                    languageId: firstFileDocument.languageId,
-                    version: firstFileDocument.version,
-                    lineCount: combinedContent.split('\n').length,
-                    lineAt: (line: number) => firstFileDocument.lineAt(Math.min(line, firstFileDocument.lineCount - 1)),
-                    offsetAt: (position: vscode.Position) => firstFileDocument.offsetAt(position),
-                    positionAt: (offset: number) => firstFileDocument.positionAt(offset),
-                    getWordRangeAtPosition: (position: vscode.Position) => firstFileDocument.getWordRangeAtPosition(position),
-                    validateRange: (range: vscode.Range) => firstFileDocument.validateRange(range),
-                    validatePosition: (position: vscode.Position) => firstFileDocument.validatePosition(position),
-                    fileName: firstFileDocument.fileName,
-                    isUntitled: false,
-                    isDirty: false,
-                    isClosed: false,
-                    eol: firstFileDocument.eol,
-                    encoding: 'utf8',
-                    save: () => Promise.resolve(false)
-                } as unknown as vscode.TextDocument;
-
-                // Build title based on selection
-                let title: string;
-                if (folderNames.length > 0) {
-                    title = `SysML Visualization - ${fileNames.length} files from ${folderNames.length} folder(s)`;
-                } else {
-                    title = `SysML Visualization - ${fileNames.length} file(s)`;
-                }
-
-                // Show ONLY the visualization panel, not the text document
-                checkCancelled(token);
-                VisualizationPanel.createOrShow(context.extensionUri, combinedDocumentProxy, title, lspModelProvider, uniqueFiles);
-
-                // Update the Model Explorer with the combined document
-                await modelExplorerProvider.loadWorkspaceModel(uniqueFiles, token);
-
-                vscode.window.showInformationMessage(
-                    `Visualizing ${fileNames.length} SysML files: ${fileNames.join(', ')}`
-                );
-                });
-            } catch (error) {
-                if (error instanceof vscode.CancellationError) return;
-                vscode.window.showErrorMessage(`Failed to visualize SysML: ${error}`);
-                outputChannel?.appendLine(`[error] Error in sysml.visualizeFolder: ${error}`);
-            }
-        })
-    );
-
-    context.subscriptions.push(
-        vscode.commands.registerCommand('sysml.visualizeFolderWithView', async (uri: vscode.Uri, selectedUris?: vscode.Uri[]) => {
-            const items = visualizationViews.map(v => ({
-                label: v.label,
-                description: v.description,
-                viewId: v.id
-            }));
-
-            const selected = await vscode.window.showQuickPick(items, {
-                placeHolder: 'Select visualization view'
-            });
-
-            if (selected) {
-                // Execute visualizeFolder with the selected view, passing multi-selection
-                await vscode.commands.executeCommand('sysml.visualizeFolder', uri, selectedUris);
-                // Then switch to the selected view
-                if (VisualizationPanel.currentPanel) {
-                    await vscode.commands.executeCommand('sysml.changeVisualizerView', selected.viewId);
-                }
-            }
-        })
-    );
-
-    context.subscriptions.push(
-        vscode.commands.registerCommand('sysml.changeVisualizerView', async (viewId?: string) => {
-            if (!VisualizationPanel.currentPanel) {
-                vscode.window.showWarningMessage('No visualization panel is currently open');
-                return;
-            }
-
-            let selectedViewId = viewId;
-
-            // If no view ID provided, show picker
-            if (!selectedViewId) {
-                const items = visualizationViews.map(v => ({
-                    label: v.label,
-                    description: v.description,
-                    viewId: v.id
-                }));
-
-                const selected = await vscode.window.showQuickPick(items, {
-                    placeHolder: 'Select visualization view'
-                });
-
-                if (!selected) {
-                    return;
-                }
-
-                selectedViewId = selected.viewId;
-            }
-
-            // Change the view
-            VisualizationPanel.currentPanel.changeView(selectedViewId);
-        })
-    );
-
-    context.subscriptions.push(
-        vscode.commands.registerCommand('sysml.exportVisualization', async () => {
-            const format = await vscode.window.showQuickPick(['PNG', 'SVG'], {
-                placeHolder: 'Select export format'
-            });
-            if (!format) {
-                return;
-            }
-
-            let scale = 2; // default
-            if (format === 'PNG') {
-                const config = vscode.workspace.getConfiguration('sysml');
-                const defaultScale = config.get<number>('export.defaultScale', 2);
-
-                interface ScaleOption extends vscode.QuickPickItem {
-                    scale: number;
-                }
-
-                const scaleOptions: ScaleOption[] = [
-                    { label: '1x - Original size', scale: 1, description: 'Smallest file size' },
-                    { label: '2x - Double size', scale: 2, description: 'Good quality (default)' },
-                    { label: '3x - Triple size', scale: 3, description: 'High quality' },
-                    { label: '4x - Quadruple size', scale: 4, description: 'Very high quality, larger file' }
-                ];
-
-                // Mark the default option
-                const optionsWithDefault: ScaleOption[] = scaleOptions.map(opt => ({
-                    ...opt,
-                    label: opt.scale === defaultScale ? `${opt.label} ✓` : opt.label
-                }));
-
-                const selectedScale = await vscode.window.showQuickPick<ScaleOption>(optionsWithDefault, {
-                    placeHolder: `Select export resolution (default: ${defaultScale}x)`
-                });
-
-                if (!selectedScale) {
-                    return;
-                }
-                scale = selectedScale.scale;
-            }
-
-            VisualizationPanel.currentPanel?.exportVisualization(format, scale);
-        })
-    );
-
     // ─── Type Hierarchy / Call Hierarchy ───────────────────────
     // The LSP server implements typeHierarchy & callHierarchy. These
     // commands surface VS Code's built-in hierarchy views from the
@@ -775,14 +350,6 @@ function initializeSysML(context: vscode.ExtensionContext): void {
             if (editor && isModelDocument(editor.document)) {
                 vscode.commands.executeCommand('editor.showCallHierarchy');
             }
-        })
-    );
-
-    // ─── Feature Inspector ──────────────────────────────────────────
-    context.subscriptions.push(
-        vscode.commands.registerCommand('sysml.showFeatureInspector', () => {
-            FeatureInspectorPanel.createOrShow(context.extensionUri, lspModelProvider);
-            telemetry?.panelOpened('inspector');
         })
     );
 
@@ -872,15 +439,6 @@ function initializeSysML(context: vscode.ExtensionContext): void {
             }
 
             await vscode.commands.executeCommand('workbench.actions.view.problems');
-        })
-    );
-
-    // ─── SysML World Game ──────────────────────────────────────────
-    // Completely isolated retro game that teaches SysML v2 concepts.
-    context.subscriptions.push(
-        vscode.commands.registerCommand('sysml.showSysRunner', () => {
-            SysRunnerPanel.createOrShow(context.extensionUri);
-            telemetry?.panelOpened('sysrunner');
         })
     );
 
@@ -1113,10 +671,6 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                         modelExplorerProvider.clear();
                         vscode.commands.executeCommand('setContext', 'sysml.modelLoaded', false);
                     }
-                    // Always clear the Feature Explorer when no SysML editors remain
-                    if (featureExplorerProvider) {
-                        featureExplorerProvider.clear();
-                    }
                 }
             }
         })
@@ -1143,7 +697,6 @@ function initializeSysML(context: vscode.ExtensionContext): void {
             const change = pendingFileLogs.get(key);
             pendingFileLogs.delete(key);
             if (change) outputChannel.appendLine(`SysML file ${change}: ${uri.fsPath}`);
-            VisualizationPanel.currentPanel?.notifyFileChanged(uri);
             ModelDashboardPanel.currentPanel?.notifyFileChanged(uri);
         }, 300));
     }
@@ -1167,7 +720,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
         vscode.workspace.onDidChangeTextDocument(event => {
             if (isModelDocument(event.document) && event.contentChanges.length > 0) {
                 invalidateWorkspaceModel();
-                // Re-parse for model explorer / visualization only.
+                // Re-parse for the model explorer and diagrams only.
                 // Language features are handled by the LSP server.
                 parseSysMLDocument(event.document);
 
@@ -1242,17 +795,8 @@ export function deactivate(): PromiseLike<void> | undefined {
 
     // Clean up resources
     disposeStatusBar();
-    if (VisualizationPanel.currentPanel) {
-        VisualizationPanel.currentPanel.dispose();
-    }
-    if (FeatureInspectorPanel.currentPanel) {
-        FeatureInspectorPanel.currentPanel.dispose();
-    }
     if (ModelDashboardPanel.currentPanel) {
         ModelDashboardPanel.currentPanel.dispose();
-    }
-    if (SysRunnerPanel.currentPanel) {
-        SysRunnerPanel.currentPanel.dispose();
     }
 
     // Stop the language server

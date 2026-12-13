@@ -281,7 +281,7 @@ suite('ModelDashboardPanel', () => {
 
             // The webview HTML should contain dashboard content (not the empty message)
             const html = (panel as any)._panel.webview.html as string;
-            assert.ok(html.includes('Model Dashboard'), 'Should render dashboard heading');
+            assert.ok(html.includes('Model Metrics'), 'Should render dashboard heading');
             assert.ok(!html.includes('Open a SysML file to see the dashboard'), 'Should NOT show empty message');
         });
     });
@@ -299,7 +299,7 @@ suite('ModelDashboardPanel', () => {
             );
 
             const html = (panel as any)._panel.webview.html as string;
-            assert.ok(html.includes('Model Dashboard'), 'Should render dashboard from documentUri');
+            assert.ok(html.includes('Model Metrics'), 'Should render dashboard from documentUri');
             assert.ok(!html.includes('Open a SysML file to see the dashboard'), 'Should NOT show empty message');
         });
 
@@ -359,7 +359,7 @@ suite('ModelDashboardPanel', () => {
 
             const html = (panel as any)._panel.webview.html as string;
             assert.ok(
-                html.includes('Model Dashboard requires an LSP model provider'),
+                html.includes('Model Metrics requires an LSP model provider'),
                 'Should show LSP provider missing message'
             );
         });
@@ -426,7 +426,7 @@ suite('ModelDashboardPanel', () => {
             await panel.refresh();
 
             html = (panel as any)._panel.webview.html as string;
-            assert.ok(html.includes('Model Dashboard'), 'Should render after provider set');
+            assert.ok(html.includes('Model Metrics'), 'Should render after provider set');
         });
     });
 

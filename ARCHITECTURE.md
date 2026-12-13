@@ -2,7 +2,7 @@
 
 ## Overview
 
-A VS Code extension providing SysML v2.0 language support with interactive visualization. All language intelligence (parsing, diagnostics, completions, hover, go-to-definition, formatting, etc.) is provided by the **[sysml-v2-lsp](https://github.com/daltskin/sysml-v2-lsp)** language server via the Language Server Protocol. The extension adds visualization, model exploration, and diagram rendering on top via a custom `sysml/model` LSP request.
+A VS Code extension for code-first SysML v2 modelling with standard-conforming, CSS-styled diagrams. All language intelligence (parsing, diagnostics, completions, hover, go-to-definition, formatting, etc.) is provided by a fork of the **[sysml-v2-lsp](https://github.com/anwestm/sysml-v2-lsp)** language server via the Language Server Protocol. The extension adds diagrams, the SysML side bar and analysis panels on top, from the model the server returns for a custom `sysml/model` request.
 
 ## High-Level Architecture
 
@@ -41,17 +41,19 @@ A VS Code extension providing SysML v2.0 language support with interactive visua
 │  │                    Extension Features                       │    │
 │  │                                                             │    │
 │  │  ┌────────────┐  ┌───────────────┐  ┌────────────────────┐  │    │
-│  │  │ Model Tree │  │  LSP Model    │  │  Model Dashboard   │  │    │
-│  │  │  Explorer  │  │  Provider     │  │     Panel          │  │    │
+│  │  │ SysML side │  │  LSP Model    │  │ Analysis panels    │  │    │
+│  │  │ bar: Model,│  │  Provider     │  │ Workbench, Arch.   │  │    │
+│  │  │ Diagrams,  │  │               │  │ Explorer, Metrics  │  │    │
+│  │  │ Properties │  │               │  │                    │  │    │
 │  │  └────────────┘  └───────────────┘  └────────────────────┘  │    │
 │  └─────────────────────────────────────────────────────────────┘    │
 │                                                                     │
 │  ┌────────────────────────────────────────────────────────────────┐ │
-│  │                 Visualization Panel (Webview)                  │ │
-│  │  ┌────────┬────────┬────────┬────────┬────────┬────────┬─────┐ │ │
-│  │  │  BDD   │  IBD   │  ELK   │Package │Activity│Sequence│State│ │ │
-│  │  └────────┴────────┴────────┴────────┴────────┴────────┴─────┘ │ │
-│  │        |           Cytoscape.js + ELK          |        D3.js  │ │
+│  │          Diagram panels (Webview, one per view)                │ │
+│  │  ┌─────────┬─────────────────┬─────────────┬────────────────┐  │ │
+│  │  │ General │ Interconnection │ Action Flow │State Transition│  │ │
+│  │  └─────────┴─────────────────┴─────────────┴────────────────┘  │ │
+│  │   view builders -> ELK layout -> notation scene -> SVG + CSS   │ │
 │  └────────────────────────────────────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -62,7 +64,7 @@ A VS Code extension providing SysML v2.0 language support with interactive visua
 
 - Starts the **sysml-v2-lsp** language server and provides all language intelligence: diagnostics, completions, hover, go-to-definition, references, rename, formatting, code actions, semantic tokens, CodeLens, inlay hints, type/call hierarchy, document symbols, folding ranges, selection ranges, workspace symbols
 - The server module is shipped as the `sysml-v2-lsp` npm dependency
-- Custom `sysml/model` request returns parsed model data for visualization and explorer
+- Custom `sysml/model` request returns parsed model data for the diagrams, the Model view and the panels
 - Supports `sysml.restartServer` command for development
 - **Dual-platform transport** — the concrete client is selected at build time by a platform-specific factory so the same feature code runs on desktop and web:
   - `createClient.ts` (desktop) — launches the server as a **Node.js child process** over IPC using `vscode-languageclient/node`
@@ -73,26 +75,37 @@ A VS Code extension providing SysML v2.0 language support with interactive visua
 
 - `lspModelProvider.ts` — sends `sysml/model` requests to the LSP server
 - `sysmlModelTypes.ts` — shared type definitions for model data (elements, relationships, stats)
-- Converts LSP model responses into visualization-ready data structures
+- Converts LSP model responses into the data structures the diagrams and panels use
 
-### 3. Model Explorer (`src/explorer/`)
+### 3. Diagrams (`src/diagram/`)
 
-- `modelExplorerProvider.ts` — tree view showing SysML model structure
-- Displays packages, parts, attributes, ports, connections, etc.
-- Uses `sysml/model` request with `['elements', 'relationships']` scope
-- Supports refresh, navigation to source, and model dashboard
+- The pipeline: `model/` indexes the `sysml/model` answer, `views/` builds the graph of a view (which
+  nodes, edges and compartments the standard view shows), `layout/` lays it out with ELK and applies the
+  positions placed by hand, `notation/` turns it into a scene with the shapes, labels and markers of the
+  specification, and `render/` writes SVG that the CSS themes in `media/diagram-v2/themes/` style.
+- `host/` runs in the extension host: one `DiagramPanel` per view, the live diagram, the Diagrams tree,
+  the Properties view, the layout files (`*.sysml.layout.json`) and SVG export.
+- `webview/` runs in the panel, bundled by `esbuild.diagram.mjs`: it measures text with the fonts the
+  CSS gives, lays out with ELK, renders, and handles pan, zoom, dragging and export.
+- See [`src/diagram/README.md`](src/diagram/README.md) for the notation, styling and tests.
 
-### 4. Model Dashboard (`src/panels/`)
+### 4. Model view (`src/explorer/`)
 
-- `modelDashboardPanel.ts` — webview panel showing model statistics
-- Displays element counts, relationship types, parse timing, and model structure overview
+- `modelExplorerProvider.ts` — the Model tree of the SysML side bar, grouped by file or by package
+- Uses the `sysml/model` request with `['elements', 'relationships']` scope
+- Supports refresh, navigation to source and opening an element's diagram
 
-### 5. Visualization (`src/visualization/`)
+### 5. Analysis panels (`src/panels/`)
 
-- `visualizationPanel.ts` — webview-based diagram rendering
-- Multiple renderers: BDD, IBD, Package, Activity, Sequence, State, UseCase
-- Uses **Cytoscape.js** + **ELK** for graph layout
-- Uses **D3.js** for custom diagrams
+- `modelWorkbenchPanel.ts` — requirement and element tables, relationship editing and traceability matrices
+- `architectureExplorerPanel.ts` — impact and trace questions over the model graph (`src/architecture/`)
+- `modelDashboardPanel.ts` — Model Metrics: element counts, coverage, complexity and server timing
+- All three link the shared stylesheet `media/ui/sysml-ui.css`, built on the same tokens as the diagram themes
+
+### 6. Markdown (`src/markdown/`)
+
+- A `markdown-it` plugin renders `sysmlv2-view` fences in the built-in preview with the diagram renderer
+  (`media/diagram-v2/markdown.js`), and **Export Markdown Diagrams to SVG** writes them as files
 
 ## Data Flow
 
@@ -112,8 +125,8 @@ A VS Code extension providing SysML v2.0 language support with interactive visua
                          │                               │
                          v                               v
                   ┌─────────────┐              ┌───────────────┐
-                  │ Model Tree  │              │  Visualization│
-                  │  Explorer   │              │    Webview    │
+                  │ Model view, │              │ Diagram panels│
+                  │ Properties  │              │ and Markdown  │
                   └─────────────┘              └───────────────┘
 ```
 
@@ -123,10 +136,10 @@ A VS Code extension providing SysML v2.0 language support with interactive visua
 | ----------------------- | --------------------------------- |
 | `sysml-v2-lsp`          | Language server (LSP)             |
 | `vscode-languageclient` | VS Code LSP client library        |
-| `elkjs`                 | ELK graph layout algorithm        |
-| `cytoscape`             | Graph visualization library       |
-| `cytoscape-elk`         | ELK layout adapter for Cytoscape  |
-| `d3`                    | Data-driven document manipulation |
+| `elkjs`                 | ELK layout of diagrams (vendored to `media/vendor`) |
+| `cytoscape`             | Trace canvas of the Architecture Explorer           |
+| `markdown-it`           | Diagrams in the Markdown preview                    |
+| `esbuild`               | Diagram webview bundle and web build                |
 
 ## Module Structure
 
@@ -141,12 +154,17 @@ src/
 ├── providers/
 │   ├── lspModelProvider.ts  # sysml/model request handler
 │   └── sysmlModelTypes.ts   # Shared model type definitions
-├── visualization/
-│   └── visualizationPanel.ts  # Webview host & diagram rendering
+├── diagram/
+│   ├── model/ views/ layout/    # Model index, view graphs, ELK layout and placed positions
+│   ├── notation/ render/        # Specification notation and SVG
+│   ├── host/                    # Panels, live diagram, Diagrams tree, Properties, export
+│   └── webview/                 # Browser side of the diagram panels and Markdown preview
 ├── explorer/
-│   └── modelExplorerProvider.ts # Tree view provider
-├── panels/
-│   └── modelDashboardPanel.ts   # Dashboard webview panel
+│   └── modelExplorerProvider.ts # Model view
+├── panels/                      # Workbench, Architecture Explorer, Model Metrics
+├── architecture/                # Architecture Explorer graph and questions
+├── modelEditing/                # Workbench source edits
+├── markdown/                    # Markdown preview plugin and SVG export
 ├── types/
 │   └── sysml-v2-lsp.d.ts       # Type declarations for LSP package
 ├── web/
@@ -172,22 +190,24 @@ The extension ships two builds from a single codebase:
 
 1. Triggered by `onLanguage:sysml` or command invocation
 2. Starts the **sysml-v2-lsp** language server — as a Node child process (desktop) or a Web Worker (web) — handling all language features
-3. Registers Model Explorer tree view, visualization commands, and dashboard
+3. Registers the SysML side bar (Model, Diagrams, Properties), the diagram commands and the analysis panels
 4. Sets up file watchers and document change handlers for model updates
 
 ## Webview Communication
 
+A diagram panel and its webview exchange typed messages (`src/diagram/protocol.ts`):
+
 ```
-  Extension Host                      Webview (Browser)
-        │                                    │
-        │──── { command: 'update',  ────────>│
-        │       data: elements }             │
-        │                                    │
-        │<─── { command: 'select',  ─────────│
-        │       element: name }              │
-        │                                    │
-        │──── { command: 'highlight' ───────>│
-        │       name: string }               │
+  Extension Host                         Webview (Browser)
+        │                                       │
+        │──── styles { css, themeClass } ──────>│
+        │──── render { graph, settings,  ──────>│  measure, lay out, draw
+        │              positions }              │
+        │──── reveal { elementIds } ───────────>│
+        │                                       │
+        │<─── openElement / drillDown ──────────│  click, double-click
+        │<─── savePositions { positions } ──────│  nodes dragged
+        │<─── exported { format, data } ────────│
 ```
 
 Messages are serialized JSON passed via `postMessage()`.

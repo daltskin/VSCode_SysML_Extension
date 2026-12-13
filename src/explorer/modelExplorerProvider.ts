@@ -790,8 +790,8 @@ export class ModelTreeItem extends vscode.TreeItem {
         this.label = labelText;
 
         // ── Build description: type + modifiers/direction/value + error count ──
-        const typePrefix = this.getTypePrefix(element.type);
-        const descParts: string[] = [typePrefix + element.type];
+        // The kind as its keyword (`part def`, `perform action`), as a diagram's «keyword» line shows it.
+        const descParts: string[] = [element.type];
         if (direction) {
             descParts.push(direction);
         }
@@ -848,38 +848,8 @@ export class ModelTreeItem extends vscode.TreeItem {
             arguments: [uri, element.range]
         };
 
-        if (element.type === 'package') {
-            this.contextValue = 'sysmlPackage';
-        } else if (element.relationships.length > 0) {
-            this.contextValue = 'elementWithRelationships';
-        }
-    }
-
-    private getTypePrefix(type: string): string {
-        const prefixMap: { [key: string]: string } = {
-            'package': '📦 ',
-            'part': '🧩 ',
-            'port': '🔌 ',
-            'action': '⚡ ',
-            'state': '🔄 ',
-            'requirement': '✅ ',
-            'use case': '👤 ',
-            'constraint': '🔒 ',
-            'attribute': '🏷️ ',
-            'reference': '🔗 ',
-            'connection': '🔀 ',
-            'interface': '🔌 ',
-            'flow def': '🔀 ',
-            'flowProperty': '🔀 ',
-            'item': '📋 ',
-            'enum': '📚 ',
-            'datatype': '🔢 ',
-            'view': '👁️ ',
-            'metadata': '🏷️ ',
-            'comment': '💬 ',
-            'doc': '📖 '
-        };
-        return prefixMap[type] || '◦ ';
+        // sysmlPackage / sysmlElement: both have "Open Diagram" (package.json view/item/context).
+        this.contextValue = element.type === 'package' ? 'sysmlPackage' : 'sysmlElement';
     }
 
     private getIconForType(type: string): vscode.ThemeIcon {

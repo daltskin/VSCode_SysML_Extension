@@ -356,7 +356,6 @@ const _configDefaults: Record<string, Record<string, any>> = {
     sysml: {
         'validation.enabled': true,
         'format.indentSize': 4,
-        'visualization.defaultView': 'bdd',
         'export.defaultScale': 2,
     },
     sysmlLanguageServer: {

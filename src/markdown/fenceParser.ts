@@ -6,19 +6,6 @@ export interface DiagramFence {
     readonly view?: string;
 }
 
-/** Supported standard view definitions, Visualizer views, and renderer aliases. */
-export const VIEW_TYPES: Readonly<Record<string, string>> = {
-    GeneralView: 'elk', InterconnectionView: 'ibd', ActionFlowView: 'activity',
-    StateTransitionView: 'state', SequenceView: 'sequence', BrowserView: 'tree',
-    GridView: 'table',
-    CaseView: 'usecase', PackageView: 'package',
-    general: 'elk', elk: 'elk', interconnection: 'ibd', ibd: 'ibd',
-    sequence: 'sequence', activity: 'activity', state: 'state',
-    usecase: 'usecase', case: 'usecase', tree: 'tree', browser: 'tree',
-    graph: 'graph', hierarchy: 'hierarchy', package: 'package',
-    table: 'table', textual: 'textual',
-};
-
 /** Parse a bounded YAML mapping, rejecting aliases and every non-contract key. */
 export function parseFence(source: string): DiagramFence {
     if (source.length > 4096) throw new Error('SysML fence exceeds 4 KB.');

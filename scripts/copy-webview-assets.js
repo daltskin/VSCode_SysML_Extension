@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 /**
- * Simple helper that copies the visualization vendor bundles from node_modules
+ * Simple helper that copies the webview vendor bundles from node_modules
  * into media/vendor so the webview can load them via local URIs.
  */
 function ensureDir(dir) {
@@ -61,14 +61,11 @@ function run() {
             packageName: '@vscode/codicons', relativePath: 'LICENSE-CODE',
             filename: 'codicons-LICENSE-MIT.txt', trimTrailingWhitespace: true
         },
-        { packageName: 'd3', relativePath: 'dist/d3.min.js', filename: 'd3.min.js' },
         {
             packageName: 'elkjs', relativePath: 'lib/elk.bundled.js',
             filename: 'elk.bundled.js', trimTrailingWhitespace: true
         },
-        { packageName: 'cytoscape', relativePath: 'dist/cytoscape.min.js', filename: 'cytoscape.min.js' },
-        { packageName: 'cytoscape-elk', relativePath: 'dist/cytoscape-elk.js', filename: 'cytoscape-elk.js' },
-        { packageName: 'cytoscape-svg', relativePath: 'cytoscape-svg.js', filename: 'cytoscape-svg.js' }
+        { packageName: 'cytoscape', relativePath: 'dist/cytoscape.min.js', filename: 'cytoscape.min.js' }
     ];
 
     assets.forEach(asset => {

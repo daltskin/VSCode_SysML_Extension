@@ -13,8 +13,8 @@ import { installMarkdownPlugin } from '../markdown/markdownItPlugin';
 import { isModelDocument } from '../modelLanguage';
 import { assertSafeOutputPath, openPreviewModel } from '../markdown/modelAccess';
 import { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
-import { modelSnapshot } from '../visualization/core/modelSnapshot';
-import { selectView } from '../visualization/core/viewScope';
+import { ModelIndex } from '../diagram/model/modelIndex';
+import { markdownGraph, markdownView } from '../markdown/markdownView';
 import { pollForResult } from './helpers/integrationHelper';
 
 const element = (name: string, type = 'part', attributes = {}): SysMLElementDTO => ({
@@ -23,42 +23,6 @@ const element = (name: string, type = 'part', attributes = {}): SysMLElementDTO 
 });
 
 suite('Markdown diagram fences', () => {
-    test('bootstrap discovers diagrams inserted after initial native preview hydration', () => {
-        const source = fs.readFileSync(path.join(__dirname,
-            '../../media/markdown-preview/bootstrap.js'), 'utf8');
-        const scripts: { src?: string; nonce?: string }[] = [];
-        let hydrated = false;
-        let notifyMutation = (): void => undefined;
-        let disconnected = false;
-        const listeners = new Map<string, () => void>();
-        const body = {};
-        vm.runInNewContext(source, {
-            URL: globalThis.URL,
-            document: {
-                currentScript: { src: 'https://preview.test/media/markdown-preview/bootstrap.js', nonce: 'native-nonce' },
-                readyState: 'complete', body,
-                querySelectorAll: () => hydrated ? [{ isConnected: true }] : [],
-                createElement: () => ({}),
-                head: { appendChild: (script: { src?: string; nonce?: string }) => scripts.push(script) },
-            },
-            window: { addEventListener: (name: string, listener: () => void) => listeners.set(name, listener) },
-            MutationObserver: class {
-                constructor(callback: () => void) { notifyMutation = callback; }
-                observe(target: unknown): void { assert.strictEqual(target, body); }
-                disconnect(): void { disconnected = true; }
-            },
-        });
-        assert.strictEqual(scripts.length, 0);
-        hydrated = true;
-        notifyMutation();
-        assert.strictEqual(scripts.length, 1);
-        assert.strictEqual(scripts[0].src, 'https://preview.test/media/vendor/d3.min.js');
-        assert.strictEqual(scripts[0].nonce, 'native-nonce');
-        notifyMutation();
-        assert.strictEqual(scripts.length, 1, 'Repeated DOM changes must share asset loading.');
-        listeners.get('pagehide')?.();
-        assert.ok(disconnected, 'The hydration observer must be disposed with the page.');
-    });
     test('ordinary Markdown activation defers the host until a command or model needs it', async () => {
         const source = ts.createSourceFile('extension.ts',
             fs.readFileSync(path.join(__dirname, '../../src/extension.ts'), 'utf8'),
@@ -107,31 +71,6 @@ suite('Markdown diagram fences', () => {
         assert.strictEqual(started, 1);
         assert.strictEqual(mcpRegistrations, 1);
     });
-    test('scopes authoritative sequence/activity DTOs, members, and empty results', () => {
-        const source = fs.readFileSync(path.join(__dirname, '../../media/diagram-runtime/runtime.js'), 'utf8');
-        const start = source.indexOf('function applyViewScope(');
-        const end = source.indexOf('// Update diagram selector', start);
-        const scope = {
-            selectedViewScope: { exposeTargets: ['included'] },
-            filterElementsByExposeTargets: (elements: { name: string }[], targets: string[]) =>
-                elements.filter(member => targets.includes(member.name)),
-        };
-        const apply = vm.runInNewContext(`(${source.slice(start, end)})`, scope) as
-            (data: Record<string, unknown>) => { sequenceDiagrams: { messages: unknown[] }[]; activityDiagrams: unknown[] };
-        const data = {
-            elements: [{ name: 'included', children: [] }],
-            sequenceDiagrams: [{ name: 'other', participants: [{ name: 'included' }, { name: 'excluded' }],
-                messages: [{ from: 'included', to: 'excluded' }] }],
-            activityDiagrams: [{ name: 'excluded', actions: [{ name: 'hidden' }], flows: [] }],
-        };
-        const result = apply(data);
-        assert.strictEqual(result.sequenceDiagrams.length, 1);
-        assert.strictEqual(result.sequenceDiagrams[0].messages.length, 0);
-        assert.strictEqual(result.activityDiagrams.length, 0);
-        scope.selectedViewScope.exposeTargets = ['missing'];
-        assert.strictEqual(apply(data).sequenceDiagrams.length, 0);
-        assert.strictEqual(apply(data).activityDiagrams.length, 0);
-    });
     test('export rejects symlink files and directory components before writing', async function () {
         if (!(vscode as unknown as { _isMock?: boolean })._isMock) { this.skip(); }
         const originalStat = vscode.workspace.fs.stat;
@@ -151,95 +90,6 @@ suite('Markdown diagram fences', () => {
             vscode.Uri.joinPath = originalJoin;
         }
     });
-    test('scoped dropdown preserves arrow markup and inserts model names as text', () => {
-        const source = fs.readFileSync(path.join(__dirname, '../../media/diagram-runtime/runtime.js'), 'utf8');
-        const owner = source.indexOf('function updateActiveViewButton');
-        const start = source.indexOf("const dropdownButton = document.getElementById('view-dropdown-btn');", owner);
-        const end = source.indexOf("document.querySelectorAll('#view-dropdown-menu", start);
-        assert.ok(owner > 0 && start > owner && end > start);
-        const button = { innerHTML: '', lastElementChild: { textContent: '' }, classList: { add() {} } };
-        vm.runInNewContext(source.slice(start, end), {
-            document: { getElementById: () => button }, activeView: 'table', VIEW_OPTIONS: {},
-            selectedViewScope: { name: '<unsafe-name>' }, getSpecViewIcon: () => 'icon',
-        });
-        assert.ok(button.innerHTML.includes('margin-right: 2px;'));
-        assert.ok(button.innerHTML.endsWith('<span></span>'));
-        assert.ok(!button.innerHTML.includes('unsafe-name'));
-        assert.strictEqual(button.lastElementChild.textContent, 'icon <unsafe-name>');
-    });
-    test('identical export payloads return the existing SVG instead of timing out', () => {
-        const source = fs.readFileSync(path.join(__dirname, '../../media/diagram-runtime/runtime.js'), 'utf8');
-        const start = source.indexOf('if (newHash === lastDataHash && currentData)');
-        const end = source.indexOf('lastDataHash = newHash;', start);
-        assert.ok(start > 0 && end > start);
-        const messages: unknown[] = [];
-        const message = { exportOnRender: true, exportRequestId: 2 };
-        vm.runInNewContext(`(() => { ${source.slice(start, end)} })()`, {
-            newHash: 'same', lastDataHash: 'same', currentData: {}, message,
-            hideLoading: () => undefined,
-            notifyDiagramRendered: () => messages.push(message),
-        });
-        assert.deepStrictEqual(messages, [message]);
-    });
-    test('exports each request once, after force simulations and viewport transitions settle', async () => {
-        const source = fs.readFileSync(path.join(__dirname, '../../media/diagram-runtime/runtime.js'), 'utf8');
-        const start = source.indexOf('async function notifyDiagramRendered(');
-        const end = source.indexOf('function exportSVG(', start);
-        const messages: unknown[] = [];
-        let settle: (() => void) | undefined;
-        const scope = {
-            disposed: false, isRendering: false, activeSimulations: new Set([{}]),
-            currentData: { exportOnRender: true, exportRequestId: 1 }, renderGeneration: 1,
-            completedExportRequestId: undefined,
-            exportFit: new Promise<void>(resolve => { settle = resolve; }),
-            serializeSVG: () => '<svg/>', vscode: { postMessage: (message: unknown) => messages.push(message) },
-        };
-        const notify = vm.runInNewContext(`(${source.slice(start, end)})`, scope) as () => Promise<void>;
-        await notify();
-        assert.strictEqual(messages.length, 0);
-        scope.activeSimulations.clear();
-        const pending = notify();
-        assert.strictEqual(messages.length, 0);
-        settle?.();
-        await pending;
-        await notify();
-        assert.strictEqual(JSON.stringify(messages), '[{"command":"diagramSVG","requestId":1,"data":"<svg/>"}]');
-        scope.currentData.exportRequestId = 2;
-        await notify();
-        assert.strictEqual(messages.length, 2);
-    });
-
-    test('bundled ELK initializes, lays out, and disposes in the dedicated-worker protocol', async function () {
-        this.timeout(10000);
-        const media = path.join(__dirname, '../../media');
-        const messages: { type: string; result?: { children: { x: number }[] } }[] = [];
-        let closed = false;
-        const scope: Record<string, unknown> = {
-            console, setTimeout, clearTimeout,
-            postMessage: (message: typeof messages[number]) => messages.push(message),
-            close: () => { closed = true; },
-        };
-        scope.self = scope;
-        const context = vm.createContext(scope);
-        scope.importScripts = () => vm.runInContext(
-            fs.readFileSync(path.join(media, 'vendor/elk.bundled.js'), 'utf8'), context,
-        );
-        vm.runInContext(fs.readFileSync(path.join(media, 'webview/elkWorker.js'), 'utf8'), context);
-        const deliver = (event: { data: Record<string, unknown> }): Promise<void> =>
-            vm.runInContext(`self.onmessage(${JSON.stringify(event)})`, context) as Promise<void>;
-        await deliver({ data: { type: 'init', elkUri: 'local' } });
-        assert.strictEqual(messages[0].type, 'init-complete');
-        await deliver({ data: { type: 'layout', id: 1, graph: {
-            id: 'root', layoutOptions: { 'elk.algorithm': 'layered' },
-            children: [{ id: 'first', width: 100, height: 60 }, { id: 'second', width: 100, height: 60 }],
-            edges: [{ id: 'edge', sources: ['first'], targets: ['second'] }],
-        } } });
-        assert.strictEqual(messages[1].type, 'layout-result');
-        assert.ok(messages[1].result && messages[1].result.children[0].x < messages[1].result.children[1].x);
-        await deliver({ data: { type: 'dispose' } });
-        assert.strictEqual(closed, true);
-    });
-
     test('large-model fallback bypasses only size limits, never symbolic-link checks', async function () {
         if (!(vscode as unknown as { _isMock?: boolean })._isMock) { this.skip(); }
         const originalFolder = vscode.workspace.getWorkspaceFolder;
@@ -286,19 +136,6 @@ suite('Markdown diagram fences', () => {
             assert.ok(new MarkdownIt().parse(result, {}).some(token => token.type.endsWith('list_open')));
         }
     });
-    test('resolves namespace-local custom view inheritance and rejects cycles', () => {
-        const namespace = element('Pkg', 'package');
-        namespace.children = [
-            element('Base', 'view def', { partType: 'SequenceView', viewFilters: '@ActionUsage' }),
-            element('Custom', 'view def', { partType: 'Base' }),
-            element('chosen', 'view', { partType: 'Custom' }),
-        ];
-        const selected = selectView([namespace], { model: 'a.sysml', view: 'Pkg::chosen' });
-        assert.strictEqual(selected.currentView, 'sequence');
-        assert.deepStrictEqual(selected.selectedViewScope?.viewFilters, ['@ActionUsage']);
-        namespace.children[0].attributes.partType = 'Custom';
-        assert.throws(() => selectView([namespace], { model: 'a.sysml', view: 'Pkg::chosen' }), /Cyclic/);
-    });
     test('accepts quoted paths and comments', () => {
         assert.deepStrictEqual(parseFence('model: "../Camera Example/Camera.sysml"\nview: SequenceView # view'), {
             model: '../Camera Example/Camera.sysml', view: 'SequenceView',
@@ -335,42 +172,36 @@ suite('Markdown diagram fences', () => {
         } finally { vscode.Uri.joinPath = original; }
     });
 
-    test('view resolves a model view usage, else a standard or extension view type', () => {
-        const view = element('diagram', 'view', {
-            partType: 'StandardViewDefinitions::SequenceView', viewRendering: 'Views::asElementTable',
-            exposeTargets: 'System, System::*', viewFilters: '@PartUsage',
-        });
-        assert.strictEqual(selectView([], { model: 'a.sysml', view: 'ActionFlowView' }).currentView, 'activity');
-        assert.strictEqual(selectView([], { model: 'a.sysml', view: 'SequenceView' }).currentView, 'sequence');
-        assert.strictEqual(selectView([], { model: 'a.sysml', view: 'GridView' }).currentView, 'table');
-        assert.strictEqual(selectView([], { model: 'a.sysml', view: 'graph' }).currentView, 'graph');
-        assert.strictEqual(selectView([], { model: 'a.sysml', view: 'hierarchy' }).currentView, 'hierarchy');
-        assert.strictEqual(selectView([], { model: 'a.sysml', view: 'sequence' }).currentView, 'sequence');
-        assert.throws(() => selectView([], { model: 'a.sysml', view: 'GeometryView' }), /not supported/);
-        assert.strictEqual(selectView([view], { model: 'a.sysml', view: 'SequenceView' }).selectedViewScope, undefined);
-        assert.throws(() => selectView([], { model: 'a.sysml', view: 'NotAView' }), /View not found/);
-        assert.strictEqual(selectView([view], { model: 'a.sysml', view: 'diagram' }).currentView, 'table');
-        delete view.attributes.viewRendering;
-        assert.strictEqual(selectView([view], { model: 'a.sysml', view: 'diagram' }).currentView, 'sequence');
-        assert.strictEqual(selectView([], { model: 'a.sysml' }).currentView, 'elk');
-        assert.deepStrictEqual(selectView([view], { model: 'a.sysml', view: 'diagram' }).selectedViewScope?.exposeTargets, ['System', 'System::*']);
-        assert.throws(() => selectView([view], { model: 'a.sysml', view: 'missing' }));
+    test('a fence shows a view usage, an element\'s standard view, or a standard view kind', () => {
+        const fixture = path.join(__dirname, '../../src/test/fixtures/navigation/call-behaviors.sysml.lsp.json');
+        const model = JSON.parse(fs.readFileSync(fixture, 'utf8')) as SysMLModelResult;
+        const index = new ModelIndex(model, ['file:///work/calls.sysml']);
+        assert.strictEqual(markdownView(index, 'overview').id, 'Views::overview', 'a view usage by name');
+        assert.strictEqual(markdownView(index, 'Views::overview').id, 'Views::overview', 'or qualified');
+        assert.strictEqual(markdownView(index, 'Brake').id, 'auto:actionFlow:CallTest::Brake', 'an element: its standard view');
+        assert.strictEqual(markdownView(index, 'CallTest::Drive::emergency').id, 'auto:actionFlow:CallTest::Drive::emergency');
+        assert.strictEqual(markdownView(index, 'ActionFlowView').id, 'auto:actionFlow:CallTest::Brake', 'a kind: the first with something inside');
+        const whole = markdownView(index, undefined, 'calls.sysml');
+        assert.strictEqual(whole.kind, 'general');
+        assert.deepStrictEqual(whole.exposes.map(e => e.targetId), ['CallTest', 'Views'], 'without a view: the whole file');
+        assert.strictEqual(markdownView(index, 'GeneralView', 'calls.sysml').name, 'calls');
+        assert.throws(() => markdownView(index, 'SequenceView'), /not supported yet/);
+        assert.throws(() => markdownView(index, 'NotAView'), /View not found/);
     });
 
-    test('qualified view names disambiguate same-named view usages', () => {
-        const first = element('First', 'package');
-        const second = element('Second', 'package');
-        first.children = [element('view1', 'view')];
-        second.children = [element('view1', 'view')];
-        assert.throws(() => selectView([first, second], { model: 'a.sysml', view: 'view1' }));
-        assert.ok(selectView([first, second], { model: 'a.sysml', view: 'First::view1' }).selectedViewScope);
+    test('same-named views must be qualified', () => {
+        const pkg = (name: string): SysMLElementDTO => ({ ...element(name, 'package'), children: [element('overview', 'view')] });
+        const index = new ModelIndex({ version: 1, elements: [pkg('First'), pkg('Second')] }, ['file:///work/a.sysml']);
+        assert.throws(() => markdownView(index, 'overview'), /qualify the name/);
+        assert.strictEqual(markdownView(index, 'First::overview').id, 'First::overview');
     });
 
-    test('snapshot conversion preserves anonymous identities and all diagram DTOs', () => {
-        const anonymous = { ...element(''), displayName: ': Engine', symbolId: 'anonymous-1' };
-        const snapshot = modelSnapshot({ version: 1, elements: [anonymous], sequenceDiagrams: [], activityDiagrams: [] });
-        assert.strictEqual((snapshot.elements as { id: string }[])[0].id, 'anonymous-1');
-        assert.deepStrictEqual(snapshot.sequenceDiagrams, []);
+    test('the graph of a fence is the diagram graph of the document-style pipeline', () => {
+        const fixture = path.join(__dirname, '../../src/test/fixtures/navigation/call-behaviors.sysml.lsp.json');
+        const model = JSON.parse(fs.readFileSync(fixture, 'utf8')) as SysMLModelResult;
+        const { graph, title } = markdownGraph(model, 'file:///work/calls.sysml', 'Drive');
+        assert.strictEqual(title, 'Drive');
+        assert.ok(JSON.stringify(graph).includes('CallTest::Drive::brake'), 'the action flow of Drive');
     });
 });
 
@@ -484,7 +315,8 @@ suite('Markdown diagram cache', () => {
             assert.ok(markdown.render(text, environment).includes('sysml-md-loading'));
             await new Promise(resolve => setTimeout(resolve, 0));
             const html = markdown.render(text, environment);
-            assert.ok(html.includes('data-payload="{&quot;command&quot;'));
+            assert.ok(html.includes('data-graph="{&quot;'), 'the fence becomes a figure holding its diagram graph');
+            assert.ok(html.includes('aria-label="model"'), 'labelled with the view shown');
             assert.ok(html.includes('sysml-md-error'));
             assert.ok(html.includes('language-typescript'));
             assert.ok(!html.includes('<script'));
@@ -504,8 +336,8 @@ suite('Native Markdown preview integration', () => {
         const folder = vscode.workspace.workspaceFolders?.[0];
         assert.ok(folder, 'Integration test requires the repository workspace.');
         const uri = vscode.Uri.joinPath(folder.uri, '.markdown-preview-integration.md');
-        const content = '```sysmlv2-view\nmodel: Camera Example/camera-sequence.sysml\nview: SequenceView\n```\n'
-            + '\n```sysmlv2-view\nmodel: Camera Example/camera-sequence.sysml\nview: missing-view\n```\n';
+        const content = '```sysmlv2-view\nmodel: Camera Example/camera-ibd.sysml\nview: CameraSystemAssembly\n```\n'
+            + '\n```sysmlv2-view\nmodel: Camera Example/camera-ibd.sysml\nview: missing-view\n```\n';
         try {
             await vscode.workspace.fs.writeFile(uri, new globalThis.TextEncoder().encode(content));
             const document = await vscode.workspace.openTextDocument(uri);
@@ -513,10 +345,10 @@ suite('Native Markdown preview integration', () => {
             await vscode.extensions.getExtension('vscode.markdown-language-features')?.activate();
             const html = await pollForResult(
                 () => vscode.commands.executeCommand<string>('markdown.api.render', document),
-                result => !!result?.includes('data-payload=') && result.includes('View not found'),
+                result => !!result?.includes('data-graph=') && result.includes('View not found'),
                 35000,
             );
-            assert.ok(html?.includes('CaptureSequence'), 'Native Markdown renderer must contain the sequence payload.');
+            assert.ok(html?.includes('CameraSystemAssembly'), 'Native Markdown renderer must contain the diagram graph.');
             assert.ok(html?.includes('sysml-md-error'), 'An invalid fence must not stop valid fences.');
         } finally { await vscode.workspace.fs.delete(uri); }
     });

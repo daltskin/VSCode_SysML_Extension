@@ -1,0 +1,28 @@
+/*
+ * SysML diagrams in the Markdown preview: a figure per sysmlv2-view fence,
+ * drawn on its own sheet like a figure in a report. The notation comes from
+ * themes/base.css and themes/document.css (also preview styles).
+ */
+.sysml-md {
+    display: block;
+    margin: 16px 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
+.sysml-md svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+.sysml-md-loading, .sysml-md-error {
+    box-sizing: border-box;
+    padding: 12px 16px;
+    border: 1px solid var(--vscode-panel-border, #cccccc);
+    border-radius: 2px;
+    color: var(--vscode-descriptionForeground, #6b6b6b);
+    font-size: 0.9em;
+}
+.sysml-md-error {
+    border-left: 3px solid var(--vscode-errorForeground, #c72e0f);
+    color: var(--vscode-errorForeground, #c72e0f);
+}

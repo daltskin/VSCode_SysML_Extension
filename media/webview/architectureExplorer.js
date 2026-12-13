@@ -18,35 +18,34 @@
     const nodeById = new Map();
     const edgeById = new Map();
     const color = (name, fallback) => window.getComputedStyle(document.body).getPropertyValue(name).trim() || fallback;
+    // Nodes and edges as on a diagram (media/ui/sysml-ui.css): a sheet, thin dark
+    // lines, a category tint, square definitions and rounded usages (Table 4).
+    const category = type => /requirement|concern/.test(type) ? 'requirement'
+        : /port|interface/.test(type) ? 'port'
+            : /state/.test(type) ? 'state'
+                : /action|calc|analysis|verification|use case|case/.test(type) ? 'behavior'
+                    : /package/.test(type) ? 'package' : 'structure';
+    const tint = type => color(`--ui-header-${category(type)}`, '#e6ecf5');
     const cy = window.cytoscape({ container: byId('graph'), elements: [], minZoom: 0.1, maxZoom: 3,
         style: [
-            { selector: 'node', style: { label: 'data(name)', 'background-color': color('--vscode-charts-green', '#38946e'),
-                color: color('--vscode-editor-foreground', '#252525'), 'font-size': 12,
-                'text-wrap': 'wrap', 'text-max-width': 156, 'text-valign': 'center',
-                shape: 'round-rectangle', width: 180, height: 46,
-                'background-opacity': 0.12, 'border-width': 2,
-                'border-color': color('--vscode-charts-green', '#38946e') } },
-            { selector: 'node[type *= "requirement"]', style: { shape: 'round-rectangle',
-                'background-color': color('--vscode-charts-orange', '#c6752a'),
-                'border-color': color('--vscode-charts-orange', '#c6752a') } },
-            { selector: 'node[type *= "action"]', style: {
-                'background-color': color('--vscode-charts-blue', '#3485bd'),
-                'border-color': color('--vscode-charts-blue', '#3485bd') } },
-            { selector: 'node[type *= "state"]', style: {
-                'background-color': color('--vscode-charts-red', '#c14b50'),
-                'border-color': color('--vscode-charts-red', '#c14b50') } },
-            { selector: 'edge', style: { label: 'data(kind)', width: 1.5, 'curve-style': 'bezier',
-                'target-arrow-shape': 'triangle', 'line-color': color('--vscode-descriptionForeground', '#999'),
-                'target-arrow-color': color('--vscode-descriptionForeground', '#999'),
-                color: color('--vscode-editor-foreground', '#252525'), 'font-size': 10,
-                'text-background-color': color('--vscode-editor-background', '#fff'),
-                'text-background-opacity': 0.95, 'text-background-padding': 3 } },
-            { selector: '.dim', style: { opacity: 0.22 } },
+            { selector: 'node', style: { label: node => `«${node.data('type')}»\n${node.data('name')}`,
+                'background-color': node => tint(node.data('type') || ''), 'background-opacity': 1,
+                color: color('--ui-node-text', '#1a1a1a'), 'font-size': 11, 'font-family': color('--ui-font', 'sans-serif'),
+                'text-wrap': 'wrap', 'text-max-width': 160, 'text-valign': 'center', 'line-height': 1.3,
+                shape: node => /\bdef\b|package/.test(node.data('type') || '') ? 'rectangle' : 'round-rectangle',
+                width: 180, height: 44, 'border-width': 1, 'border-color': color('--ui-node-line', '#3a3a3a') } },
+            { selector: 'edge', style: { label: 'data(kind)', width: 1, 'curve-style': 'bezier',
+                'target-arrow-shape': 'vee', 'arrow-scale': 0.9, 'line-color': color('--ui-node-line', '#3a3a3a'),
+                'target-arrow-color': color('--ui-node-line', '#3a3a3a'),
+                color: color('--ui-node-muted', '#5a5a5a'), 'font-size': 10, 'font-style': 'italic',
+                'text-background-color': color('--ui-node-fill', '#fff'),
+                'text-background-opacity': 1, 'text-background-padding': 2 } },
+            { selector: '.dim', style: { opacity: 0.25 } },
             { selector: '.traced', style: { opacity: 1 } },
-            { selector: 'edge.traced', style: { 'line-color': color('--vscode-focusBorder', '#167fa8'),
-                'target-arrow-color': color('--vscode-focusBorder', '#167fa8'), width: 3 } },
-            { selector: 'node.traced', style: { 'border-width': 4, 'border-color': color('--vscode-focusBorder', '#167fa8') } },
-            { selector: 'node.selected', style: { 'border-width': 4, 'border-color': color('--vscode-charts-yellow', '#b99419') } },
+            { selector: 'edge.traced', style: { 'line-color': color('--ui-focus', '#0060c0'),
+                'target-arrow-color': color('--ui-focus', '#0060c0'), width: 2 } },
+            { selector: 'node.traced', style: { 'border-width': 2, 'border-color': color('--ui-focus', '#0060c0') } },
+            { selector: 'node.selected', style: { 'border-width': 2.5, 'border-color': color('--ui-focus', '#0060c0') } },
         ] });
     const element = (tag, text, className) => {
         const node = document.createElement(tag);

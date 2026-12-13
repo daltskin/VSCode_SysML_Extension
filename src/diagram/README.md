@@ -1,15 +1,14 @@
 # Document-style diagrams (`src/diagram`)
 
 Diagrams drawn to the graphical notation of the OMG SysML v2 specification
-(Part 1, clause 8.2.3), styled entirely with CSS. They live beside the
-existing visualizer (`src/visualization`, `media/diagram-runtime`) and share
-no code with it, so upstream changes there merge cleanly.
+(Part 1, clause 8.2.3), styled entirely with CSS. They replace the original
+Model Visualizer of the upstream extension.
 
-Open one from the **SysML Diagrams** tree in the Explorer, or with **SysML: Open Diagram…** (editor title bar or command palette).
+Open one from the **Diagrams** view of the SysML side bar, with the live diagram (**Ctrl+K V**), or with **SysML: Open Diagram…** (editor title bar or command palette).
 
 ## Working with diagrams
 
-- **SysML Diagrams** (Explorer): the views declared in the model, grouped by package, and the automatic views (Table 34): a General View of each package, an Interconnection View of each part, an Action Flow View of each action and a State Transition View of each state. Click to open; the inline buttons open to the side or go to the source.
+- **Diagrams** (SysML side bar): the views declared in the model, grouped by package, and the automatic views (Table 34): a General View of each package, an Interconnection View of each part, an Action Flow View of each action and a State Transition View of each state. Click to open; the inline buttons open to the side or go to the source. The view of the active diagram tab is selected in the tree. Its title bar opens the live diagram, creates a view and, in **⋯**, exports every declared view as SVG to a folder (**Export All Diagrams as SVG…**).
 - **Live diagram** (editor title button, **Ctrl+K V** / Cmd+K V, or *Open Live Diagram to the Side*): a tab beside the editor, marked **● Live** and titled `Live: …`, that shows the diagram of the element at the cursor and changes as the cursor moves, keeping the focus in the editor. It shows the innermost view declaration around the cursor, or else the innermost element whose standard view shows something of its own: a package, an action with subactions, a part with parts, a state with substates (`views/decomposition.ts` `liveViewFor`). A line such as `action sense;`, or a call `action brake : Brake;`, keeps the diagram around it and selects its element, so the diagram changes only on entering another element with a diagram of its own. **Lock** (its toolbar, or *Lock Live Diagram*) keeps the view: the tab becomes an ordinary diagram and the next live diagram opens in a new tab. Ordinary tabs of the same view do not take its place.
 - **One tab per view**, titled with the view's name; opening a view that is already open shows its tab. Diagrams update as the model is edited, keeping zoom and position.
 - **Click** an element to go to its source. **Double-click** opens its diagram in the same tab (**Ctrl/Cmd+double-click**: a new tab). **Back/Forward**: toolbar arrows, **Alt+←/→** (macOS: Ctrl+- / Ctrl+Shift+-) or the mouse's back and forward buttons.
@@ -36,7 +35,8 @@ Open one from the **SysML Diagrams** tree in the Explorer, or with **SysML: Open
   ```
 
   `projectName` is labelled Project and `modifiedAt` Date, as in the figure; other features by name.
-- `sysml.diagrams.renderer`: `document` (default) shows these diagrams on the editor title button and the SysML Diagrams tree; `legacy` the original Model Visualizer. Both stay in the command palette.
+- **Properties** (SysML side bar, `views/properties.ts`, `host/propertiesView.ts`): the element at the cursor, or the node clicked in a diagram, drawn like its node: the name compartment, general facts (qualified name, owner, multiplicity, direction, value, modifiers, metadata), its typing, specialization, subsetting and redefinition, its feature compartments as on the diagram, and where it is used. Names are links; **Open Diagram** and **Definition Diagram** open its views.
+- **Model** (SysML side bar): an inline button on a package or element opens its diagram.
 
 ## Pipeline
 
