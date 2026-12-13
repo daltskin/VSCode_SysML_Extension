@@ -218,8 +218,10 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
                 // Nodes of one layer line up at the side facing the previous layer.
                 'elk.alignment': direction === 'DOWN' ? 'TOP' : 'LEFT',
                 ...(node.ports.length ? {
-                    // Ports stay clear of the name compartment, and of each other's labels.
-                    'elk.spacing.portsSurrounding': `[top=${measure.headerHeight},left=${metrics.portSize},bottom=${inside.length ? portLabelHeight + 4 : 4},right=${metrics.portSize}]`,
+                    // Ports stay clear of the name compartment, and of each other's labels. Not on a
+                    // node with children: there ELK places the ports from the padding, and this spacing
+                    // would shift its edges (not its nodes) down by the top spacing.
+                    ...(compound ? {} : { 'elk.spacing.portsSurrounding': `[top=${measure.headerHeight},left=${metrics.portSize},bottom=${inside.length ? portLabelHeight + 4 : 4},right=${metrics.portSize}]` }),
                     'elk.spacing.portPort': String(portSpacing(node, inside.length > 0)),
                 } : {}),
                 ...(compound ? {
