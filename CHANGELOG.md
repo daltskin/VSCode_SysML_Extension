@@ -65,6 +65,11 @@
 
 ### Fixed
 
+- A binding or connection to an attribute of the part itself (`bind payload.mass = massBudget;`) is drawn,
+  to a proxy on that part's boundary; a connection with an end that cannot be drawn no longer leaves a
+  lone proxy dot behind.
+- A declared view that exposes nothing (`part def P { view v : iv; }`) shows what it is declared in, as that
+  element's automatic view of the view's kind, instead of an empty frame; its frame lists no expose.
 - Decision and merge diamonds: branches leave or arrive at separate vertices instead of running in
   parallel from one point, and the node's name is placed clear of them.
 - Edges inside an action, part or state are spaced as at the top level, so an arrowhead no longer sits

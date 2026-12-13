@@ -39,6 +39,8 @@ export interface ViewSpec {
     readonly filters: readonly string[];
     readonly elementId?: string;
     readonly automatic: boolean;
+    /** A declared view that exposes nothing, showing what it is declared in: its exposes are not written in the model. */
+    readonly implicitExposes?: boolean;
 }
 
 const STANDARD_VIEWS: Readonly<Record<string, ViewKind>> = {
@@ -70,14 +72,21 @@ export function viewSpecOf(index: ModelIndex, element: ModelElement): ViewSpec {
     const exposes = [...element.view?.exposes ?? [], ...chain.exposes];
     const filters = [...element.view?.filters ?? [], ...chain.filters];
     const renderingText = element.view?.rendering ?? chain.rendering;
+    // A view that exposes nothing shows what it is declared in (`part def P { view v : iv; }`), as that
+    // element's automatic view of the view's kind does: an empty frame is never what was meant.
+    const owner = exposes.length ? undefined : index.owner(element);
+    const ownerKind = owner && kind !== 'other' && availableViewKinds(index, owner).includes(kind) ? kind
+        : owner && kind === 'other' ? 'general' : undefined;
     return {
         id: element.id,
         name: element.name || element.displayName,
         kind,
         viewDefinition: element.types[0]?.text,
         rendering: renderingOf(renderingText),
-        namespaceId: namespaceOf(index, element),
-        exposes: exposes.map(text => exposeSpec(index, text, element.id)),
+        namespaceId: owner && ownerKind ? automaticView(index, owner, ownerKind)?.namespaceId : namespaceOf(index, element),
+        exposes: owner && ownerKind ? automaticExposes(index, owner, ownerKind)
+            : exposes.map(text => exposeSpec(index, text, element.id)),
+        ...(owner && ownerKind ? { implicitExposes: true } : {}),
         filters: filters.map(normalizeFilter),
         elementId: element.id,
         automatic: false,

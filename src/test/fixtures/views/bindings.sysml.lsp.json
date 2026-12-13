@@ -1,0 +1,766 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Craft",
+   "declaredName": "Craft",
+   "declaredShortName": null,
+   "displayName": "Craft",
+   "symbolId": "c585b2e4-1c0d-5fa4-a9ef-53a676e97551",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 33,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "port def",
+     "language": "sysml",
+     "name": "DataPort",
+     "declaredName": "DataPort",
+     "declaredShortName": null,
+     "displayName": "DataPort",
+     "symbolId": "12742d3c-2d5b-5e6f-8094-2228b6012a17",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 2,
+       "character": 22
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Payload",
+     "declaredName": "Payload",
+     "declaredShortName": null,
+     "displayName": "Payload",
+     "symbolId": "a8c39541-40b7-51ac-8bbd-1cd73c412838",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 7,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "dataOut",
+       "declaredName": "dataOut",
+       "declaredShortName": null,
+       "displayName": "dataOut",
+       "symbolId": "67dcb6d3-95bf-5e83-b345-4a44d0926483",
+       "range": {
+        "start": {
+         "line": 5,
+         "character": 8
+        },
+        "end": {
+         "line": 5,
+         "character": 32
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "DataPort"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "dataOut",
+         "sourceId": "67dcb6d3-95bf-5e83-b345-4a44d0926483",
+         "target": "DataPort",
+         "targetId": "12742d3c-2d5b-5e6f-8094-2228b6012a17"
+        }
+       ]
+      },
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "mass",
+       "declaredName": "mass",
+       "declaredShortName": null,
+       "displayName": "mass",
+       "symbolId": "c3cd4b5d-bb04-5aa4-b953-679cbea26e47",
+       "range": {
+        "start": {
+         "line": 6,
+         "character": 8
+        },
+        "end": {
+         "line": 6,
+         "character": 23
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Bus",
+     "declaredName": "Bus",
+     "declaredShortName": null,
+     "displayName": "Bus",
+     "symbolId": "75378649-9f36-5243-b7c3-de07ba922443",
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 4
+      },
+      "end": {
+       "line": 16,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "port",
+       "language": "sysml",
+       "name": "dataIn",
+       "declaredName": "dataIn",
+       "declaredShortName": null,
+       "displayName": "dataIn",
+       "symbolId": "22866808-9327-5b22-88c8-1a05a56abb72",
+       "range": {
+        "start": {
+         "line": 10,
+         "character": 8
+        },
+        "end": {
+         "line": 10,
+         "character": 31
+        }
+       },
+       "children": [],
+       "attributes": {
+        "portType": "DataPort"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "dataIn",
+         "sourceId": "22866808-9327-5b22-88c8-1a05a56abb72",
+         "target": "DataPort",
+         "targetId": "12742d3c-2d5b-5e6f-8094-2228b6012a17"
+        }
+       ]
+      },
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "computer",
+       "declaredName": "computer",
+       "declaredShortName": null,
+       "displayName": "computer",
+       "symbolId": "85b1f186-ced1-5f76-8ce1-03778aed7231",
+       "range": {
+        "start": {
+         "line": 11,
+         "character": 8
+        },
+        "end": {
+         "line": 15,
+         "character": 9
+        }
+       },
+       "children": [
+        {
+         "type": "part",
+         "language": "sysml",
+         "name": "core",
+         "declaredName": "core",
+         "declaredShortName": null,
+         "displayName": "core",
+         "symbolId": "70ff498c-5772-591b-ae57-68f169ff618e",
+         "range": {
+          "start": {
+           "line": 12,
+           "character": 12
+          },
+          "end": {
+           "line": 12,
+           "character": 22
+          }
+         },
+         "children": [],
+         "attributes": {},
+         "relationships": []
+        },
+        {
+         "type": "part",
+         "language": "sysml",
+         "name": "cache",
+         "declaredName": "cache",
+         "declaredShortName": null,
+         "displayName": "cache",
+         "symbolId": "2f6240ec-6666-5471-b1c4-85ddea5ee77e",
+         "range": {
+          "start": {
+           "line": 13,
+           "character": 12
+          },
+          "end": {
+           "line": 13,
+           "character": 23
+          }
+         },
+         "children": [],
+         "attributes": {},
+         "relationships": []
+        },
+        {
+         "type": "connection",
+         "language": "sysml",
+         "name": "",
+         "declaredName": null,
+         "declaredShortName": null,
+         "displayName": "core→cache",
+         "symbolId": "77a21cbf-d5ca-55c0-9cc4-4cb276bb6e61",
+         "range": {
+          "start": {
+           "line": 14,
+           "character": 12
+          },
+          "end": {
+           "line": 14,
+           "character": 34
+          }
+         },
+         "children": [],
+         "attributes": {
+          "isAnonymous": true
+         },
+         "relationships": [],
+         "ends": [
+          {
+           "path": "core"
+          },
+          {
+           "path": "cache"
+          }
+         ]
+        }
+       ],
+       "attributes": {},
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Spacecraft",
+     "declaredName": "Spacecraft",
+     "declaredShortName": null,
+     "displayName": "Spacecraft",
+     "symbolId": "e4bd58a5-db9a-5b12-b7bb-68f56517760e",
+     "range": {
+      "start": {
+       "line": 18,
+       "character": 4
+      },
+      "end": {
+       "line": 32,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "payloadMassBudget",
+       "declaredName": "payloadMassBudget",
+       "declaredShortName": null,
+       "displayName": "payloadMassBudget",
+       "symbolId": "7828f66d-9636-5207-a7fd-8d69c58d5369",
+       "range": {
+        "start": {
+         "line": 19,
+         "character": 8
+        },
+        "end": {
+         "line": 19,
+         "character": 36
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "payload",
+       "declaredName": "payload",
+       "declaredShortName": null,
+       "displayName": "payload",
+       "symbolId": "98fab331-1130-5b18-bdeb-b8e2efc3c903",
+       "range": {
+        "start": {
+         "line": 21,
+         "character": 8
+        },
+        "end": {
+         "line": 21,
+         "character": 31
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Payload"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "payload",
+         "sourceId": "98fab331-1130-5b18-bdeb-b8e2efc3c903",
+         "target": "Payload",
+         "targetId": "a8c39541-40b7-51ac-8bbd-1cd73c412838"
+        }
+       ]
+      },
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "bus",
+       "declaredName": "bus",
+       "declaredShortName": null,
+       "displayName": "bus",
+       "symbolId": "4ac20fad-5085-541d-9e31-2b4b7721fcd3",
+       "range": {
+        "start": {
+         "line": 22,
+         "character": 8
+        },
+        "end": {
+         "line": 22,
+         "character": 23
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Bus"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "bus",
+         "sourceId": "4ac20fad-5085-541d-9e31-2b4b7721fcd3",
+         "target": "Bus",
+         "targetId": "75378649-9f36-5243-b7c3-de07ba922443"
+        }
+       ]
+      },
+      {
+       "type": "connection",
+       "language": "sysml",
+       "name": "dataFlow",
+       "declaredName": "dataFlow",
+       "declaredShortName": null,
+       "displayName": "dataFlow",
+       "symbolId": "fe5f3723-cf50-5a86-a489-131678294a6f",
+       "range": {
+        "start": {
+         "line": 24,
+         "character": 8
+        },
+        "end": {
+         "line": 24,
+         "character": 66
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": [],
+       "ends": [
+        {
+         "path": "payload.dataOut"
+        },
+        {
+         "path": "bus.dataIn"
+        }
+       ]
+      },
+      {
+       "type": "view",
+       "language": "sysml",
+       "name": "craftIv",
+       "declaredName": "craftIv",
+       "declaredShortName": null,
+       "displayName": "craftIv",
+       "symbolId": "c772e73e-70f9-5ff4-924b-898bbcabc40f",
+       "range": {
+        "start": {
+         "line": 30,
+         "character": 8
+        },
+        "end": {
+         "line": 30,
+         "character": 68
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "StandardViewDefinitions::InterconnectionView"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "craftIv",
+         "sourceId": "c772e73e-70f9-5ff4-924b-898bbcabc40f",
+         "target": "StandardViewDefinitions::InterconnectionView"
+        }
+       ]
+      },
+      {
+       "type": "view",
+       "language": "sysml",
+       "name": "busIv",
+       "declaredName": "busIv",
+       "declaredShortName": null,
+       "displayName": "busIv",
+       "symbolId": "4da891b3-e003-57db-81d8-0723a0e522b4",
+       "range": {
+        "start": {
+         "line": 31,
+         "character": 8
+        },
+        "end": {
+         "line": 31,
+         "character": 88
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "StandardViewDefinitions::InterconnectionView",
+        "exposeTargets": "Craft::Bus"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "busIv",
+         "sourceId": "4da891b3-e003-57db-81d8-0723a0e522b4",
+         "target": "StandardViewDefinitions::InterconnectionView"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": [
+      {
+       "type": "binding",
+       "language": "sysml",
+       "source": "payload.mass",
+       "target": "payloadMassBudget",
+       "ownerId": "e4bd58a5-db9a-5b12-b7bb-68f56517760e"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "dataOut",
+   "sourceId": "67dcb6d3-95bf-5e83-b345-4a44d0926483",
+   "target": "DataPort",
+   "targetId": "12742d3c-2d5b-5e6f-8094-2228b6012a17"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "dataIn",
+   "sourceId": "22866808-9327-5b22-88c8-1a05a56abb72",
+   "target": "DataPort",
+   "targetId": "12742d3c-2d5b-5e6f-8094-2228b6012a17"
+  },
+  {
+   "type": "connection",
+   "language": "sysml",
+   "source": "core",
+   "target": "cache",
+   "name": "",
+   "symbolId": "77a21cbf-d5ca-55c0-9cc4-4cb276bb6e61"
+  },
+  {
+   "type": "binding",
+   "language": "sysml",
+   "source": "payload.mass",
+   "target": "payloadMassBudget",
+   "ownerId": "e4bd58a5-db9a-5b12-b7bb-68f56517760e"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "payload",
+   "sourceId": "98fab331-1130-5b18-bdeb-b8e2efc3c903",
+   "target": "Payload",
+   "targetId": "a8c39541-40b7-51ac-8bbd-1cd73c412838"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "bus",
+   "sourceId": "4ac20fad-5085-541d-9e31-2b4b7721fcd3",
+   "target": "Bus",
+   "targetId": "75378649-9f36-5243-b7c3-de07ba922443"
+  },
+  {
+   "type": "connection",
+   "language": "sysml",
+   "source": "payload.dataOut",
+   "target": "bus.dataIn",
+   "name": "dataFlow",
+   "symbolId": "fe5f3723-cf50-5a86-a489-131678294a6f"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "craftIv",
+   "sourceId": "c772e73e-70f9-5ff4-924b-898bbcabc40f",
+   "target": "StandardViewDefinitions::InterconnectionView"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "busIv",
+   "sourceId": "4da891b3-e003-57db-81d8-0723a0e522b4",
+   "target": "StandardViewDefinitions::InterconnectionView"
+  }
+ ],
+ "sequenceDiagrams": [],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Craft::DataPort": {
+   "qualifiedName": "Craft::DataPort",
+   "simpleName": "DataPort",
+   "kind": "port def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Craft::Payload": {
+   "qualifiedName": "Craft::Payload",
+   "simpleName": "Payload",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "dataOut",
+     "kind": "PortUsage",
+     "type": "DataPort",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "mass",
+     "kind": "AttributeUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Craft::Payload::dataOut": {
+   "qualifiedName": "Craft::Payload::dataOut",
+   "simpleName": "dataOut",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "DataPort"
+   ],
+   "specializes": [
+    "DataPort"
+   ],
+   "features": []
+  },
+  "Craft::Bus": {
+   "qualifiedName": "Craft::Bus",
+   "simpleName": "Bus",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "dataIn",
+     "kind": "PortUsage",
+     "type": "DataPort",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "computer",
+     "kind": "PartUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Craft::Bus::dataIn": {
+   "qualifiedName": "Craft::Bus::dataIn",
+   "simpleName": "dataIn",
+   "kind": "port",
+   "isLibraryType": false,
+   "specializationChain": [
+    "DataPort"
+   ],
+   "specializes": [
+    "DataPort"
+   ],
+   "features": []
+  },
+  "Craft::Spacecraft": {
+   "qualifiedName": "Craft::Spacecraft",
+   "simpleName": "Spacecraft",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "payloadMassBudget",
+     "kind": "AttributeUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "payload",
+     "kind": "PartUsage",
+     "type": "Payload",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "bus",
+     "kind": "PartUsage",
+     "type": "Bus",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "dataFlow",
+     "kind": "ConnectionUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "craftIv",
+     "kind": "ViewUsage",
+     "type": "StandardViewDefinitions::InterconnectionView",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "busIv",
+     "kind": "ViewUsage",
+     "type": "StandardViewDefinitions::InterconnectionView",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Craft::Spacecraft::payload": {
+   "qualifiedName": "Craft::Spacecraft::payload",
+   "simpleName": "payload",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Payload"
+   ],
+   "specializes": [
+    "Payload"
+   ],
+   "features": []
+  },
+  "Craft::Spacecraft::bus": {
+   "qualifiedName": "Craft::Spacecraft::bus",
+   "simpleName": "bus",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Bus"
+   ],
+   "specializes": [
+    "Bus"
+   ],
+   "features": []
+  },
+  "Craft::Spacecraft::craftIv": {
+   "qualifiedName": "Craft::Spacecraft::craftIv",
+   "simpleName": "craftIv",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::InterconnectionView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::InterconnectionView"
+   ],
+   "features": []
+  },
+  "Craft::Spacecraft::busIv": {
+   "qualifiedName": "Craft::Spacecraft::busIv",
+   "simpleName": "busIv",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::InterconnectionView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::InterconnectionView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

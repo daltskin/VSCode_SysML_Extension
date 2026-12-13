@@ -60,9 +60,9 @@ suite('SysML side bar and commands (package.json)', () => {
         }
     });
 
-    test('Workbench, Architecture Explorer and Model Metrics are in the SysML Analysis submenu', () => {
+    test('Impact Analysis, Workbench and Model Metrics are in the SysML Analysis submenu', () => {
         assert.deepStrictEqual(contributes.menus['sysml.analysis'].map((e: { command: string }) => e.command),
-            ['sysml.showModelWorkbench', 'sysml.showArchitectureExplorer', 'sysml.showModelDashboard']);
+            ['sysml.showArchitectureExplorer', 'sysml.showModelWorkbench', 'sysml.showModelDashboard']);
         for (const menu of ['editor/context', 'explorer/context']) {
             assert.ok(contributes.menus[menu].some((e: { submenu?: string }) => e.submenu === 'sysml.analysis'), menu);
         }

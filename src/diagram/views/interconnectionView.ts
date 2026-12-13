@@ -119,11 +119,18 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
     // Connections, from every shown node whose element (or one of its generals) declares them.
     const edges: GraphEdge[] = [];
     const drawn = new Set<string>();
-    const endOf = (nodeId: string, element: ModelElement, path: string): string | undefined => {
+    /**
+     * Where a connection end is drawn: the shown node or port its feature chain reaches, else a proxy on the
+     * innermost shown node, the connection's own context included (an attribute of the part itself, as in
+     * `bind payload.mass = massBudget;`). The proxy is only added once the edge is drawn (`placeEnd`), so a
+     * connection with an end that cannot be shown leaves no dot behind.
+     */
+    interface End { readonly id: string; readonly proxyOf?: string; readonly label?: string }
+    const endOf = (nodeId: string, element: ModelElement, path: string): End | undefined => {
         // Feature chains are written `a.b`, sometimes `a::b`: both step into a's features.
         const chain = index.resolvePath(path.replace(/::/g, '.'), element.id) ?? index.resolvePath(path, element.id);
-        if (!chain) return undefined;
-        let shown: string | undefined;
+        if (!chain?.length) return undefined;
+        let shown = nodeId;
         let shownAt = -1;
         let current = nodeId;
         chain.forEach((member, i) => {
@@ -133,21 +140,24 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
                 shownAt = i;
             }
         });
-        if (!shown || shownAt === chain.length - 1 || ports.has(shown)) return shown;
+        if (shownAt === chain.length - 1 || ports.has(shown)) return { id: shown };
+        // A part of the context that is not drawn lies below the shown depth: none of its connections are drawn.
+        if (!nodes.has(shown) || (shownAt === -1 && NESTED_KINDS.has(chain[0].kind))) return undefined;
         // The end lies below the shown depth: a proxy on the innermost shown part.
         const rest = chain.slice(shownAt + 1).map(member => member.name).join('.');
-        const proxyId = `${shown}.${rest}`;
-        if (!ports.has(proxyId)) {
-            const owner = nodes.get(shown);
-            if (!owner) return undefined;
+        return { id: `${shown}.${rest}`, proxyOf: shown, label: `.${rest}` };
+    };
+    const placeEnd = (end: End): string => {
+        if (end.proxyOf && !ports.has(end.id)) {
+            const owner = nodes.get(end.proxyOf);
             const proxy: PortDraft = {
-                id: proxyId, nodeId: shown, proxy: true, label: [line('port-label', `.${rest}`)],
+                id: end.id, nodeId: end.proxyOf, proxy: true, label: [line('port-label', end.label ?? '')],
                 dashed: false, labelInside: true, ports: [], votes: { left: 0, right: 0 },
             };
-            owner.ports.push(proxy);
-            ports.set(proxyId, proxy);
+            owner?.ports.push(proxy);
+            ports.set(end.id, proxy);
         }
-        return proxyId;
+        return end.id;
     };
     const contextsOf = (element: ModelElement): Set<string> => {
         const result = new Set<string>();
@@ -174,13 +184,16 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
         const connectionElement = index.get(connection.elementId);
         if (connectionElement && !passesFilters(connectionElement, view.filters)) return;
         if (connection.ends) {
-            const ends = connection.ends.map(end => endOf(nodeId, element, end.path));
+            const found = connection.ends.map(end => endOf(nodeId, element, end.path));
+            const ends = found.filter(Boolean).length >= 2 ? found.map(end => end && placeEnd(end)) : [];
             naryConnection(nodes.get(nodeId)?.children, nodeId, connection, connectionElement, ends);
             return;
         }
-        const source = endOf(nodeId, element, connection.source);
-        const target = endOf(nodeId, element, connection.target);
-        if (!source || !target || source === target) return;
+        const sourceEnd = endOf(nodeId, element, connection.source);
+        const targetEnd = endOf(nodeId, element, connection.target);
+        if (!sourceEnd || !targetEnd || sourceEnd.id === targetEnd.id) return;
+        const source = placeEnd(sourceEnd);
+        const target = placeEnd(targetEnd);
         const id = `${production}:${source}->${target}`;
         if (drawn.has(id)) return;
         drawn.add(id);
@@ -256,12 +269,13 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
                 return first && nodes.has(first.id) ? first.id : undefined;
             };
             if (connection.ends) {
-                const ends = connection.ends.map(end => {
+                const found = connection.ends.map((end): End | undefined => {
                     const root = rootOf(end.path);
                     const rest = end.path.replace(/::/g, '.').split('.').slice(1).join('.');
                     const rootDraft = root ? nodes.get(root) : undefined;
-                    return !root ? undefined : !rest ? root : rootDraft ? endOf(root, rootDraft.element, rest) : undefined;
+                    return !root ? undefined : !rest ? { id: root } : rootDraft ? endOf(root, rootDraft.element, rest) : undefined;
                 });
+                const ends = found.filter(Boolean).length >= 2 ? found.map(end => end && placeEnd(end)) : [];
                 naryConnection(drafts, namespaceId, connection, index.get(connection.elementId), ends);
                 continue;
             }
@@ -269,17 +283,19 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
             const target = rootOf(connection.target);
             if (!source || !target) continue;
             const strip = (path: string): string => path.replace(/::/g, '.').split('.').slice(1).join('.');
-            const end = (rootId: string, path: string): string | undefined => {
+            const end = (rootId: string, path: string): End | undefined => {
                 const rest = strip(path);
-                if (!rest) return rootId;
+                if (!rest) return { id: rootId };
                 const root = nodes.get(rootId);
                 return root ? endOf(rootId, root.element, rest) : undefined;
             };
-            const s = end(source, connection.source);
-            const t = end(target, connection.target);
-            if (!s || !t || s === t) continue;
+            const sourceEnd = end(source, connection.source);
+            const targetEnd = end(target, connection.target);
+            if (!sourceEnd || !targetEnd || sourceEnd.id === targetEnd.id) continue;
             const production = connectionProduction(index, connection);
             if (!production) continue;
+            const s = placeEnd(sourceEnd);
+            const t = placeEnd(targetEnd);
             const id = `${production}:${s}->${t}`;
             if (drawn.has(id)) continue;
             drawn.add(id);

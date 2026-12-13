@@ -182,7 +182,7 @@ export function viewFrame(index: ModelIndex, view: ViewSpec): ViewFrame {
         : [line('frame-tab', '«view» ', seg(quoteIfNeeded(view.name), 'name'),
             ...(view.viewDefinition ? [' : ', seg(lastSegment(view.viewDefinition), 'type')] : []))];
     const infoTopRight: TextLine[] = view.automatic ? [] : [
-        ...view.exposes.map(expose => line('frame-info', seg('expose', 'kw'), ` ${expose.text}`)),
+        ...(view.implicitExposes ? [] : view.exposes).map(expose => line('frame-info', seg('expose', 'kw'), ` ${expose.text}`)),
         ...view.filters.map(filter => line('frame-info', seg('filter', 'kw'), ` ${filter}`)),
     ];
     const element = index.get(view.elementId);
