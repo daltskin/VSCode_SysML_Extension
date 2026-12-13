@@ -11,7 +11,7 @@
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { lastSegment } from '../model/modelIndex';
 
-export type ViewKind = 'general' | 'interconnection' | 'actionFlow' | 'stateTransition' | 'other';
+export type ViewKind = 'general' | 'interconnection' | 'actionFlow' | 'stateTransition' | 'sequence' | 'other';
 
 export interface ExposeSpec {
     /** As written, e.g. "Vehicle::*". */
@@ -46,11 +46,12 @@ const STANDARD_VIEWS: Readonly<Record<string, ViewKind>> = {
     InterconnectionView: 'interconnection', iv: 'interconnection',
     ActionFlowView: 'actionFlow', afv: 'actionFlow',
     StateTransitionView: 'stateTransition', stv: 'stateTransition',
+    SequenceView: 'sequence', sv: 'sequence',
 };
 
 export const VIEW_KIND_TITLES: Readonly<Record<ViewKind, string>> = {
     general: 'GeneralView', interconnection: 'InterconnectionView', actionFlow: 'ActionFlowView',
-    stateTransition: 'StateTransitionView', other: 'View',
+    stateTransition: 'StateTransitionView', sequence: 'SequenceView', other: 'View',
 };
 
 /** All view usages declared in the model, in model order. */
@@ -83,20 +84,43 @@ export function viewSpecOf(index: ModelIndex, element: ModelElement): ViewSpec {
     };
 }
 
-/** The automatic view Table 34 assigns to an element, if any. */
-export function automaticView(index: ModelIndex, element: ModelElement): ViewSpec | undefined {
-    const kind = defaultViewKind(element);
+/**
+ * The automatic view Table 34 assigns to an element, if any; or, given a
+ * kind, the element's automatic view of that kind (a sequence view of an
+ * element that owns messages, `sequenceViewable`).
+ */
+export function automaticView(index: ModelIndex, element: ModelElement, requested?: ViewKind): ViewSpec | undefined {
+    const kind = requested ?? defaultViewKind(element);
     if (!kind) return undefined;
+    if (kind === 'sequence' && !sequenceViewable(index, element)) return undefined;
+    if (requested && kind !== 'sequence' && kind !== defaultViewKind(element)) return undefined;
     const exposeText = kind === 'general' ? `${element.id}::*` : element.id;
     return {
         id: `auto:${kind}:${element.id}`,
         name: element.name || element.displayName,
         kind,
-        namespaceId: kind === 'general' ? element.id : element.ownerId,
+        namespaceId: kind === 'general' ? element.id : kind === 'sequence' ? element.id : element.ownerId,
         exposes: [{ text: exposeText, mode: kind === 'general' ? 'members' : 'element', targetId: element.id }],
         filters: [],
         automatic: true,
     };
+}
+
+/**
+ * Whether an element owns messages (`message m from a.e1 to b.e2;`), so it
+ * has an automatic Sequence View: its occurrences as lifelines, the messages
+ * between them (8.2.3.9). Table 34 assigns no element a sequence view by
+ * default, so it is offered beside the element's standard view.
+ */
+export function sequenceViewable(index: ModelIndex, element: ModelElement): boolean {
+    return index.connections.some(connection => connection.isMessage && connection.contextId === element.id);
+}
+
+/** The automatic views of an element: its standard view, and a sequence view if it owns messages. */
+export function automaticViews(index: ModelIndex, element: ModelElement): ViewSpec[] {
+    const views = [automaticView(index, element)];
+    if (defaultViewKind(element) !== 'sequence') views.push(automaticView(index, element, 'sequence'));
+    return views.filter((view): view is ViewSpec => !!view);
 }
 
 /** Table 34: the default (standard view) compartment of an element. */
@@ -112,7 +136,7 @@ export function parseViewId(index: ModelIndex, id: string): ViewSpec | undefined
     const auto = /^auto:([A-Za-z]+):(.*)$/.exec(id);
     if (auto) {
         const element = index.get(auto[2]);
-        const spec = element ? automaticView(index, element) : undefined;
+        const spec = element ? automaticView(index, element, auto[1] as ViewKind) : undefined;
         return spec && spec.kind === auto[1] ? spec : undefined;
     }
     const element = index.get(id);

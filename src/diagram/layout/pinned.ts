@@ -48,7 +48,8 @@ interface MPort {
 }
 
 export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions | undefined, options: PinOptions): LaidOutDiagram {
-    if (!positions || isEmptyPositions(positions)) return layout;
+    // A sequence view's lifelines and rows follow the model's order; it is not placed by hand.
+    if (!positions || isEmptyPositions(positions) || layout.graph.layout === 'sequence') return layout;
     const pins = positions.nodes;
     const labelPins = positions.labels ?? {};
     const { metrics } = options;

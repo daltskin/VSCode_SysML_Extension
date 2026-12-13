@@ -21,6 +21,7 @@ const USAGES: Readonly<Record<string, Production>> = {
     'perform action': 'perform-action-usage', 'state': 'state', 'exhibit state': 'exhibit-state-usage',
     'calc': 'calc', 'constraint': 'constraint', 'requirement': 'requirement', 'use case': 'use-case',
     'view': 'view', 'viewpoint': 'viewpoint', 'occurrence': 'occurrence',
+    'actor': 'actor', 'subject': 'subject', 'stakeholder': 'stakeholder', 'include use case': 'include-use-case-usage',
 };
 
 const REFERENCES: Readonly<Partial<Record<Production, Production>>> = {
@@ -43,6 +44,7 @@ const COMPARTMENTS: Readonly<Record<string, Production>> = {
     'occurrence': 'occurrences-compartment', 'requirement': 'requirements-compartment',
     'constraint': 'constraints-compartment', 'calc': 'calcs-compartment', 'allocation': 'allocations-compartment',
     'view': 'views-compartment', 'enum': 'enums-compartment', 'enumeration': 'enums-compartment',
+    'actor': 'actors-compartment',
 };
 
 const BEHAVIOR_KINDS = /\b(action|calc|state|use case|analysis|verification|requirement|constraint|concern)\b/;
@@ -76,6 +78,7 @@ const COMPARTMENT_TITLES: Readonly<Partial<Record<Production, string>>> = {
     'occurrences-compartment': 'occurrences', 'requirements-compartment': 'requirements',
     'constraints-compartment': 'constraints', 'calcs-compartment': 'calcs', 'allocations-compartment': 'allocations',
     'views-compartment': 'views', 'enums-compartment': 'enums', 'features-compartment': 'features',
+    'actors-compartment': 'actors',
 };
 
 export function plural(kind: string): string {

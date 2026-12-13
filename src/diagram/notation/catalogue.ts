@@ -31,7 +31,9 @@ export type NodeShape =
     | 'terminate'      // circle with a cross
     | 'bar'            // fork / join
     | 'diamond'        // decision / merge
-    | 'dot';           // n-ary connection / association dot
+    | 'dot'            // n-ary connection / association dot
+    | 'lifeline'       // sequence view: a head node with a dashed line below it
+    | 'actor';         // stick figure, its name below it
 
 /** Category drives the optional CSS header bands; the specification is monochrome. */
 export type Category = 'structure' | 'port' | 'behavior' | 'state' | 'view' | 'package' | 'other';
@@ -131,6 +133,14 @@ export const CATALOGUE = {
     'occurrence-ref': ref('occurrence', '8.2.3.9', 'Table 7', 'structure'),
     'occurrences-compartment': compartment('occurrences', '8.2.3.9', 'Table 7'),
 
+    // 8.2.3.9 Sequence view (sequence-view): a lifeline is the head node of an
+    // occurrence (sq-part, a rounded rectangle) with a dashed line below it;
+    // events on it are proxies (filled dots, sq-proxy); messages run between
+    // lifelines (solid, open arrow), successions between events (dashed).
+    'lifeline': { kind: 'node', shape: 'lifeline', corner: 'rounded', dashed: false, clause: '8.2.3.9', category: 'structure' },
+    'sq-proxy': { kind: 'node', shape: 'proxy', corner: 'square', dashed: false, clause: '8.2.3.9', category: 'structure' },
+    'sq-succession': edge('dashed', 'none', 'arrow-open', '8.2.3.9'),
+
     // 8.2.3.10 Items
     'item-def': def('item def', '8.2.3.10', 'Table 8', 'structure'),
     'item': usage('item', '8.2.3.10', 'Table 8', 'structure'),
@@ -188,6 +198,7 @@ export const CATALOGUE = {
     'flow-node': usage('flow', '8.2.3.16', 'Table 14', 'behavior'),
     'flow': edge('solid', 'none', 'arrow-filled', '8.2.3.16', 'Table 14'),
     'succession-flow': edge('dashed', 'none', 'arrow-filled', '8.2.3.16', 'Table 14'),
+    'message': edge('solid', 'none', 'arrow-open', '8.2.3.16'),
     'flows-compartment': compartment('flows', '8.2.3.16', 'Table 14'),
 
     // 8.2.3.17 Actions (Table 15)
@@ -237,9 +248,24 @@ export const CATALOGUE = {
     'requirement': usage('requirement', '8.2.3.21', 'Table 20', 'other'),
     'requirements-compartment': compartment('requirements', '8.2.3.21', 'Table 20'),
 
-    // 8.2.3.25 Use cases
+    // Subject, actors and stakeholders of a case or requirement (8.2.3.21,
+    // distinguished-parameter): an actor is a stick figure with its name
+    // below (actor, first form); subject and stakeholder are «subject» and
+    // «stakeholder» usages. Each is joined to its case by a plain line
+    // (distinguished-parameter-link).
+    'actor': { kind: 'node', shape: 'actor', corner: 'square', dashed: false, clause: '8.2.3.21', table: 'Table 23', category: 'structure' },
+    'subject': usage('subject', '8.2.3.21', 'Table 23', 'structure'),
+    'stakeholder': usage('stakeholder', '8.2.3.21', 'Table 20', 'structure'),
+    'distinguished-parameter-link': edge('solid', 'none', 'none', '8.2.3.21', 'Table 23'),
+    'actors-compartment': compartment('actors', '8.2.3.21', 'Table 23'),
+
+    // 8.2.3.25 Use cases: definitions and usages are rectangles like other
+    // behaviours (not SysML v1's ellipses); an included use case is
+    // «include use case», or an «include» arrow to the use case it includes.
     'use-case-def': def('use case def', '8.2.3.25', 'Table 23', 'behavior'),
     'use-case': usage('use case', '8.2.3.25', 'Table 23', 'behavior'),
+    'include-use-case-usage': usage('include use case', '8.2.3.25', 'Table 23', 'behavior'),
+    'include-use-case-relationship': edge('solid', 'none', 'arrow-open', '8.2.3.25', 'Table 23', { keyword: 'include' }),
 
     // 8.2.3.26 Views and viewpoints (Table 24, Table 25)
     'view-def': def('view def', '8.2.3.26', 'Table 24', 'view'),
@@ -347,7 +373,6 @@ export const NOT_RENDERED: Readonly<Record<string, string>> = {
     'n-ary-connection-def': 'deferred: n-ary connection definition',
     'n-ary-def-connection-dot': 'deferred: n-ary connection definition dot',
     'n-ary-connection': 'drawn as its n-ary-connection-dot and an n-ary-segment to each end (interconnectionView.ts)',
-    'message': 'deferred: sequence view messages (out of scope)',
     'flow-on-connection': 'deferred: flow drawn on a connection (phase 2)',
     'performed-by-compartment': 'deferred: performed-by compartment',
     // Structured and communication actions are drawn as action nodes for now (deferred).
@@ -359,6 +384,22 @@ export const NOT_RENDERED: Readonly<Record<string, string>> = {
     'else-body': 'deferred: else body', 'ifelse-action-name-compartment': 'deferred: drawn as an action node',
     'action-body': 'deferred: textual action body', 'assign-action-node': 'deferred: drawn as an action node',
     'assign-action-name-compartment': 'deferred: drawn as an action node',
+    // Use cases (8.2.3.25) and distinguished parameters (8.2.3.21).
+    'use-case-def-name-compartment': 'text (labels.ts)', 'use-case-name-compartment': 'text (labels.ts)',
+    'include-use-case-name-compartment': 'text (labels.ts)', 'subject-name': 'text (labels.ts)',
+    'actor-name': 'text (labels.ts)', 'stakeholder-name': 'text (labels.ts)', 'distinguished-parameter': 'aggregate',
+    'use-cases-compartment': 'deferred: use cases listed as features', 'use-cases-compartment-contents': 'compartment rows',
+    'use-cases-compartment-element': 'compartment row', 'include-use-cases-compartment': 'deferred: included use cases drawn as «include» edges',
+    'include-use-cases-compartment-contents': 'compartment rows', 'include-use-cases-compartment-element': 'compartment row',
+    'includes-compartment': 'deferred: included use cases drawn as «include» edges', 'includes-compartment-contents': 'compartment rows',
+    'includes-compartment-element': 'compartment row', 'actors-compartment-contents': 'compartment rows',
+    'actors-compartment-element': 'compartment row',
+    // Sequence view (8.2.3.9).
+    'sequence-view': 'aggregate (rendered as the sequence layout)', 'sequence-compartment': 'deferred: sequence view inside a node',
+    'sq-graphical-element': 'aggregate', 'sq-graphical-node': 'aggregate', 'sq-head-node': 'aggregate',
+    'sq-graphical-relationship': 'aggregate', 'sq-l-node': 'aggregate',
+    'sq-part': 'the head of a lifeline', 'sq-port': 'deferred: ports on a lifeline head',
+    'sq-port-label': 'deferred: ports on a lifeline head', 'proxy-label': 'text (labels.ts)', 'succession-label': 'text (labels.ts)',
     'perform-actions-swimlanes': 'rendered as swimlane nodes inside the action (actionFlowView.ts)',
     'entry-action': 'rows of the state actions compartment (Table 17)', 'exit-action': 'rows of the state actions compartment (Table 17)',
     'do-action': 'rows of the state actions compartment (Table 17)',

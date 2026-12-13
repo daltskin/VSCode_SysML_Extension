@@ -163,8 +163,8 @@ suite('Diagram workflow: Create View', () => {
 
     test('the standard view of the element is offered first', () => {
         const index = plant();
-        assert.deepStrictEqual(viewKindsFor(index.require('Plant::Run')), ['actionFlow', 'general', 'interconnection', 'stateTransition']);
-        assert.deepStrictEqual(viewKindsFor(index.require('Plant')), ['general', 'interconnection', 'actionFlow', 'stateTransition']);
+        assert.deepStrictEqual(viewKindsFor(index.require('Plant::Run')), ['actionFlow', 'general', 'interconnection', 'stateTransition', 'sequence']);
+        assert.deepStrictEqual(viewKindsFor(index.require('Plant')), ['general', 'interconnection', 'actionFlow', 'stateTransition', 'sequence']);
     });
 });
 

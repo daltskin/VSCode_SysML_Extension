@@ -8,7 +8,7 @@ import type { Direction } from '../model/modelIndex';
 import type { Production } from '../notation/catalogue';
 import type { TextLine } from '../notation/text';
 
-export type DiagramLayoutKind = 'tree' | 'nested' | 'interconnection' | 'actionFlow' | 'stateTransition';
+export type DiagramLayoutKind = 'tree' | 'nested' | 'interconnection' | 'actionFlow' | 'stateTransition' | 'sequence';
 
 export interface DiagramGraph {
     readonly frame: ViewFrame;

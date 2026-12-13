@@ -36,6 +36,26 @@
         "usage-node"
       ]
     },
+    "8.2.3.9": {
+      "title": "Occurrences Graphical Notation (sequence view)",
+      "productions": [
+        "sequence-compartment",
+        "sequence-view",
+        "sq-graphical-element",
+        "sq-graphical-node",
+        "sq-head-node",
+        "sq-part",
+        "sq-port",
+        "sq-port-label",
+        "sq-l-node",
+        "lifeline",
+        "sq-proxy",
+        "proxy-label",
+        "sq-graphical-relationship",
+        "sq-succession",
+        "succession-label"
+      ]
+    },
     "8.2.3.11": {
       "title": "Parts Graphical Notation",
       "productions": [
@@ -284,6 +304,43 @@
         "exhibitor",
         "general-relationship",
         "usage-edge"
+      ]
+    },
+    "8.2.3.21": {
+      "title": "Requirements Graphical Notation (subject, actors and stakeholders)",
+      "productions": [
+        "distinguished-parameter",
+        "subject",
+        "actor",
+        "stakeholder",
+        "subject-name",
+        "actor-name",
+        "stakeholder-name",
+        "distinguished-parameter-link",
+        "actors-compartment",
+        "actors-compartment-contents",
+        "actors-compartment-element"
+      ]
+    },
+    "8.2.3.25": {
+      "title": "Use Cases Graphical Notation",
+      "productions": [
+        "use-case-def",
+        "use-case-def-name-compartment",
+        "use-case",
+        "use-case-name-compartment",
+        "include-use-case-usage",
+        "include-use-case-name-compartment",
+        "use-cases-compartment",
+        "use-cases-compartment-contents",
+        "use-cases-compartment-element",
+        "include-use-cases-compartment",
+        "include-use-cases-compartment-contents",
+        "include-use-cases-compartment-element",
+        "includes-compartment",
+        "includes-compartment-contents",
+        "includes-compartment-element",
+        "include-use-case-relationship"
       ]
     },
     "8.2.3.26": {

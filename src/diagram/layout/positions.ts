@@ -205,7 +205,7 @@ export function withHidden(positions: ViewPositions | undefined, ids: readonly s
  * a parallel state, which their container places.
  */
 export function isMovable(node: LaidOutNode, parent?: LaidOutNode): boolean {
-    return !(parent?.node.lanes || parent?.node.regions);
+    return !(parent?.node.lanes || parent?.node.regions) && node.node.production !== 'lifeline';
 }
 
 /**

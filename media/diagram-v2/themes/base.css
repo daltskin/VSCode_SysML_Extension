@@ -57,6 +57,8 @@
 /* Control nodes and pseudo-states (Table 15, Table 17): monochrome as in the specification */
 .sysml-diagram .sysml-symbol--filled { fill: var(--sysml-line); stroke: var(--sysml-line); }
 .sysml-diagram .sysml-symbol--hollow { fill: var(--sysml-node-fill); stroke: var(--sysml-line); }
+.sysml-diagram .sysml-actor-figure { fill: none; stroke: var(--sysml-line); stroke-width: var(--sysml-node-stroke-width); stroke-linecap: round; }
+.sysml-diagram .sysml-lifeline-line { fill: none; stroke: var(--sysml-line); stroke-width: var(--sysml-stroke-width); }
 .sysml-diagram .sysml-symbol-cross { fill: none; stroke: var(--sysml-line); stroke-width: var(--sysml-node-stroke-width); }
 /* Decomposition mark (a rake): the node's own diagram shows more. A tool convention, not SysML v2 notation;
    the omg-spec theme hides it. */

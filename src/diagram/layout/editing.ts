@@ -47,7 +47,7 @@ export function minimumSize(node: LaidOutNode): { width: number; height: number 
 
 /** Nodes that can be resized: boxes, not symbols (start, fork, decision), swimlanes, regions or what holds lanes. */
 export function isResizable(node: LaidOutNode, parent?: LaidOutNode): boolean {
-    if (parent?.node.lanes || parent?.node.regions || node.node.lanes) return false;
+    if (parent?.node.lanes || parent?.node.regions || node.node.lanes || node.node.production === 'lifeline') return false;
     return !symbolSize(node.node);
 }
 

@@ -189,6 +189,7 @@ function nodeGroup(
     if (laid.node.production === 'framed-view') return nestedFrameGroup(laid, metrics, nodes, ports, parentId);
     const { node, box, measure } = laid;
     const notation = CATALOGUE[node.production] as NodeNotation;
+    if (notation.shape === 'lifeline') return lifelineGroup(laid, notation, metrics, nodes, ports, parentId);
     if (notation.shape !== 'rect') return symbolGroup(laid, notation, nodes, parentId);
     const rounded = notation.corner === 'rounded';
     const rx = rounded ? metrics.cornerRadius : 0;
@@ -261,6 +262,21 @@ function symbolGroup(laid: LaidOutNode, notation: NodeNotation, nodes: SceneNode
         case 'bar':
             items.push({ type: 'rect', x: box.x, y: box.y, width: box.width, height: box.height, rx: 0, classes: ['sysml-node-shape', 'sysml-symbol--filled'] });
             break;
+        case 'actor': {
+            // Stick figure (8.2.3.21 actor): a head, a body, arms and legs.
+            const head = box.width * 0.24;
+            const top = round(box.y + head);
+            const neck = box.y + 2 * head;
+            const hip = box.y + box.height * 0.66;
+            const arms = box.y + box.height * 0.44;
+            items.push({ type: 'circle', cx, cy: top, r: round(head), classes: ['sysml-node-shape', 'sysml-actor-head'] });
+            items.push({
+                type: 'path', classes: ['sysml-actor-figure'],
+                d: `M${cx},${round(neck)} V${round(hip)} M${round(box.x)},${round(arms)} H${round(box.x + box.width)} `
+                    + `M${round(box.x + 2)},${round(box.y + box.height)} L${cx},${round(hip)} L${round(box.x + box.width - 2)},${round(box.y + box.height)}`,
+            });
+            break;
+        }
         case 'diamond':
             items.push({
                 type: 'path', classes: ['sysml-node-shape', 'sysml-symbol--hollow'],
@@ -274,6 +290,35 @@ function symbolGroup(laid: LaidOutNode, notation: NodeNotation, nodes: SceneNode
         dashed: notation.dashed, box, header: node.header, parentId, compartments: [],
     });
     return group(['sysml-node', 'sysml-symbol', `sysml-${node.production}`, `sysml-category-${notation.category}`, ...node.classes], {
+        'data-id': node.id,
+        'data-production': node.production,
+        ...(node.elementId ? { 'data-element': node.elementId } : {}),
+    }, items);
+}
+
+/**
+ * A lifeline of a sequence view (8.2.3.9 `lifeline`): the occurrence's head
+ * node (`sq-part`, a rounded rectangle with its name compartment) and a
+ * dashed line down from it, with its events on it as proxies.
+ */
+function lifelineGroup(
+    laid: LaidOutNode, notation: NodeNotation, metrics: LayoutMetrics, nodes: SceneNodeInfo[], ports: ScenePortInfo[], parentId?: string,
+): SceneGroup {
+    const { node, box, measure } = laid;
+    const head = { x: box.x, y: box.y, width: box.width, height: measure.height };
+    const cx = round(box.x + box.width / 2);
+    const items: SceneItem[] = [
+        { type: 'path', d: `M${cx},${round(head.y + head.height)} V${round(box.y + box.height)}`, dash: NODE_DASH, classes: ['sysml-lifeline-line'] },
+        { type: 'rect', ...head, rx: metrics.cornerRadius, classes: ['sysml-node-shape'] },
+        { type: 'path', d: headerPath(head, measure.headerHeight, metrics.cornerRadius, false), classes: ['sysml-node-header'] },
+        ...linesAt(measure.header, { ...head, height: measure.headerHeight }, 'center', metrics.nodePaddingX),
+    ];
+    nodes.push({
+        id: node.id, production: node.production, elementId: node.elementId, corner: notation.corner,
+        dashed: notation.dashed, box, header: node.header, parentId, compartments: [],
+    });
+    for (const port of laid.ports) items.push(portGroup(port, node.id, metrics, ports));
+    return group(['sysml-node', 'sysml-lifeline', `sysml-category-${notation.category}`, ...node.classes], {
         'data-id': node.id,
         'data-production': node.production,
         ...(node.elementId ? { 'data-element': node.elementId } : {}),

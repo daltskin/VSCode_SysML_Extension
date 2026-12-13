@@ -173,7 +173,9 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
                 width: measure.width,
                 height: measure.height,
                 layoutOptions: {
-                    'elk.nodeSize.constraints': '', 'elk.nodeLabels.placement': 'OUTSIDE V_TOP H_CENTER',
+                    // An actor's name is below the figure (8.2.3.21 actor).
+                    'elk.nodeSize.constraints': '',
+                    'elk.nodeLabels.placement': node.production === 'actor' ? 'OUTSIDE V_BOTTOM H_CENTER' : 'OUTSIDE V_TOP H_CENTER',
                     ...(dot ? { 'elk.portConstraints': 'FIXED_SIDE', 'elk.portAlignment.default': 'CENTER' } : {}),
                 },
                 // An n-ary connection's segments branch from one point on each side of its dot.
@@ -446,24 +448,9 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
     }
 
     // Content offset inside the view frame: frame padding plus the name tab.
-    const tabLines = measureLines(measurer, graph.frame.tab, metrics.frameTabPaddingY);
-    const tabBox = {
-        width: Math.ceil(blockWidth(tabLines) + 2 * metrics.frameTabPaddingX),
-        height: Math.ceil(blockHeight(tabLines) + 2 * metrics.frameTabPaddingY),
-    };
-    const infoTopLines = measureLines(measurer, graph.frame.infoTopRight, metrics.frameTabPaddingY);
-    const infoBottomLines = measureLines(measurer, graph.frame.infoBottomRight, metrics.frameTabPaddingY);
-    const infoTopBox = infoTopLines.length ? {
-        width: Math.ceil(blockWidth(infoTopLines) + 2 * metrics.frameTabPaddingX),
-        height: Math.ceil(blockHeight(infoTopLines) + 2 * metrics.frameTabPaddingY),
-    } : undefined;
-    const infoBottomBox = infoBottomLines.length ? {
-        width: Math.ceil(blockWidth(infoBottomLines) + 2 * metrics.frameTabPaddingX),
-        height: Math.ceil(blockHeight(infoBottomLines) + 2 * metrics.frameTabPaddingY),
-    } : undefined;
-    // Content starts below the name tab and the top-right info compartment.
+    const frameMeasure = measureFrame(graph, measurer, metrics);
     const offsetX = metrics.framePadding - minX;
-    const offsetY = Math.max(tabBox.height, infoTopBox?.height ?? 0) + metrics.framePadding - minY;
+    const offsetY = frameMeasure.contentTop - minY;
     const shift = (p: { x?: number; y?: number }): Point => ({ x: (p.x ?? 0) + offsetX, y: (p.y ?? 0) + offsetY });
 
 
@@ -599,26 +586,61 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         })();
 
     // Frame around the content, wide enough for the tab and the info compartments.
-    const contentWidth = maxX - minX;
-    const contentHeight = maxY - minY;
+    const { frame, margin } = frameAround(frameMeasure, maxX - minX, maxY - minY, metrics);
+    return placed(graph, frame, nodes, withJumps, margin);
+}
+
+interface FrameMeasure {
+    readonly tab: { readonly width: number; readonly height: number; readonly lines: readonly MeasuredLine[] };
+    readonly infoTop?: { readonly width: number; readonly height: number; readonly lines: readonly MeasuredLine[] };
+    readonly infoBottom?: { readonly width: number; readonly height: number; readonly lines: readonly MeasuredLine[] };
+    /** Where the content starts inside the frame: below the name tab and the top-right info compartment. */
+    readonly contentTop: number;
+}
+
+/** Sizes of the view frame's name tab and info compartments (Table 25). */
+export function measureFrame(graph: DiagramGraph, measurer: TextMeasurer, metrics: LayoutMetrics): FrameMeasure {
+    const block = (text: readonly TextLine[]): FrameMeasure['tab'] | undefined => {
+        const lines = measureLines(measurer, text, metrics.frameTabPaddingY);
+        return lines.length ? {
+            width: Math.ceil(blockWidth(lines) + 2 * metrics.frameTabPaddingX),
+            height: Math.ceil(blockHeight(lines) + 2 * metrics.frameTabPaddingY),
+            lines,
+        } : undefined;
+    };
+    const tab = block(graph.frame.tab) ?? { width: 2 * metrics.frameTabPaddingX, height: 2 * metrics.frameTabPaddingY, lines: [] };
+    const infoTop = block(graph.frame.infoTopRight);
+    const infoBottom = block(graph.frame.infoBottomRight);
+    return { tab, infoTop, infoBottom, contentTop: Math.max(tab.height, infoTop?.height ?? 0) + metrics.framePadding };
+}
+
+/** The view frame around content of this size, and the margin around the frame. */
+export function frameAround(measure: FrameMeasure, contentWidth: number, contentHeight: number, metrics: LayoutMetrics): { frame: LaidOutFrame; margin: number } {
+    const { tab, infoTop, infoBottom } = measure;
     const frameWidth = Math.ceil(Math.max(
         contentWidth + 2 * metrics.framePadding,
-        tabBox.width + (infoTopBox ? infoTopBox.width + metrics.framePadding : 0),
-        infoBottomBox ? infoBottomBox.width + metrics.framePadding : 0,
+        tab.width + (infoTop ? infoTop.width + metrics.framePadding : 0),
+        infoBottom ? infoBottom.width + metrics.framePadding : 0,
     ));
-    const frameHeight = Math.ceil(offsetY + contentHeight + metrics.framePadding + (infoBottomBox ? infoBottomBox.height : 0));
+    const frameHeight = Math.ceil(measure.contentTop + contentHeight + metrics.framePadding + (infoBottom ? infoBottom.height : 0));
     const margin = 1;
+    const size = (b: { width: number; height: number }): { width: number; height: number } => ({ width: b.width, height: b.height });
     const frame: LaidOutFrame = {
         box: { x: margin, y: margin, width: frameWidth, height: frameHeight },
-        tab: { box: { x: margin, y: margin, ...tabBox }, lines: tabLines },
-        infoTopRight: infoTopBox ? {
-            box: { x: margin + frameWidth - infoTopBox.width, y: margin, ...infoTopBox }, lines: infoTopLines,
+        tab: { box: { x: margin, y: margin, ...size(tab) }, lines: tab.lines },
+        infoTopRight: infoTop ? {
+            box: { x: margin + frameWidth - infoTop.width, y: margin, ...size(infoTop) }, lines: infoTop.lines,
         } : undefined,
-        infoBottomRight: infoBottomBox ? {
-            box: { x: margin + frameWidth - infoBottomBox.width, y: margin + frameHeight - infoBottomBox.height, ...infoBottomBox },
-            lines: infoBottomLines,
+        infoBottomRight: infoBottom ? {
+            box: { x: margin + frameWidth - infoBottom.width, y: margin + frameHeight - infoBottom.height, ...size(infoBottom) },
+            lines: infoBottom.lines,
         } : undefined,
     };
+    return { frame, margin };
+}
+
+/** The diagram with its nodes and edges, in frame coordinates, moved by the margin around the frame. */
+export function placed(graph: DiagramGraph, frame: LaidOutFrame, nodes: readonly LaidOutNode[], edges: readonly LaidOutEdge[], margin: number): LaidOutDiagram {
     const moved = (p: Point): Point => ({ x: p.x + margin, y: p.y + margin });
     const moveBox = (b: Box): Box => ({ ...b, ...moved(b) });
     const moveNode = (n: LaidOutNode): LaidOutNode => ({
@@ -632,14 +654,14 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         graph,
         frame,
         nodes: nodes.map(moveNode),
-        edges: withJumps.map(e => ({
+        edges: edges.map(e => ({
             ...e,
             points: e.points.map(moved),
             labels: e.labels.map(l => ({ ...l, box: moveBox(l.box) })),
             jumps: e.jumps.map(j => ({ ...j, ...moved(j) })),
         })),
-        width: frameWidth + 2 * margin,
-        height: frameHeight + 2 * margin,
+        width: frame.box.width + 2 * margin,
+        height: frame.box.height + 2 * margin,
     };
 }
 

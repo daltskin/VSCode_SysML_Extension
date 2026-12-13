@@ -292,7 +292,8 @@ const navigationOf = new Map<string, NodeNavigation>();
 const editor = new DiagramEditor(stage, {
     svg: svgElement,
     layout: () => laidOut,
-    editable: () => !!current?.movable,
+    // A sequence view is laid out from the model's order only.
+    editable: () => !!current?.movable && current.graph.layout !== 'sequence',
     grid: () => current?.snapGrid ?? 0,
     commit: edit => {
         if (!laidOut || !current) return;

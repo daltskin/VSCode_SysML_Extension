@@ -1,0 +1,941 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Seq",
+   "declaredName": "Seq",
+   "declaredShortName": null,
+   "displayName": "Seq",
+   "symbolId": "80deb7ff-4751-5156-ba13-d1b120abed9b",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 27,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "item def",
+     "language": "sysml",
+     "name": "Request",
+     "declaredName": "Request",
+     "declaredShortName": null,
+     "displayName": "Request",
+     "symbolId": "169667d2-3db8-53ed-9083-e17972ec6719",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 2,
+       "character": 21
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "item def",
+     "language": "sysml",
+     "name": "Response",
+     "declaredName": "Response",
+     "declaredShortName": null,
+     "displayName": "Response",
+     "symbolId": "befa3916-3e62-515c-bb92-949f3272f0ee",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 22
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Client",
+     "declaredName": "Client",
+     "declaredShortName": null,
+     "displayName": "Client",
+     "symbolId": "78ba43e7-b6fb-56ca-8723-afa956e41ff9",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 20
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Server",
+     "declaredName": "Server",
+     "declaredShortName": null,
+     "displayName": "Server",
+     "symbolId": "4b2f8c5f-5da4-5109-bd59-d5c2006a4a6c",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 5,
+       "character": 20
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Logger",
+     "declaredName": "Logger",
+     "declaredShortName": null,
+     "displayName": "Logger",
+     "symbolId": "c244dc52-249c-5e12-ae52-a0975586d72b",
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 4
+      },
+      "end": {
+       "line": 6,
+       "character": 20
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "occurrence def",
+     "language": "sysml",
+     "name": "Handshake",
+     "declaredName": "Handshake",
+     "declaredShortName": null,
+     "displayName": "Handshake",
+     "symbolId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6",
+     "range": {
+      "start": {
+       "line": 7,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "client",
+       "declaredName": "client",
+       "declaredShortName": null,
+       "displayName": "client",
+       "symbolId": "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+       "range": {
+        "start": {
+         "line": 8,
+         "character": 8
+        },
+        "end": {
+         "line": 11,
+         "character": 9
+        }
+       },
+       "children": [
+        {
+         "type": "event occurrence",
+         "language": "sysml",
+         "name": "sendRequest",
+         "declaredName": "sendRequest",
+         "declaredShortName": null,
+         "displayName": "sendRequest",
+         "symbolId": "efbeedc2-3ed8-5bf9-81fd-86cf2022ede6",
+         "range": {
+          "start": {
+           "line": 9,
+           "character": 12
+          },
+          "end": {
+           "line": 9,
+           "character": 41
+          }
+         },
+         "children": [],
+         "attributes": {},
+         "relationships": []
+        },
+        {
+         "type": "event occurrence",
+         "language": "sysml",
+         "name": "receiveResponse",
+         "declaredName": "receiveResponse",
+         "declaredShortName": null,
+         "displayName": "receiveResponse",
+         "symbolId": "55f5673c-6871-51a0-a45a-2e52f4ad943b",
+         "range": {
+          "start": {
+           "line": 10,
+           "character": 12
+          },
+          "end": {
+           "line": 10,
+           "character": 45
+          }
+         },
+         "children": [],
+         "attributes": {},
+         "relationships": []
+        }
+       ],
+       "attributes": {
+        "partType": "Client"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "client",
+         "sourceId": "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+         "target": "Client",
+         "targetId": "78ba43e7-b6fb-56ca-8723-afa956e41ff9"
+        }
+       ]
+      },
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "server",
+       "declaredName": "server",
+       "declaredShortName": null,
+       "displayName": "server",
+       "symbolId": "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+       "range": {
+        "start": {
+         "line": 12,
+         "character": 8
+        },
+        "end": {
+         "line": 15,
+         "character": 9
+        }
+       },
+       "children": [
+        {
+         "type": "event occurrence",
+         "language": "sysml",
+         "name": "receiveRequest",
+         "declaredName": "receiveRequest",
+         "declaredShortName": null,
+         "displayName": "receiveRequest",
+         "symbolId": "304402b7-15d2-5748-b68d-27eaf02639b7",
+         "range": {
+          "start": {
+           "line": 13,
+           "character": 12
+          },
+          "end": {
+           "line": 13,
+           "character": 44
+          }
+         },
+         "children": [],
+         "attributes": {},
+         "relationships": []
+        },
+        {
+         "type": "event occurrence",
+         "language": "sysml",
+         "name": "sendResponse",
+         "declaredName": "sendResponse",
+         "declaredShortName": null,
+         "displayName": "sendResponse",
+         "symbolId": "d811f9d7-c285-52b6-8f1b-61842e99f9fe",
+         "range": {
+          "start": {
+           "line": 14,
+           "character": 12
+          },
+          "end": {
+           "line": 14,
+           "character": 42
+          }
+         },
+         "children": [],
+         "attributes": {},
+         "relationships": []
+        }
+       ],
+       "attributes": {
+        "partType": "Server"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "server",
+         "sourceId": "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+         "target": "Server",
+         "targetId": "4b2f8c5f-5da4-5109-bd59-d5c2006a4a6c"
+        }
+       ]
+      },
+      {
+       "type": "part",
+       "language": "sysml",
+       "name": "logger",
+       "declaredName": "logger",
+       "declaredShortName": null,
+       "displayName": "logger",
+       "symbolId": "a3c2570f-0d2b-5caf-88fd-0e34cd867ba5",
+       "range": {
+        "start": {
+         "line": 16,
+         "character": 8
+        },
+        "end": {
+         "line": 16,
+         "character": 29
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Logger"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "logger",
+         "sourceId": "a3c2570f-0d2b-5caf-88fd-0e34cd867ba5",
+         "target": "Logger",
+         "targetId": "c244dc52-249c-5e12-ae52-a0975586d72b"
+        }
+       ]
+      },
+      {
+       "type": "flow",
+       "language": "sysml",
+       "name": "response",
+       "declaredName": "response",
+       "declaredShortName": null,
+       "displayName": "response",
+       "symbolId": "b2ea13a0-146b-56b4-ab95-dcc74645ff6a",
+       "range": {
+        "start": {
+         "line": 17,
+         "character": 8
+        },
+        "end": {
+         "line": 17,
+         "character": 88
+        }
+       },
+       "children": [],
+       "attributes": {
+        "itemType": "Response",
+        "flowSource": "server.sendResponse",
+        "flowTarget": "client.receiveResponse",
+        "isMessage": true
+       },
+       "relationships": [
+        {
+         "type": "flow",
+         "language": "sysml",
+         "source": "server.sendResponse",
+         "target": "client.receiveResponse",
+         "name": "Response",
+         "symbolId": "b2ea13a0-146b-56b4-ab95-dcc74645ff6a"
+        }
+       ]
+      },
+      {
+       "type": "flow",
+       "language": "sysml",
+       "name": "request",
+       "declaredName": "request",
+       "declaredShortName": null,
+       "displayName": "request",
+       "symbolId": "d919380c-36a1-5cb5-b6cc-90f79d3030f0",
+       "range": {
+        "start": {
+         "line": 18,
+         "character": 8
+        },
+        "end": {
+         "line": 18,
+         "character": 84
+        }
+       },
+       "children": [],
+       "attributes": {
+        "itemType": "Request",
+        "flowSource": "client.sendRequest",
+        "flowTarget": "server.receiveRequest",
+        "isMessage": true
+       },
+       "relationships": [
+        {
+         "type": "flow",
+         "language": "sysml",
+         "source": "client.sendRequest",
+         "target": "server.receiveRequest",
+         "name": "Request",
+         "symbolId": "d919380c-36a1-5cb5-b6cc-90f79d3030f0"
+        }
+       ]
+      },
+      {
+       "type": "flow",
+       "language": "sysml",
+       "name": "audit",
+       "declaredName": "audit",
+       "declaredShortName": null,
+       "displayName": "audit",
+       "symbolId": "26010259-7b28-56c5-b2f4-39b9aa2462a7",
+       "range": {
+        "start": {
+         "line": 19,
+         "character": 8
+        },
+        "end": {
+         "line": 19,
+         "character": 44
+        }
+       },
+       "children": [],
+       "attributes": {
+        "flowSource": "server",
+        "flowTarget": "logger",
+        "isMessage": true
+       },
+       "relationships": [
+        {
+         "type": "flow",
+         "language": "sysml",
+         "source": "server",
+         "target": "logger",
+         "name": "audit",
+         "symbolId": "26010259-7b28-56c5-b2f4-39b9aa2462a7"
+        }
+       ]
+      },
+      {
+       "type": "flow",
+       "language": "sysml",
+       "name": "retry",
+       "declaredName": "retry",
+       "declaredShortName": null,
+       "displayName": "retry",
+       "symbolId": "6eccad1e-d859-527e-a431-602ab5559c12",
+       "range": {
+        "start": {
+         "line": 20,
+         "character": 8
+        },
+        "end": {
+         "line": 20,
+         "character": 44
+        }
+       },
+       "children": [],
+       "attributes": {
+        "flowSource": "client",
+        "flowTarget": "client",
+        "isMessage": true
+       },
+       "relationships": [
+        {
+         "type": "flow",
+         "language": "sysml",
+         "source": "client",
+         "target": "client",
+         "name": "retry",
+         "symbolId": "6eccad1e-d859-527e-a431-602ab5559c12"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": [
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "client.sendRequest",
+       "target": "client.receiveResponse",
+       "ownerId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "server.receiveRequest",
+       "target": "server.sendResponse",
+       "ownerId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6"
+      }
+     ]
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "handshake",
+     "declaredName": "handshake",
+     "declaredShortName": null,
+     "displayName": "handshake",
+     "symbolId": "c08fe353-5745-5389-9138-adb633f707cc",
+     "range": {
+      "start": {
+       "line": 24,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::SequenceView",
+      "exposeTargets": "Handshake"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "handshake",
+       "sourceId": "c08fe353-5745-5389-9138-adb633f707cc",
+       "target": "StandardViewDefinitions::SequenceView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "client.sendRequest",
+   "target": "client.receiveResponse",
+   "ownerId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "server.receiveRequest",
+   "target": "server.sendResponse",
+   "ownerId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "client",
+   "sourceId": "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+   "target": "Client",
+   "targetId": "78ba43e7-b6fb-56ca-8723-afa956e41ff9"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "server",
+   "sourceId": "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+   "target": "Server",
+   "targetId": "4b2f8c5f-5da4-5109-bd59-d5c2006a4a6c"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "logger",
+   "sourceId": "a3c2570f-0d2b-5caf-88fd-0e34cd867ba5",
+   "target": "Logger",
+   "targetId": "c244dc52-249c-5e12-ae52-a0975586d72b"
+  },
+  {
+   "type": "flow",
+   "language": "sysml",
+   "source": "server.sendResponse",
+   "target": "client.receiveResponse",
+   "name": "Response",
+   "symbolId": "b2ea13a0-146b-56b4-ab95-dcc74645ff6a"
+  },
+  {
+   "type": "flow",
+   "language": "sysml",
+   "source": "client.sendRequest",
+   "target": "server.receiveRequest",
+   "name": "Request",
+   "symbolId": "d919380c-36a1-5cb5-b6cc-90f79d3030f0"
+  },
+  {
+   "type": "flow",
+   "language": "sysml",
+   "source": "server",
+   "target": "logger",
+   "name": "audit",
+   "symbolId": "26010259-7b28-56c5-b2f4-39b9aa2462a7"
+  },
+  {
+   "type": "flow",
+   "language": "sysml",
+   "source": "client",
+   "target": "client",
+   "name": "retry",
+   "symbolId": "6eccad1e-d859-527e-a431-602ab5559c12"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "handshake",
+   "sourceId": "c08fe353-5745-5389-9138-adb633f707cc",
+   "target": "StandardViewDefinitions::SequenceView"
+  }
+ ],
+ "sequenceDiagrams": [
+  {
+   "name": "Handshake",
+   "participants": [
+    {
+     "name": "client",
+     "type": "Client",
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 8
+      },
+      "end": {
+       "line": 11,
+       "character": 9
+      }
+     }
+    },
+    {
+     "name": "server",
+     "type": "Server",
+     "range": {
+      "start": {
+       "line": 12,
+       "character": 8
+      },
+      "end": {
+       "line": 15,
+       "character": 9
+      }
+     }
+    },
+    {
+     "name": "logger",
+     "type": "Logger",
+     "range": {
+      "start": {
+       "line": 16,
+       "character": 8
+      },
+      "end": {
+       "line": 16,
+       "character": 29
+      }
+     }
+    }
+   ],
+   "messages": [
+    {
+     "name": "response",
+     "from": "server",
+     "to": "client",
+     "payload": "Response",
+     "occurrence": 1,
+     "range": {
+      "start": {
+       "line": 17,
+       "character": 8
+      },
+      "end": {
+       "line": 17,
+       "character": 88
+      }
+     }
+    },
+    {
+     "name": "request",
+     "from": "client",
+     "to": "server",
+     "payload": "Request",
+     "occurrence": 2,
+     "range": {
+      "start": {
+       "line": 18,
+       "character": 8
+      },
+      "end": {
+       "line": 18,
+       "character": 84
+      }
+     }
+    },
+    {
+     "name": "audit",
+     "from": "server",
+     "to": "logger",
+     "payload": "audit",
+     "occurrence": 3,
+     "range": {
+      "start": {
+       "line": 19,
+       "character": 8
+      },
+      "end": {
+       "line": 19,
+       "character": 44
+      }
+     }
+    },
+    {
+     "name": "retry",
+     "from": "client",
+     "to": "client",
+     "payload": "retry",
+     "occurrence": 4,
+     "range": {
+      "start": {
+       "line": 20,
+       "character": 8
+      },
+      "end": {
+       "line": 20,
+       "character": 44
+      }
+     }
+    }
+   ],
+   "range": {
+    "start": {
+     "line": 7,
+     "character": 4
+    },
+    "end": {
+     "line": 23,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "activityDiagrams": [],
+ "resolvedTypes": {
+  "Seq::Request": {
+   "qualifiedName": "Seq::Request",
+   "simpleName": "Request",
+   "kind": "item def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Seq::Response": {
+   "qualifiedName": "Seq::Response",
+   "simpleName": "Response",
+   "kind": "item def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Seq::Client": {
+   "qualifiedName": "Seq::Client",
+   "simpleName": "Client",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Seq::Server": {
+   "qualifiedName": "Seq::Server",
+   "simpleName": "Server",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Seq::Logger": {
+   "qualifiedName": "Seq::Logger",
+   "simpleName": "Logger",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Seq::Handshake": {
+   "qualifiedName": "Seq::Handshake",
+   "simpleName": "Handshake",
+   "kind": "occurrence def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "client",
+     "kind": "PartUsage",
+     "type": "Client",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "server",
+     "kind": "PartUsage",
+     "type": "Server",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "logger",
+     "kind": "PartUsage",
+     "type": "Logger",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "response",
+     "kind": "FlowUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "request",
+     "kind": "FlowUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "audit",
+     "kind": "FlowUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "retry",
+     "kind": "FlowUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Seq::Handshake::client": {
+   "qualifiedName": "Seq::Handshake::client",
+   "simpleName": "client",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Client"
+   ],
+   "specializes": [
+    "Client"
+   ],
+   "features": [
+    {
+     "name": "sendRequest",
+     "kind": "EventOccurrenceUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "receiveResponse",
+     "kind": "EventOccurrenceUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Seq::Handshake::server": {
+   "qualifiedName": "Seq::Handshake::server",
+   "simpleName": "server",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Server"
+   ],
+   "specializes": [
+    "Server"
+   ],
+   "features": [
+    {
+     "name": "receiveRequest",
+     "kind": "EventOccurrenceUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "sendResponse",
+     "kind": "EventOccurrenceUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Seq::Handshake::logger": {
+   "qualifiedName": "Seq::Handshake::logger",
+   "simpleName": "logger",
+   "kind": "part",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Logger"
+   ],
+   "specializes": [
+    "Logger"
+   ],
+   "features": []
+  },
+  "Seq::handshake": {
+   "qualifiedName": "Seq::handshake",
+   "simpleName": "handshake",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::SequenceView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::SequenceView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

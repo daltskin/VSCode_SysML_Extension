@@ -29,14 +29,14 @@ export interface NewViewOptions {
 
 /** Kinds offered for an element: its standard view first (Table 34). */
 export function viewKindsFor(element: ModelElement): ViewKind[] {
-    const kinds: ViewKind[] = ['general', 'interconnection', 'actionFlow', 'stateTransition'];
+    const kinds: ViewKind[] = ['general', 'interconnection', 'actionFlow', 'stateTransition', 'sequence'];
     const preferred = defaultViewKind(element);
     return preferred ? [preferred, ...kinds.filter(kind => kind !== preferred)] : kinds;
 }
 
 export function defaultViewName(element: ModelElement, kind: ViewKind): string {
     const suffix: Record<ViewKind, string> = {
-        general: 'Overview', interconnection: 'Interconnection', actionFlow: 'Action Flow', stateTransition: 'States', other: 'View',
+        general: 'Overview', interconnection: 'Interconnection', actionFlow: 'Action Flow', stateTransition: 'States', sequence: 'Sequence', other: 'View',
     };
     return `${element.name || element.displayName} ${suffix[kind]}`;
 }

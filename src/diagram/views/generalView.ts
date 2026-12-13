@@ -38,6 +38,9 @@ export function buildGeneralView(
     return { frame: viewFrame(index, view), layout: style, nodes, edges };
 }
 
+/** Kinds of the distinguished parameters of a case or requirement (8.2.3.21). */
+const DISTINGUISHED: ReadonlySet<string> = new Set(['actor', 'subject', 'stakeholder']);
+
 /** Generalization edges whose markers merge at a shared general (Table 4). */
 const MERGED: ReadonlySet<Production> = new Set(['subclassification', 'definition', 'subsetting', 'reference-subsetting', 'redefinition']);
 
@@ -50,7 +53,16 @@ const MERGED: ReadonlySet<Production> = new Set(['subclassification', 'definitio
 function buildScope(
     index: ModelIndex, view: ViewSpec, options: NodeOptions, style: GeneralViewStyle, prefix: string, edges: GraphEdge[],
 ): GraphNode[] {
-    const elements = exposedElements(index, view);
+    const exposed = exposedElements(index, view);
+    // `include use case u : U;` inside a use case whose owner and target are both drawn is an
+    // «include» arrow from the owner to U (8.2.3.25 include-use-case-relationship), not a node.
+    const exposedIds = new Set(exposed.map(element => element.id));
+    const includeTarget = (element: ModelElement): string | undefined => {
+        if (element.kind !== 'include use case' || !element.ownerId || !exposedIds.has(element.ownerId)) return undefined;
+        return [...element.types, ...element.subsets, ...element.references].map(ref => ref.id).find(id => !!id && exposedIds.has(id));
+    };
+    const includes = exposed.filter(element => includeTarget(element));
+    const elements = exposed.filter(element => !includes.includes(element));
     const shown = new Set(elements.map(element => element.id));
     const nodeId = (elementId: string): string => `${prefix}${elementId}`;
     const exposedNamespaces = new Set(view.exposes.filter(e => e.mode !== 'element' && e.targetId).map(e => e.targetId as string));
@@ -101,7 +113,10 @@ function buildScope(
         // Feature membership: owner ◆— owned (composite) or ◇— (reference). Nesting shows it in nested style.
         const owner = index.owner(element);
         if (style === 'tree' && owner && shown.has(owner.id) && index.isFeature(element)) {
-            addEdge(element.isReference ? 'noncomposite-feature-membership' : 'composite-feature-membership', owner.id, element.id, false);
+            // A case's subject, actors and stakeholders hang on a plain line (8.2.3.21 distinguished-parameter-link).
+            const production: Production = DISTINGUISHED.has(element.kind) ? 'distinguished-parameter-link'
+                : element.isReference ? 'noncomposite-feature-membership' : 'composite-feature-membership';
+            addEdge(production, owner.id, element.id, false);
         }
         if (element.isDefinition) {
             refs('subclassification', element, element.specializes);
@@ -123,6 +138,13 @@ function buildScope(
                 const labels = [{ placement: 'center' as const, lines: [line('edge-label', keyword)] }];
                 if (addEdge(production, element.id, ref.id, false, { labels })) omit.add(feature.id);
             }
+        }
+    }
+
+    for (const include of includes) {
+        const labels = [{ placement: 'center' as const, lines: [line('edge-label', '«include»')] }];
+        if (include.ownerId && addEdge('include-use-case-relationship', include.ownerId, includeTarget(include), false, { labels, elementId: include.id })) {
+            omit.add(include.id);
         }
     }
 

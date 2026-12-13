@@ -10,7 +10,7 @@
  */
 
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
-import { automaticView, declaredViews, VIEW_KIND_TITLES, type ViewKind, type ViewSpec } from './viewSpec';
+import { automaticView, declaredViews, sequenceViewable, VIEW_KIND_TITLES, type ViewKind, type ViewSpec } from './viewSpec';
 
 export interface CatalogNode {
     /** Stable within one catalog, for the tree's item ids. */
@@ -79,11 +79,19 @@ function declaredGroup(index: ModelIndex, views: readonly ViewSpec[]): CatalogNo
 function automaticNode(index: ModelIndex, element: ModelElement, depth: number, prefix: string): CatalogNode[] {
     if (element.kind === 'view') return [];
     const isPackage = /package$/.test(element.kind);
-    if (!isPackage && (!viewable(element) || depth > MAX_ELEMENT_DEPTH)) return [];
-    const view = automaticView(index, element);
-    const children = index.children(element.id)
-        .filter(child => /package$/.test(child.kind) || viewable(child))
-        .flatMap(child => automaticNode(index, child, isPackage ? depth : depth + 1, prefix));
+    if (!isPackage && (!viewable(index, element) || depth > MAX_ELEMENT_DEPTH)) return [];
+    const standard = automaticView(index, element);
+    // An element whose only automatic view is a sequence view opens it; otherwise it is listed under the element.
+    const sequenceView = standard ? undefined : automaticView(index, element, 'sequence');
+    const view = standard ?? sequenceView;
+    const sequence = standard ? automaticView(index, element, 'sequence') : undefined;
+    const sequenceNode: CatalogNode[] = sequence ? [{
+        id: `${prefix}:${element.id}#sequence`, label: element.name || element.displayName, description: VIEW_KIND_TITLES.sequence,
+        kind: 'view', viewId: sequence.id, viewKind: 'sequence', elementId: element.id, children: [],
+    }] : [];
+    const children = [...sequenceNode, ...index.children(element.id)
+        .filter(child => /package$/.test(child.kind) || viewable(index, child))
+        .flatMap(child => automaticNode(index, child, isPackage ? depth : depth + 1, prefix))];
     if (!view && !children.length) return [];
     return [{
         id: `${prefix}:${element.id}`,
@@ -97,9 +105,10 @@ function automaticNode(index: ModelIndex, element: ModelElement, depth: number, 
     }];
 }
 
-/** Elements with a standard view of their own (Table 34): parts, actions and states. */
-function viewable(element: ModelElement): boolean {
-    return /^(part|action|state)( def)?$/.test(element.kind) || /^(perform action|exhibit state)$/.test(element.kind);
+/** Elements with a standard view of their own (Table 34): parts, actions and states; and owners of messages. */
+function viewable(index: ModelIndex, element: ModelElement): boolean {
+    return /^(part|action|state)( def)?$/.test(element.kind) || /^(perform action|exhibit state)$/.test(element.kind)
+        || sequenceViewable(index, element);
 }
 
 function packageOf(index: ModelIndex, element: ModelElement | undefined): ModelElement | undefined {

@@ -14,6 +14,7 @@ const KIND_ICONS: Readonly<Record<ViewKind, string>> = {
     interconnection: 'circuit-board',
     actionFlow: 'debug-alt',
     stateTransition: 'symbol-event',
+    sequence: 'list-ordered',
     other: 'symbol-misc',
 };
 

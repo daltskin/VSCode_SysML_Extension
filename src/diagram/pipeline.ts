@@ -9,6 +9,7 @@ import { layoutDiagram, type ElkLike, type LaidOutDiagram } from './layout/layou
 import type { LayoutMetrics } from './layout/metrics';
 import { DEFAULT_METRICS } from './layout/metrics';
 import { applyPositions } from './layout/pinned';
+import { layoutSequence } from './layout/sequenceLayout';
 import type { ViewPositions } from './layout/positions';
 import type { ModelIndex } from './model/modelIndex';
 import { buildScene, type Scene } from './notation/scene';
@@ -19,6 +20,7 @@ import { buildActionFlowView } from './views/actionFlowView';
 import { buildGeneralView } from './views/generalView';
 import { buildInterconnectionView, type InterconnectionOptions } from './views/interconnectionView';
 import type { DiagramGraph, GraphNode, GraphPort } from './views/graph';
+import { buildSequenceView } from './views/sequenceView';
 import { buildStateTransitionView, type StateTransitionOptions } from './views/stateTransitionView';
 import { defaultViewKind, type ViewSpec } from './views/viewSpec';
 import { definitionOf, hasDecomposition } from './views/decomposition';
@@ -65,6 +67,9 @@ function buildViewGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions
         case 'stateTransition':
             if (view.rendering === 'tree') return buildGeneralView(index, view, options);
             return buildStateTransitionView(index, view, options);
+        case 'sequence':
+            if (view.rendering === 'tree') return buildGeneralView(index, view, options);
+            return buildSequenceView(index, view, options);
         default:
             return buildGeneralView(index, view, options);
     }
@@ -98,7 +103,10 @@ export interface RenderResult {
 export async function renderDiagram(full: DiagramGraph, options: RenderOptions): Promise<RenderResult> {
     const metrics = options.metrics ?? DEFAULT_METRICS;
     const graph = withoutHidden(full, options.positions?.hidden);
-    const automatic = await layoutDiagram(graph, { elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps });
+    // A sequence view has a layout of its own (lifelines and rows), not ELK's.
+    const automatic = graph.layout === 'sequence'
+        ? layoutSequence(graph, options.measurer, metrics)
+        : await layoutDiagram(graph, { elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps });
     const layout = applyPositions(automatic, options.positions, { metrics, lineJumps: options.lineJumps });
     const scene = buildScene(layout, metrics);
     return { layout, scene, svg: renderSvg(scene, options.svg) };

@@ -98,12 +98,15 @@ export function elementNode(
     index: ModelIndex, element: ModelElement, context: LabelContext, options: NodeOptions,
     omit: ReadonlySet<string> = new Set(), id = element.id, inherited = false,
 ): GraphNode {
+    const production = nodeProduction(element);
+    // An actor is a stick figure with its name below it, without keyword or compartments (8.2.3.21 actor).
+    const figure = production === 'actor';
     return {
         id,
-        production: nodeProduction(element),
+        production,
         elementId: element.id,
-        header: nameCompartment(element, context, { inherited }),
-        compartments: element.kind === 'package' ? [] : compartments(index, element, options, omit, id),
+        header: nameCompartment(element, context, { inherited, ...(figure ? { keyword: false } : {}) }),
+        compartments: element.kind === 'package' || figure ? [] : compartments(index, element, options, omit, id),
         children: [],
         ports: [],
         classes: semanticClasses(element),

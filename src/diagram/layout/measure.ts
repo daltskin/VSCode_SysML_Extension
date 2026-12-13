@@ -67,6 +67,7 @@ const SYMBOL_SIZES: Readonly<Partial<Record<NodeShape, { width: number; height: 
     bar: { width: 7, height: 46 },
     diamond: { width: 28, height: 28 },
     dot: { width: 10, height: 10 },
+    actor: { width: 26, height: 46 },
 };
 
 /** The node is drawn as a symbol (8.2.3.17), its name, if any, as a label outside it. */

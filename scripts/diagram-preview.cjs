@@ -59,7 +59,7 @@ function requireOut(file) {
 }
 
 const { ModelIndex } = requireOut('model/modelIndex.js');
-const { declaredViews, automaticView, parseViewId, VIEW_KIND_TITLES } = requireOut('views/viewSpec.js');
+const { declaredViews, automaticViews, parseViewId, VIEW_KIND_TITLES } = requireOut('views/viewSpec.js');
 const { breadcrumb, drillTargets } = requireOut('views/decomposition.js');
 const { buildDiagramGraph } = requireOut('pipeline.js');
 const { webviewHtml } = requireOut('host/webviewHtml.js');
@@ -107,8 +107,7 @@ async function main() {
         const views = declaredViews(index).map(view => ({ view, group: 'Views in the model' }));
         const visit = (element, depth) => {
             if (depth > 2) return;
-            const view = automaticView(index, element);
-            if (view) views.push({ view, group: 'Automatic views' });
+            for (const view of automaticViews(index, element)) views.push({ view, group: 'Automatic views' });
             for (const child of index.children(element.id)) {
                 if (child.kind === 'package' || child.isDefinition) visit(child, depth + 1);
             }

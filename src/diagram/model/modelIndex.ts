@@ -94,6 +94,8 @@ export interface ModelConnection {
     readonly effect?: string;
     /** A succession written `else x;` after a decision. */
     readonly isElse?: boolean;
+    /** A flow written `message …` (8.2.3.16): drawn between lifelines in a sequence view. */
+    readonly isMessage?: boolean;
     /**
      * An n-ary connection's ends (three or more), in order; `source` and
      * `target` are its first two. Drawn as a dot with a segment to each end
@@ -123,7 +125,7 @@ export class ModelIndex {
     private readonly rootIds: string[] = [];
     private readonly connectionList: ModelConnection[] = [];
     private readonly featureCache = new Map<string, readonly FeatureEntry[]>();
-    private readonly flowEnds = new Map<string, { source: string; target: string; itemType?: string }>();
+    private readonly flowEnds = new Map<string, { source: string; target: string; itemType?: string; isMessage?: boolean }>();
     private readonly naryEnds = new Map<string, ConnectionEnd[]>();
     private containmentOnly = false;
     private currentUri: string | undefined;
@@ -407,6 +409,7 @@ export class ModelIndex {
             this.flowEnds.set(id, {
                 source: String(attributes.flowSource), target: String(attributes.flowTarget),
                 itemType: attributes.itemType === undefined ? undefined : String(attributes.itemType),
+                ...(attributes.isMessage === true || attributes.isMessage === 'true' ? { isMessage: true } : {}),
             });
         }
         // An n-ary connection has no connection relationship: its ends come with the element.
@@ -516,6 +519,7 @@ export class ModelIndex {
             this.connectionList.push({
                 kind: 'flow', elementId: id, contextId: element.ownerId,
                 name: element.name, source: ends.source, target: ends.target, itemType: ends.itemType,
+                ...(ends.isMessage ? { isMessage: true } : {}),
             });
         }
     }
