@@ -58,6 +58,9 @@
 .sysml-diagram .sysml-symbol--filled { fill: var(--sysml-line); stroke: var(--sysml-line); }
 .sysml-diagram .sysml-symbol--hollow { fill: var(--sysml-node-fill); stroke: var(--sysml-line); }
 .sysml-diagram .sysml-symbol-cross { fill: none; stroke: var(--sysml-line); stroke-width: var(--sysml-node-stroke-width); }
+/* Decomposition mark (a rake): the node's own diagram shows more. A tool convention, not SysML v2 notation;
+   the omg-spec theme hides it. */
+.sysml-diagram .sysml-decomposition-mark { fill: none; stroke: var(--sysml-line); stroke-width: 1.2px; stroke-linecap: square; }
 .sysml-diagram .sysml-symbol .sysml-line--name { font-size: var(--sysml-small-font-size); }
 
 /* Swimlanes (Table 15) and parallel regions (Table 17) */

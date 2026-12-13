@@ -9,7 +9,7 @@ import { isMovable, snapshotPositions, type ViewPositions } from '../layout/posi
 import { metricsFromProperties } from '../layout/metrics';
 import { renderDiagram } from '../pipeline';
 import type { HostMessage, WebviewMessage } from '../protocol';
-import type { DiagramGraph } from '../views/graph';
+import type { DiagramGraph, GraphNode, NodeNavigation } from '../views/graph';
 import { CanvasMeasurer } from './canvasMeasurer.browser';
 
 declare const acquireVsCodeApi: () => {
@@ -85,6 +85,7 @@ async function render(next: Current, preserveView: boolean): Promise<void> {
         laidOut = result.layout;
         markMovable(next);
         if (selectedId) select(selectedId, false);
+        if (pendingReveal && revealNow(pendingReveal)) pendingReveal = undefined;
         if (firstRender || !preserveView) fit(); else applyView();
         status.textContent = '';
         post({ type: 'rendered', nodes: result.scene.nodes.length, edges: result.scene.edges.length, width: result.scene.width, height: result.scene.height });
@@ -111,6 +112,33 @@ function select(elementId: string | undefined, scroll: boolean): void {
             applyView();
         }
     }
+}
+
+let pendingReveal: readonly string[] | undefined;
+
+function revealNow(elementIds: readonly string[]): boolean {
+    const shown = elementIds.find(id => stage.querySelector(`[data-element="${CSS.escape(id)}"]`));
+    if (shown) select(shown, true);
+    return !!shown;
+}
+
+/** The owners of the view's element, each a link to its own diagram (Ctrl/Cmd: a new tab). */
+function showBreadcrumb(crumbs: readonly { label: string; viewId?: string }[]): void {
+    const bar = document.getElementById('breadcrumb');
+    if (!bar) return;
+    bar.textContent = '';
+    crumbs.forEach((crumb, i) => {
+        if (i > 0) bar.append(Object.assign(document.createElement('span'), { className: 'crumb-sep', textContent: '›' }));
+        const last = i === crumbs.length - 1;
+        if (crumb.viewId && !last) {
+            const link = Object.assign(document.createElement('button'), { className: 'crumb', textContent: crumb.label, title: 'Open this diagram (Ctrl/Cmd: in a new tab)' });
+            const viewId = crumb.viewId;
+            link.addEventListener('click', event => post({ type: 'openView', viewId, newTab: event.ctrlKey || event.metaKey }));
+            bar.append(link);
+        } else {
+            bar.append(Object.assign(document.createElement('span'), { className: last ? 'crumb crumb-current' : 'crumb crumb-plain', textContent: crumb.label }));
+        }
+    });
 }
 
 function elementAt(target: EventTarget | null): string | undefined {
@@ -174,12 +202,13 @@ window.addEventListener('message', event => {
                 positions: message.positions, movable: message.movable,
             }, message.preserveView);
             break;
-        case 'reveal': {
-            // The editor's element, else the nearest owner the diagram shows.
-            const shown = message.elementIds.find(id => stage.querySelector(`[data-element="${CSS.escape(id)}"]`));
-            if (shown) select(shown, true);
+        case 'reveal':
+            // The editor's element, else the nearest owner the diagram shows; after the next render if not drawn yet.
+            if (!revealNow(message.elementIds)) pendingReveal = message.elementIds;
             break;
-        }
+        case 'breadcrumb':
+            showBreadcrumb(message.crumbs);
+            break;
         case 'history':
             backButton.disabled = !message.canGoBack;
             forwardButton.disabled = !message.canGoForward;
@@ -247,6 +276,12 @@ function markMovable(state: Current): void {
         sysmlHasLayout: Object.keys(pinned).length > 0, preventDefaultContextMenuItems: true,
     }));
     resetButton.disabled = !Object.keys(pinned).length;
+    navigationOf.clear();
+    const collect = (node: GraphNode): void => {
+        if (node.navigation) navigationOf.set(node.id, node.navigation);
+        node.children.forEach(collect);
+    };
+    state.graph.nodes.forEach(collect);
     if (!laidOut) return;
     const movable = new Set<string>();
     const visit = (node: LaidOutNode, parent?: LaidOutNode): void => {
@@ -256,11 +291,19 @@ function markMovable(state: Current): void {
     laidOut.nodes.forEach(node => visit(node));
     for (const group of stage.querySelectorAll<SVGGElement>('g.sysml-node[data-id]')) {
         const id = group.getAttribute('data-id') ?? '';
-        group.setAttribute('data-vscode-context', JSON.stringify({ webviewSection: 'node', nodeId: id, sysmlPinned: id in pinned }));
+        const navigation = navigationOf.get(id);
+        group.setAttribute('data-vscode-context', JSON.stringify({
+            webviewSection: 'node', nodeId: id, sysmlPinned: id in pinned,
+            elementId: group.getAttribute('data-element') ?? undefined,
+            sysmlHasDefinition: navigation?.hasDefinition ?? false,
+            sysmlHasView: navigation?.hasView ?? false,
+            sysmlIsDefinition: navigation?.isDefinition ?? false,
+        }));
         if (state.movable && movable.has(id)) group.setAttribute('data-movable', '');
     }
 }
 
+const navigationOf = new Map<string, NodeNavigation>();
 let suppressClick = false;
 let move: {
     pointerId: number; group: SVGGElement; nodeId: string;

@@ -12,3 +12,6 @@
     --sysml-frame-tab-fill: #ffffff;
     --sysml-font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Only the notation of the specification: no tool marks. */
+.sysml-diagram .sysml-decomposition-mark { display: none; }

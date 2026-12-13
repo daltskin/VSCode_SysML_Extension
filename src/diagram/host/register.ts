@@ -101,6 +101,16 @@ export function registerDocumentDiagrams(
         }),
         // From the diagram's context menu (webview/context: its data-vscode-context) or the command palette.
         vscode.commands.registerCommand('sysml.diagrams.resetLayout', () => DiagramPanel.activePanel?.resetLayout()),
+        // Navigating a large model (views/decomposition.ts), from a node's context menu.
+        vscode.commands.registerCommand('sysml.diagrams.openDefinitionDiagram', (context?: { elementId?: string }) => {
+            if (context?.elementId) DiagramPanel.activePanel?.openFor(context.elementId, 'definition');
+        }),
+        vscode.commands.registerCommand('sysml.diagrams.openElementDiagram', (context?: { elementId?: string }) => {
+            if (context?.elementId) DiagramPanel.activePanel?.openFor(context.elementId, 'usage');
+        }),
+        vscode.commands.registerCommand('sysml.diagrams.showUsages', (context?: { elementId?: string }) => {
+            if (context?.elementId) void DiagramPanel.activePanel?.showUsages(context.elementId);
+        }),
         vscode.commands.registerCommand('sysml.diagrams.resetNodePosition', (context?: { nodeId?: string }) => {
             if (context?.nodeId) void DiagramPanel.activePanel?.resetLayout(context.nodeId);
         }),

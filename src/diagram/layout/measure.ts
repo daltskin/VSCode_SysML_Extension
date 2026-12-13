@@ -75,6 +75,9 @@ export function symbolSize(node: GraphNode): { width: number; height: number } |
     return notation.kind === 'node' ? SYMBOL_SIZES[notation.shape] : undefined;
 }
 
+/** Width the decomposition mark takes from a node's bottom right corner (scene.ts `rake`). */
+export const DECOMPOSITION_MARK_ROOM = 22;
+
 export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: LayoutMetrics): NodeMeasure {
     const symbol = symbolSize(node);
     if (symbol) {
@@ -109,9 +112,13 @@ export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: La
         y += height;
         return { compartment, top, height, title, rows };
     });
+    // Room for the decomposition mark (scene.ts `rake`) at the bottom right, clear of the text:
+    // beside the centred name, or below the last compartment.
+    const mark = node.classes.includes('sysml-has-decomposition');
+    const sidePadding = mark && !compartments.length ? Math.max(metrics.nodePaddingX, DECOMPOSITION_MARK_ROOM) : metrics.nodePaddingX;
     return {
-        width: Math.max(Math.ceil(width + 2 * metrics.nodePaddingX), metrics.minNodeWidth),
-        height: Math.max(Math.ceil(y), metrics.minNodeHeight),
+        width: Math.max(Math.ceil(width + 2 * sidePadding), metrics.minNodeWidth),
+        height: Math.max(Math.ceil(y + (mark && compartments.length ? DECOMPOSITION_MARK_ROOM - metrics.compartmentPaddingY : 0)), metrics.minNodeHeight),
         headerHeight,
         header,
         compartments,

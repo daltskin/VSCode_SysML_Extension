@@ -10,7 +10,9 @@ import type { ModelIndex } from '../model/modelIndex';
 import { buildDiagramGraph } from '../pipeline';
 import type { HostMessage, WebviewMessage } from '../protocol';
 import { NavigationHistory } from '../views/viewAuthoring';
-import { automaticView, defaultViewKind, parseViewId, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
+import { breadcrumb, definitionOf, drillTargets, usagesOf } from '../views/decomposition';
+import { automaticView, parseViewId, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
+import { shortLabel } from '../notation/labels';
 import type { DiagramHost } from './diagramHost';
 import { createNonce, webviewHtml } from './webviewHtml';
 
@@ -127,6 +129,7 @@ export class DiagramPanel implements vscode.Disposable {
                 settings: { lineJumps: settings.lineJumps, snapGrid: settings.snapGrid },
             });
             this.post({ type: 'history', canGoBack: this.history.canGoBack, canGoForward: this.history.canGoForward });
+            this.post({ type: 'breadcrumb', crumbs: breadcrumb(this.index, view).map(c => ({ label: c.label, ...(c.viewId ? { viewId: c.viewId } : {}) })) });
         } catch (error) {
             this.post({ type: 'status', message: error instanceof Error ? error.message : String(error) });
         }
@@ -150,6 +153,48 @@ export class DiagramPanel implements vscode.Disposable {
         if (nodeId) await this.host.layouts.resetNode(file, this.viewId, nodeId);
         else await this.host.layouts.save(file, this.viewId, undefined);
         await this.refresh(true);
+    }
+
+    /**
+     * Open an element's diagram: its definition's, its own, or the one a
+     * double-click prefers. In this panel, or a new one.
+     */
+    openFor(elementId: string, which: 'preferred' | 'definition' | 'usage', newTab = false): void {
+        const element = this.index?.get(elementId);
+        if (!element || !this.index) return;
+        const targets = drillTargets(this.index, element);
+        const view = targets[which];
+        if (!view || view.id === this.viewId) return;
+        if (newTab) DiagramPanel.open(this.host, view.id, vscode.ViewColumn.Active);
+        else this.navigate(view.id);
+    }
+
+    /** Where a definition is used: pick one to open the diagram it appears in, with it selected. */
+    async showUsages(elementId: string): Promise<void> {
+        const index = this.index;
+        const element = index?.get(elementId);
+        if (!index || !element) return;
+        const definition = element.isDefinition ? element : definitionOf(index, element) ?? element;
+        const usages = usagesOf(index, definition);
+        if (!usages.length) {
+            vscode.window.showInformationMessage(`${shortLabel(definition)} is not used anywhere in the model.`);
+            return;
+        }
+        const picked = await vscode.window.showQuickPick(usages.map(usage => ({
+            label: `${shortLabel(usage)} : ${shortLabel(definition)}`,
+            description: index.owner(usage)?.id ?? '',
+            detail: usage.kind,
+            usage,
+        })), { placeHolder: `Where ${shortLabel(definition)} is used` });
+        if (!picked) return;
+        // The diagram the usage appears in: its owner's standard view, else its own.
+        const owner = index.owner(picked.usage);
+        const view = (owner && automaticView(index, owner)) ?? automaticView(index, picked.usage);
+        if (!view) return;
+        const panel = view.id === this.viewId ? this : DiagramPanel.panels.get(view.id) ?? this;
+        if (panel === this) this.navigate(view.id);
+        else panel.panel.reveal();
+        panel.reveal([picked.usage.id]);
     }
 
     requestExport(format: 'svg' | 'png'): void {
@@ -185,16 +230,14 @@ export class DiagramPanel implements vscode.Disposable {
             case 'openElement':
                 await this.openSource(message.elementId);
                 break;
-            case 'drillDown': {
-                const element = this.index?.get(message.elementId);
-                if (element && this.index && defaultViewKind(element)) {
-                    const view = automaticView(this.index, element);
-                    if (!view || view.id === this.viewId) break;
-                    if (message.newTab) DiagramPanel.open(this.host, view.id, vscode.ViewColumn.Active);
-                    else this.navigate(view.id);
-                }
+            case 'drillDown':
+                // The definition's diagram when the usage only calls it, else the usage's (views/decomposition.ts).
+                this.openFor(message.elementId, 'preferred', message.newTab);
                 break;
-            }
+            case 'openView':
+                if (message.newTab) DiagramPanel.open(this.host, message.viewId, vscode.ViewColumn.Active);
+                else this.navigate(message.viewId);
+                break;
             case 'back':
                 this.goBack();
                 break;

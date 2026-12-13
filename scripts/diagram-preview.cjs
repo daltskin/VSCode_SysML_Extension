@@ -60,6 +60,7 @@ function requireOut(file) {
 
 const { ModelIndex } = requireOut('model/modelIndex.js');
 const { declaredViews, automaticView, parseViewId, VIEW_KIND_TITLES } = requireOut('views/viewSpec.js');
+const { breadcrumb, drillTargets } = requireOut('views/decomposition.js');
 const { buildDiagramGraph } = requireOut('pipeline.js');
 const { webviewHtml } = requireOut('host/webviewHtml.js');
 const { parseLayoutFile, serializeLayoutFile, withViewPositions, withoutNode, LAYOUT_FILE_SUFFIX } = requireOut('layout/positions.js');
@@ -147,7 +148,12 @@ async function main() {
         api.rendered = true;
         document.title = data.title;
         window.postMessage({ type: 'history', canGoBack: history.length > 1, canGoForward: true }, '*');
+        window.postMessage({ type: 'breadcrumb', crumbs: data.crumbs }, '*');
       });
+    } else if (message.type === 'openView') {
+      const next = new URLSearchParams(params); next.set('id', message.viewId);
+      const href = '/view?' + next.toString();
+      if (message.newTab) window.open(href, '_blank'); else location.href = href;
     } else if (message.type === 'drillDown') {
       fetch('/api/drill?element=' + encodeURIComponent(message.elementId)).then(r => r.json()).then(data => {
         if (!data.viewId || data.viewId === params.get('id')) return;
@@ -190,7 +196,8 @@ async function main() {
                 const graph = buildDiagramGraph(index, view, { showInherited: url.searchParams.get('inherited') !== 'false', maxRows: 0 });
                 const file = layoutFileFor(index, view.id);
                 const positions = file ? readLayout(file).views[view.id] : undefined;
-                send(response, 200, 'application/json', JSON.stringify({ title: view.name, styles: styles(theme), graph, positions, layoutFile: file }));
+                const crumbs = breadcrumb(index, view).map(c => ({ label: c.label, viewId: c.viewId }));
+                send(response, 200, 'application/json', JSON.stringify({ title: view.name, styles: styles(theme), graph, positions, layoutFile: file, crumbs }));
                 return;
             }
             if (url.pathname === '/api/positions' && request.method === 'POST') {
@@ -214,7 +221,7 @@ async function main() {
             if (url.pathname === '/api/drill') {
                 const index = await loadIndex();
                 const element = index.get(url.searchParams.get('element') || '');
-                const view = element && automaticView(index, element);
+                const view = element && drillTargets(index, element).preferred;
                 send(response, 200, 'application/json', JSON.stringify({ viewId: view ? view.id : null }));
                 return;
             }

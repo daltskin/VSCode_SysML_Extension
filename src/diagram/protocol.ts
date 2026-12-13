@@ -23,6 +23,8 @@ export type HostMessage =
     | { readonly type: 'reveal'; readonly elementIds: readonly string[] }
     /** Whether Back/Forward have somewhere to go. */
     | { readonly type: 'history'; readonly canGoBack: boolean; readonly canGoForward: boolean }
+    /** Owners of the view's element, outermost first, each with its standard view if it has one. */
+    | { readonly type: 'breadcrumb'; readonly crumbs: readonly { readonly label: string; readonly viewId?: string }[] }
     | { readonly type: 'export'; readonly format: 'svg' | 'png' }
     | { readonly type: 'status'; readonly message: string };
 
@@ -31,6 +33,8 @@ export type WebviewMessage =
     | { readonly type: 'openElement'; readonly elementId: string }
     /** Open the element's standard view (Table 34): in this panel, or a new one with Ctrl/Cmd. */
     | { readonly type: 'drillDown'; readonly elementId: string; readonly newTab?: boolean }
+    /** Open a view: a breadcrumb was clicked. */
+    | { readonly type: 'openView'; readonly viewId: string; readonly newTab?: boolean }
     | { readonly type: 'back' }
     | { readonly type: 'forward' }
     | { readonly type: 'exported'; readonly format: 'svg' | 'png'; readonly data: string }

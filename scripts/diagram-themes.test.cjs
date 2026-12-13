@@ -1,7 +1,7 @@
 /**
  * Browser test of the document-style diagram webview: each built-in theme
  * keeps the notation (dashing, hollow and filled markers, bold keywords,
- * italic compartment titles), a user stylesheet changes node sizes through
+ * italic compartment titles, the decomposition mark), a user stylesheet changes node sizes through
  * text measurement, and an exported SVG carries the stylesheets.
  *
  * Runs the real webview page (src/diagram/host/webviewHtml.ts) and renderer
@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { ModelIndex } = require('../out/diagram/model/modelIndex');
-const { declaredViews } = require('../out/diagram/views/viewSpec');
+const { automaticView, declaredViews } = require('../out/diagram/views/viewSpec');
 const { buildDiagramGraph } = require('../out/diagram/pipeline');
 const { webviewHtml } = require('../out/diagram/host/webviewHtml');
 
@@ -25,6 +25,13 @@ const themes = path.join(root, 'media', 'diagram-v2', 'themes');
 function graphOf(fixture) {
     const index = new ModelIndex(JSON.parse(fs.readFileSync(path.join(fixtures, `${fixture}.sysml.lsp.json`), 'utf8')));
     return buildDiagramGraph(index, declaredViews(index)[0]);
+}
+
+/** Drive's action flow: brake and emergency call Brake, so they carry the decomposition mark. */
+function callBehaviours() {
+    const file = path.join(root, 'src', 'test', 'fixtures', 'navigation', 'call-behaviors.sysml.lsp.json');
+    const index = new ModelIndex(JSON.parse(fs.readFileSync(file, 'utf8')));
+    return buildDiagramGraph(index, automaticView(index, index.get('CallTest::Drive')));
 }
 
 function stylesFor(theme, user = '') {
@@ -88,6 +95,7 @@ async function run() {
         const reference = graphOf('t04-membership-reference');
         const composite = graphOf('t04-membership-composite-usage');
         const rows = graphOf('t09-parts-compartment');
+        const calls = callBehaviours();
 
         for (const theme of ['document', 'omg-spec', 'dark']) {
             await render(reference, stylesFor(theme));
@@ -110,6 +118,15 @@ async function run() {
             assert.equal(await style('.sysml-line--compartment-title', 'font-style'), 'italic', `${theme}: compartment titles are italic`);
             const plainLine = await style('.sysml-edge-line', 'stroke-dasharray');
             assert.ok(!plainLine || plainLine === 'none', `${theme}: membership lines are solid`);
+
+            // The decomposition mark is a tool extension: shown in the working themes, not in the spec's own look.
+            await render(calls, stylesFor(theme));
+            const display = await style('.sysml-decomposition-mark', 'display');
+            if (theme === 'omg-spec') assert.equal(display, 'none', 'omg-spec: no decomposition mark');
+            else {
+                assert.notEqual(display, 'none', `${theme}: actions that call a behaviour show the decomposition mark`);
+                assert.equal(await style('.sysml-decomposition-mark', 'fill'), 'none', `${theme}: the mark is a stroked glyph`);
+            }
         }
 
         // A user stylesheet changes the font; nodes are measured with it.

@@ -213,6 +213,8 @@ function nodeGroup(
         }, cItems));
     }
 
+    if (node.classes.includes('sysml-has-decomposition')) groupItems.push(rake(box));
+
     nodes.push({
         id: node.id, production: node.production, elementId: node.elementId, corner: notation.corner,
         dashed: notation.dashed, box, header: node.header, parentId,
@@ -303,6 +305,24 @@ function nestedFrameGroup(
         'data-production': node.production,
         ...(node.elementId ? { 'data-element': node.elementId } : {}),
     }, groupItems);
+}
+
+/**
+ * Decomposition mark, bottom right inside a node whose own diagram shows more
+ * (a "rake", as tools mark a call behaviour). Not part of the SysML v2
+ * notation: drawn with class `sysml-decomposition-mark`, which a theme can hide.
+ */
+function rake(box: Box): ScenePath {
+    // Fits in DECOMPOSITION_MARK_ROOM (measure.ts).
+    const size = 10;
+    const x = round(box.x + box.width - size - 7);
+    const y = round(box.y + box.height - size - 6);
+    const mid = x + size / 2;
+    const bar = y + size * 0.45;
+    return {
+        type: 'path', classes: ['sysml-decomposition-mark'],
+        d: `M${mid},${y} V${y + size} M${x},${y + size} V${bar} H${x + size} V${y + size}`,
+    };
 }
 
 /** Path of the name compartment area; follows the node's rounded top corners. */

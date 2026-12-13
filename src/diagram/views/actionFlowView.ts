@@ -77,7 +77,9 @@ class ActionFlow {
         for (const child of children) {
             const childId = `${id}.${child.name || `#${child.symbolId ?? childNodes.size}`}`;
             if (!child.name) unnamed.set(child.kind, [...unnamed.get(child.kind) ?? [], child]);
-            childNodes.set(child.id, this.childNode(child, childId, nodeContext));
+            // A subaction is named within the action, also one inherited from its definition (`brake : Brake`).
+            const childContext: LabelContext = child.ownerId ? { ...nodeContext, shown: new Set([...nodeContext.shown ?? [], child.ownerId]) } : nodeContext;
+            childNodes.set(child.id, this.childNode(child, childId, childContext));
         }
         const base = elementNode(this.index, root, this.context, this.options, new Set(), id);
         const ownPorts = this.parameters(root, id, true);

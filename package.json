@@ -306,6 +306,21 @@
         "category": "SysML"
       },
       {
+        "command": "sysml.diagrams.openDefinitionDiagram",
+        "title": "Open Definition Diagram",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.openElementDiagram",
+        "title": "Open Element Diagram",
+        "category": "SysML"
+      },
+      {
+        "command": "sysml.diagrams.showUsages",
+        "title": "Show Usages…",
+        "category": "SysML"
+      },
+      {
         "command": "sysml.diagrams.back",
         "title": "Diagram: Back",
         "category": "SysML",
@@ -519,6 +534,18 @@
           "when": "false"
         },
         {
+          "command": "sysml.diagrams.openDefinitionDiagram",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.openElementDiagram",
+          "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.showUsages",
+          "when": "false"
+        },
+        {
           "command": "sysml.diagrams.openToSide",
           "when": "false"
         },
@@ -532,6 +559,21 @@
         }
       ],
       "webview/context": [
+        {
+          "command": "sysml.diagrams.openDefinitionDiagram",
+          "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'node' && sysmlHasDefinition",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sysml.diagrams.openElementDiagram",
+          "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'node' && sysmlHasView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "sysml.diagrams.showUsages",
+          "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'node' && (sysmlIsDefinition || sysmlHasDefinition)",
+          "group": "navigation@3"
+        },
         {
           "command": "sysml.diagrams.resetNodePosition",
           "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'node' && sysmlPinned",

@@ -53,6 +53,17 @@ export interface GraphNode {
      * flow running down through them (laneLayout.ts, Table 15).
      */
     readonly lanes?: boolean;
+    /** Where the node's context menu can lead (views/decomposition.ts). */
+    readonly navigation?: NodeNavigation;
+}
+
+export interface NodeNavigation {
+    /** The element is typed by a definition with a standard view of the same kind. */
+    readonly hasDefinition: boolean;
+    /** The element has a standard view of its own. */
+    readonly hasView: boolean;
+    /** The element is a definition: it can be looked up where it is used. */
+    readonly isDefinition: boolean;
 }
 
 export interface GraphCompartment {

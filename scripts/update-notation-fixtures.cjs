@@ -9,14 +9,17 @@
  * timing-dependent `stats`). Each fixture gets its own server session with an
  * empty workspace, so fixtures never resolve names against each other.
  *
- * Usage: node scripts/update-notation-fixtures.cjs [name-filter]
+ * Usage: node scripts/update-notation-fixtures.cjs [name-filter] [--dir <fixtures subfolder>]
+ * (the subfolder of src/test/fixtures, default notation).
  */
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { startLspSession } = require('./lib/lspSession.cjs');
 
-const FIXTURE_DIR = path.resolve(__dirname, '..', 'src', 'test', 'fixtures', 'notation');
+const dirFlag = process.argv.indexOf('--dir');
+const FIXTURE_DIR = path.resolve(__dirname, '..', 'src', 'test', 'fixtures', dirFlag > 0 ? process.argv[dirFlag + 1] : 'notation');
+const ARGS = dirFlag > 0 ? process.argv.filter((_, i) => i !== dirFlag && i !== dirFlag + 1) : process.argv;
 
 async function capture(file, emptyRoot) {
     const session = await startLspSession(emptyRoot);
@@ -30,7 +33,7 @@ async function capture(file, emptyRoot) {
 }
 
 async function main() {
-    const filter = process.argv[2] ?? '';
+    const filter = ARGS[2] ?? '';
     const files = fs.readdirSync(FIXTURE_DIR)
         .filter(name => name.endsWith('.sysml') && name.includes(filter))
         .sort();

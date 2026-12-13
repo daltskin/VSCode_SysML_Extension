@@ -34,6 +34,13 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 #toolbar button:disabled { opacity: 0.4; cursor: default; }
 #toolbar .separator { width: 1px; align-self: stretch; margin: 0 4px; background: var(--vscode-panel-border, #dddddd); }
 #status { margin-left: 8px; opacity: 0.8; }
+#breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 2px 8px; min-height: 18px; border-bottom: 1px solid var(--vscode-panel-border, #dddddd); font-size: 11px; }
+#breadcrumb:empty { display: none; }
+#breadcrumb .crumb { background: none; border: none; padding: 1px 3px; color: var(--vscode-textLink-foreground, #0066bf); cursor: pointer; font: inherit; }
+#breadcrumb .crumb:hover { text-decoration: underline; }
+#breadcrumb .crumb-plain, #breadcrumb .crumb-current { color: inherit; cursor: default; text-decoration: none; }
+#breadcrumb .crumb-current { font-weight: 600; }
+#breadcrumb .crumb-sep { opacity: 0.6; }
 #viewport { flex: 1; position: relative; overflow: hidden; cursor: default; background: var(--vscode-editorWidget-background, #eeeeee); }
 #viewport.panning { cursor: grabbing; }
 #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; -webkit-user-select: none; }
@@ -61,6 +68,7 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 <button id="reset-layout" title="Forget the positions placed by hand and lay the view out again" disabled>Reset Layout</button>
 <span id="status"></span>
 </div>
+<div id="breadcrumb" aria-label="Owners of the element shown"></div>
 <div id="viewport"><div id="stage"></div></div>
 <svg id="probe" class="sysml-diagram" aria-hidden="true"></svg>
 ${options.bootstrapScript ? `<script nonce="${nonce}">${options.bootstrapScript}</script>\n` : ''}<script nonce="${nonce}" src="${options.elkScript}"></script>

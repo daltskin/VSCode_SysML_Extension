@@ -20,12 +20,37 @@ import { buildGeneralView } from './views/generalView';
 import { buildInterconnectionView, type InterconnectionOptions } from './views/interconnectionView';
 import type { DiagramGraph, GraphNode, GraphPort } from './views/graph';
 import { buildStateTransitionView, type StateTransitionOptions } from './views/stateTransitionView';
-import type { ViewSpec } from './views/viewSpec';
+import { defaultViewKind, type ViewSpec } from './views/viewSpec';
+import { definitionOf, hasDecomposition } from './views/decomposition';
+import { CATALOGUE } from './notation/catalogue';
 
 export interface GraphOptions extends NodeOptions, InterconnectionOptions, StateTransitionOptions {}
 
 export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions = DEFAULT_NODE_OPTIONS): DiagramGraph {
-    return markErrors(index, buildViewGraph(index, view, options));
+    return markNavigation(index, markErrors(index, buildViewGraph(index, view, options)));
+}
+
+/** Layouts whose nodes are drawn without their insides, so a mark shows there is more to see. */
+const DECOMPOSED_LAYOUTS = new Set(['actionFlow', 'stateTransition', 'interconnection']);
+
+/**
+ * Navigation through the model (views/decomposition.ts): the context menu's
+ * targets for every element node, and `sysml-has-decomposition` (drawn as a
+ * rake, styled by the theme) on a node drawn without the content its own
+ * standard view shows, such as an action calling a definition.
+ */
+function markNavigation(index: ModelIndex, graph: DiagramGraph): DiagramGraph {
+    const mark = (node: GraphNode): GraphNode => {
+        const element = index.get(node.elementId);
+        const children = node.children.map(mark);
+        if (!element || CATALOGUE[node.production]?.kind !== 'node' || (CATALOGUE[node.production] as { shape?: string }).shape !== 'rect') {
+            return { ...node, children };
+        }
+        const navigation = { hasDefinition: !!definitionOf(index, element), hasView: !!defaultViewKind(element), isDefinition: element.isDefinition };
+        const decomposed = DECOMPOSED_LAYOUTS.has(graph.layout) && !node.children.length && !node.lanes && hasDecomposition(index, element);
+        return { ...node, children, navigation, ...(decomposed ? { classes: [...node.classes, 'sysml-has-decomposition'] } : {}) };
+    };
+    return { ...graph, nodes: graph.nodes.map(mark) };
 }
 
 function buildViewGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions): DiagramGraph {
