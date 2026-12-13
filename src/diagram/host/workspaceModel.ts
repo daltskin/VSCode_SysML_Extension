@@ -72,7 +72,8 @@ export class WorkspaceModel implements vscode.Disposable {
                 sources.push(uris[i]);
             }
         });
-        return new ModelIndex(models, sources);
+        const texts = await Promise.all(sources.map(readText));
+        return new ModelIndex(models, sources, texts);
     }
 
     private async files(): Promise<string[]> {
@@ -81,5 +82,16 @@ export class WorkspaceModel implements vscode.Disposable {
             ? (await vscode.workspace.findFiles('**/*.{sysml,kerml}', '**/node_modules/**', MAX_FILES)).map(u => u.toString())
             : [];
         return [...new Set([...open, ...found])].sort();
+    }
+}
+
+/** The document's text: the editor's (unsaved edits included) when open, else the file's. */
+async function readText(uri: string): Promise<string | undefined> {
+    const open = vscode.workspace.textDocuments.find(document => document.uri.toString() === uri);
+    if (open) return open.getText();
+    try {
+        return new globalThis.TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.parse(uri)));
+    } catch {
+        return undefined;
     }
 }

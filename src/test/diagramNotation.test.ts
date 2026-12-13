@@ -5,6 +5,8 @@
  * the row's graphical notation as the scene must draw it.
  */
 import * as assert from 'assert';
+import type { Box } from '../diagram/layout/layout';
+import type { SceneNodeInfo, ScenePortInfo } from '../diagram/notation/scene';
 import { compartment, keywords, renderFixture, texts } from './helpers/notationFixtures';
 
 suite('Diagram notation conformance: Table 4 (Definition and Usage)', () => {
@@ -167,7 +169,50 @@ suite('Diagram notation conformance: Table 4 (Definition and Usage)', () => {
     });
 });
 
+/** The port straddles its node's boundary on its side (±1 px). */
+function assertOnBoundary(port: ScenePortInfo, node: SceneNodeInfo): void {
+    const cx = port.box.x + port.box.width / 2;
+    const cy = port.box.y + port.box.height / 2;
+    const edge = port.side === 'left' ? node.box.x : port.side === 'right' ? node.box.x + node.box.width
+        : port.side === 'top' ? node.box.y : node.box.y + node.box.height;
+    const across = port.side === 'left' || port.side === 'right' ? cx : cy;
+    assert.ok(Math.abs(across - edge) <= 1, `${port.id} straddles the ${port.side} boundary of ${node.id} (${across} vs ${edge})`);
+}
+
+function inside(box: Box, outer: Box): boolean {
+    return box.x >= outer.x - 0.5 && box.y >= outer.y - 0.5
+        && box.x + box.width <= outer.x + outer.width + 0.5 && box.y + box.height <= outer.y + outer.height + 0.5;
+}
+
 suite('Diagram notation conformance: Table 9 (Parts)', () => {
+    test('Part with Ports, p. 59', async () => {
+        const r = await renderFixture('t09-part-with-ports');
+        const part1 = r.node('part1');
+        const p0 = r.port('p0');
+        assert.strictEqual(p0.side, 'left', 'the port with nested ports takes the room of three and goes left');
+        assert.strictEqual(p0.label, 'p0 : PortDef0');
+        assert.ok(p0.box.height > p0.box.width, 'a port with nested ports is drawn as a bar along the boundary');
+        assertOnBoundary(p0, part1);
+        for (const name of ['p1', 'p2', 'p3']) {
+            const nested = r.port(name);
+            assert.strictEqual(nested.side, 'left');
+            const centre = nested.box.x + nested.box.width / 2;
+            assert.ok(Math.abs(centre - p0.box.x) <= 1, `${name} sits on the bar's outer edge`);
+            assert.ok(nested.box.y >= p0.box.y && nested.box.y + nested.box.height <= p0.box.y + p0.box.height, `${name} lies along the bar`);
+            assert.ok(nested.labelBox && nested.labelBox.x + nested.labelBox.width <= nested.box.x, `${name}'s label is outside, to its left`);
+        }
+        assert.deepStrictEqual(['p1', 'p2', 'p3'].map(name => r.port(name).box.y).every((y, i, all) => i === 0 || y > all[i - 1]), true, 'nested ports keep their order');
+        for (const name of ['p4', 'p5']) {
+            const port = r.port(name);
+            assert.strictEqual(port.side, 'right');
+            assert.strictEqual(port.production, 'port-r');
+            assertOnBoundary(port, part1);
+            assert.ok(port.labelBox && port.labelBox.x >= port.box.x + port.box.width, `${name}'s label is outside a node without a graphical compartment`);
+        }
+        assert.deepStrictEqual(r.port('p4').label, 'p4 : PortDef4');
+    });
+
+
     test('Part Definition, p. 58', async () => {
         const r = await renderFixture('t09-part-definition');
         const node = r.node('PartDef1');
@@ -201,6 +246,38 @@ suite('Diagram notation conformance: Table 9 (Parts)', () => {
         assert.strictEqual(parts.rows[0].segments[0].text, '^', 'inherited usage prefix');
     });
 
+    test('Part with Graphical Compartment showing a standard interconnection view of part1, p. 59', async () => {
+        const r = await renderFixture('t09-part-graphical-compartment');
+        assert.strictEqual(r.graph.layout, 'interconnection');
+        const part1 = r.node('part1');
+        const part2 = r.node('part2');
+        const part3 = r.node('part3');
+        assert.deepStrictEqual(texts(part1.header), ['«part»', 'part1 : Part1']);
+        assert.deepStrictEqual(texts(part2.header), ['«part»', 'part2 : Part2']);
+        assert.strictEqual(part2.parentId, part1.id, 'part2 is drawn in part1\'s graphical compartment');
+        assert.strictEqual(part3.parentId, part1.id);
+        assert.deepStrictEqual(part1.compartments, []);
+        assert.ok(part2.box.x + part2.box.width < part3.box.x, 'part2 is left of part3, as the connections run');
+        const sides: Record<string, [string, SceneNodeInfo]> = {
+            p1: ['left', part1], p6: ['right', part1], p2: ['left', part2], p3: ['right', part2], p4: ['left', part3], p5: ['right', part3],
+        };
+        for (const [name, [side, node]] of Object.entries(sides)) {
+            const port = r.port(name);
+            assert.strictEqual(port.side, side, `${name} on the ${side}`);
+            assert.strictEqual(port.nodeId, node.id);
+            assertOnBoundary(port, node);
+            assert.ok(port.labelBox && inside(port.labelBox, node.box), `${name}'s label is inside ${node.id}`);
+            assert.ok(port.labelBox && port.labelBox.y >= port.box.y + port.box.height, `${name}'s label is below the port`);
+        }
+        assert.strictEqual(r.port('p2').label, 'p2 : P2Def', 'a port inherited from the definition is shown without ^');
+        assert.deepStrictEqual(r.edge('binding-connection', 'p1', 'p2').labels, ['=']);
+        assert.deepStrictEqual(r.edge('binding-connection', 'p5', 'p6').labels, ['=']);
+        const connection = r.edge('connection-graphical', 'p3', 'p4');
+        assert.strictEqual(connection.sourceMarker, 'none');
+        assert.strictEqual(connection.targetMarker, 'none');
+        assert.deepStrictEqual(connection.labels, [], 'an anonymous connection has no label');
+    });
+
     test('Part performs an action it owns and a reference-subsetted action declared elsewhere, p. 59', async () => {
         const r = await renderFixture('t09-perform-action');
         const perform = r.edge('perform-edge', 'part0', 'action2');
@@ -219,7 +296,86 @@ suite('Diagram notation conformance: Table 9 (Parts)', () => {
     });
 });
 
+suite('Diagram notation conformance: Table 10 (Ports)', () => {
+    test('Ports Compartment, p. 62', async () => {
+        const r = await renderFixture('t10-ports-compartment');
+        const node = r.node('Container');
+        assert.deepStrictEqual(compartment(node, 'ports'), [
+            '^port2 : PortDef2',
+            'port1 : PortDef1 [1..*] ordered nonunique',
+            'port3R : PortDef3R redefines port3',
+            'ref port9 : PortDef9',
+            'port10',
+            'port11 : ~PortDef11',
+        ]);
+        const rows = node.compartments.find(c => c.title === 'ports')?.rows ?? [];
+        assert.deepStrictEqual(keywords(rows[2]), ['redefines']);
+        assert.deepStrictEqual(keywords(rows[3]), ['ref']);
+    });
+
+    test('Directed Features Compartment, p. 62', async () => {
+        const r = await renderFixture('t10-directed-features');
+        const node = r.node('PortDef1');
+        assert.deepStrictEqual(texts(node.header), ['«port def»', 'PortDef1']);
+        assert.deepStrictEqual(compartment(node, 'directed features'), [
+            'in attribute1 : AttributeDef1',
+            'out attribute2 : AttributeDef2',
+            'inout attribute3 : AttributeDef3',
+            'in item1 : ItemDef1',
+            'out item2 : ItemDef2',
+            'inout item3 : ItemDef3',
+        ]);
+        const rows = node.compartments.find(c => c.title === 'directed features')?.rows ?? [];
+        assert.deepStrictEqual(rows.map(keywords), [['in'], ['out'], ['inout'], ['in'], ['out'], ['inout']]);
+    });
+});
+
 suite('Diagram notation conformance: Table 11 (Connections)', () => {
+    test('Nested Connection, p. 67', async () => {
+        const r = await renderFixture('t11-nested-connection');
+        const part2 = r.node('part2');
+        const part3 = r.node('part3');
+        assert.strictEqual(r.node('part4').parentId, part2.id);
+        assert.strictEqual(r.node('part5').parentId, part3.id);
+        assert.deepStrictEqual(texts(r.node('part4').header), ['«part»', 'part4 : Part4'], 'a nested part is named within its owner');
+        const edge = r.edge('connection-graphical', 'part4', 'part5');
+        assert.deepStrictEqual(edge.labels, ['«connection» connection1 : ConnectionDef1']);
+        assert.ok(!r.scene.nodes.some(node => node.id.endsWith('connection1')));
+    });
+
+    test('Proxy Connection, p. 67', async () => {
+        const r = await renderFixture('t11-proxy-connection');
+        assert.ok(!r.scene.nodes.some(node => node.id.endsWith('part4') || node.id.endsWith('part5')), 'one level deep: part4 and part5 are not drawn');
+        const part2 = r.node('part2');
+        const part3 = r.node('part3');
+        assert.deepStrictEqual(part2.compartments, [], 'the hidden nesting is not listed instead');
+        const proxy4 = r.port('part4');
+        const proxy5 = r.port('part5');
+        assert.strictEqual(proxy4.production, 'proxy-v');
+        assert.strictEqual(proxy4.label, '.part4');
+        assert.strictEqual(proxy5.label, '.part5');
+        assert.strictEqual(proxy4.nodeId, part2.id);
+        assert.strictEqual(proxy5.nodeId, part3.id);
+        assert.strictEqual(proxy4.side, 'right', 'facing the connection');
+        assert.strictEqual(proxy5.side, 'left');
+        assertOnBoundary(proxy4, part2);
+        assertOnBoundary(proxy5, part3);
+        assert.ok(proxy4.labelBox && inside(proxy4.labelBox, part2.box));
+        r.edge('connection-graphical', 'part4', 'part5');
+    });
+
+    test('Binding Connection, p. 67', async () => {
+        const r = await renderFixture('t11-binding-connection');
+        const binding = r.edge('binding-connection', 'part4R', 'part4');
+        assert.deepStrictEqual(binding.labels, ['=']);
+        assert.strictEqual(binding.sourceMarker, 'none');
+        assert.strictEqual(binding.targetMarker, 'none');
+        assert.strictEqual(r.node('part4R').dashed, true);
+        assert.strictEqual(r.edge('noncomposite-feature-membership', 'part2', 'part4R').sourceMarker, 'diamond-hollow');
+        assert.strictEqual(r.edge('composite-feature-membership', 'part3', 'part4').sourceMarker, 'diamond-filled');
+    });
+
+
     test('Connection, p. 66', async () => {
         const r = await renderFixture('t11-connection');
         const edge = r.edge('connection-graphical', 'part1', 'part2');

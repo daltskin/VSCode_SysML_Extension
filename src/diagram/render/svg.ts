@@ -59,7 +59,8 @@ function textElement(item: SceneText): string {
         const cls = segment.kind === 'plain' ? '' : ` class="sysml-text-${segment.kind}"`;
         return `<tspan${cls}>${escapeText(segment.text)}</tspan>`;
     }).join('');
-    return `<text class="${item.classes.join(' ')}" x="${n(item.x)}" y="${n(item.y)}" text-anchor="${item.anchor}" xml:space="preserve">${spans}</text>`;
+    const rotate = item.rotate ? ` transform="rotate(${n(item.rotate)} ${n(item.x)} ${n(item.y)})"` : '';
+    return `<text class="${item.classes.join(' ')}" x="${n(item.x)}" y="${n(item.y)}" text-anchor="${item.anchor}"${rotate} xml:space="preserve">${spans}</text>`;
 }
 
 function n(value: number): string {

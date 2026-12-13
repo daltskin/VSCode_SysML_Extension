@@ -3,13 +3,13 @@
  * compartments, the view frame, and semantic CSS classes.
  */
 
-import type { FeatureEntry, ModelElement, ModelIndex } from '../model/modelIndex';
+import type { FeatureEntry, ModelConnection, ModelElement, ModelIndex } from '../model/modelIndex';
 import { lastSegment, quoteIfNeeded } from '../model/modelIndex';
 import { compartmentOf, nodeProduction } from '../notation/classify';
 import type { Production } from '../notation/catalogue';
-import { featureRow, nameCompartment, type LabelContext } from '../notation/labels';
+import { connectionLabel, featureRow, nameCompartment, type LabelContext } from '../notation/labels';
 import { line, seg, type TextLine } from '../notation/text';
-import type { GraphCompartment, GraphNode, ViewFrame } from './graph';
+import type { EdgeLabel, GraphCompartment, GraphNode, ViewFrame } from './graph';
 import { slug } from './graph';
 import { passesFilters, VIEW_KIND_TITLES, type ViewSpec } from './viewSpec';
 
@@ -156,4 +156,26 @@ export function viewFrame(index: ModelIndex, view: ViewSpec): ViewFrame {
         ? element.metadata.map(name => line('frame-info', `«${name}»`))
         : [];
     return { viewId: view.id, production: 'framed-view', tab, infoTopRight, infoBottomRight };
+}
+
+/** Edge production of each kind of connection (Table 11, 12, 14). */
+export const CONNECTION_PRODUCTIONS: Readonly<Record<ModelConnection['kind'], Production | undefined>> = {
+    connection: 'connection-graphical', interface: 'interface-connection', flow: 'flow', binding: 'binding-connection',
+    succession: undefined, transition: undefined, allocation: undefined,
+};
+
+/** `«connection»` over `name : Def` in the middle of a named or typed connection (Table 11). */
+export function connectionLabels(element: ModelElement | undefined, connection: ModelConnection, production: Production): EdgeLabel[] {
+    if (production === 'binding-connection') return [{ placement: 'center', lines: [line('edge-label', '=')] }];
+    const named = element && (element.name || element.types.length);
+    const lines: TextLine[] = [];
+    if (production === 'flow') {
+        if (connection.itemType) lines.push(line('edge-label', connection.itemType));
+    } else if (named) {
+        const keyword = production === 'interface-connection' ? 'interface' : CONNECTION_KINDS.has(element.kind) ? element.kind : 'connection';
+        lines.push(line('edge-label', `«${keyword}»`));
+        const label = connectionLabel(element);
+        if (label) lines.push(label);
+    }
+    return lines.length ? [{ placement: 'center', lines }] : [];
 }

@@ -12,11 +12,11 @@
  * (Table 25 "General View").
  */
 
-import type { ModelConnection, ModelElement, ModelIndex, ModelRef } from '../model/modelIndex';
+import type { ModelElement, ModelIndex, ModelRef } from '../model/modelIndex';
 import type { Production } from '../notation/catalogue';
-import { connectionLabel, type LabelContext } from '../notation/labels';
-import { line, type TextLine } from '../notation/text';
-import { CONNECTION_KINDS, DEFAULT_NODE_OPTIONS, elementNode, exposedConnections, exposedElements, viewFrame, type NodeOptions } from './common';
+import type { LabelContext } from '../notation/labels';
+import { line } from '../notation/text';
+import { CONNECTION_PRODUCTIONS, connectionLabels, DEFAULT_NODE_OPTIONS, elementNode, exposedConnections, exposedElements, viewFrame, type NodeOptions } from './common';
 import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode } from './graph';
 import { viewSpecOf, type ViewSpec } from './viewSpec';
 
@@ -41,10 +41,6 @@ export function buildGeneralView(
 /** Generalization edges whose markers merge at a shared general (Table 4). */
 const MERGED: ReadonlySet<Production> = new Set(['subclassification', 'definition', 'subsetting', 'reference-subsetting', 'redefinition']);
 
-const CONNECTION_PRODUCTIONS: Readonly<Record<ModelConnection['kind'], Production | undefined>> = {
-    connection: 'connection-graphical', interface: 'interface-connection', flow: 'flow', binding: 'binding-connection',
-    succession: undefined, transition: undefined, allocation: undefined,
-};
 
 /**
  * Nodes and edges of one view: the diagram itself, or a view nested in it.
@@ -184,18 +180,3 @@ function shownEnd(index: ModelIndex, path: string, contextId: string, shown: Rea
     return undefined;
 }
 
-/** `«connection»` over `name : Def` in the middle of a named or typed connection (Table 11). */
-function connectionLabels(element: ModelElement | undefined, connection: ModelConnection, production: Production): EdgeLabel[] {
-    if (production === 'binding-connection') return [{ placement: 'center', lines: [line('edge-label', '=')] }];
-    const named = element && (element.name || element.types.length);
-    const lines: TextLine[] = [];
-    if (production === 'flow') {
-        if (connection.itemType) lines.push(line('edge-label', connection.itemType));
-    } else if (named) {
-        const keyword = production === 'interface-connection' ? 'interface' : CONNECTION_KINDS.has(element.kind) ? element.kind : 'connection';
-        lines.push(line('edge-label', `«${keyword}»`));
-        const label = connectionLabel(element);
-        if (label) lines.push(label);
-    }
-    return lines.length ? [{ placement: 'center', lines }] : [];
-}

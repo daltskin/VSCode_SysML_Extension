@@ -51,6 +51,8 @@ export interface SceneText {
     readonly role: LineRole;
     readonly segments: readonly TextSegment[];
     readonly classes: readonly string[];
+    /** Degrees about (x, y); -90 for the vertical label of a port with nested ports. */
+    readonly rotate?: number;
 }
 
 /** What a test needs to know about a drawn node, without parsing SVG. */
@@ -274,6 +276,7 @@ function headerPath(box: Box, height: number, rx: number, hasBelow: boolean): st
 // ---------------------------------------------------------------- ports
 
 function portGroup(laid: LaidOutPort, nodeId: string, metrics: LayoutMetrics, ports: ScenePortInfo[]): SceneGroup {
+    if (laid.ports.length) return portBarGroup(laid, nodeId, metrics, ports);
     const { port, box } = laid;
     const notation = CATALOGUE[port.production] as NodeNotation;
     const glyph: ScenePortInfo['glyph'] = port.direction ?? 'none';
@@ -297,6 +300,38 @@ function portGroup(laid: LaidOutPort, nodeId: string, metrics: LayoutMetrics, po
         'data-id': port.id, 'data-production': port.production, 'data-direction': port.direction ?? 'none',
         ...(port.elementId ? { 'data-element': port.elementId } : {}),
     }, pItems);
+}
+
+/**
+ * A port with nested ports (Table 9 "Part with Ports"): a bar across the
+ * boundary with its name written along it, the nested ports on its outer edge.
+ */
+function portBarGroup(laid: LaidOutPort, nodeId: string, metrics: LayoutMetrics, ports: ScenePortInfo[]): SceneGroup {
+    const { port, box } = laid;
+    const items: SceneItem[] = [
+        { type: 'rect', x: box.x, y: box.y, width: box.width, height: box.height, rx: 2, dash: port.dashed ? NODE_DASH : undefined, classes: ['sysml-port-shape', 'sysml-port-bar'] },
+    ];
+    const label = laid.label?.lines[0];
+    if (label) {
+        const vertical = laid.side === 'left' || laid.side === 'right';
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+        // The baseline sits a little past the centre line, so the text is centred across the bar.
+        const shiftAcross = label.height * 0.3;
+        items.push({
+            ...text(vertical ? cx + shiftAcross : cx, vertical ? cy : cy + shiftAcross, 'middle', label.line),
+            ...(vertical ? { rotate: -90 } : {}),
+        });
+    }
+    for (const nested of laid.ports) items.push(portGroup(nested, nodeId, metrics, ports));
+    ports.push({
+        id: port.id, production: port.production, nodeId, side: laid.side, direction: port.direction, glyph: 'none',
+        dashed: port.dashed, box, label: port.label.map(lineText).join(' '), labelBox: box,
+    });
+    return group(['sysml-port', 'sysml-port-group', `sysml-${port.production}`, ...port.classes], {
+        'data-id': port.id, 'data-production': port.production, 'data-direction': port.direction ?? 'none',
+        ...(port.elementId ? { 'data-element': port.elementId } : {}),
+    }, items);
 }
 
 /**

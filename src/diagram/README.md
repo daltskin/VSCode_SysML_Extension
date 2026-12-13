@@ -86,6 +86,22 @@ Views declared inside the view (`view view1 { view view1_1 { … } }`) are drawn
 
 `filter` expressions are evaluated for metaclass terms (`@SysML::PartUsage`), metadata terms (`@Safety`) and `and`/`or`/`xor`/`not`/parentheses. An expression that cannot be evaluated lets everything pass. Members of an exposed namespace are named relative to it, so `expose context::*` shows `part1`, not `context::part1`.
 
+## Interconnection View (Tables 9, 10, 11)
+
+`views/interconnectionView.ts` draws an Interconnection View as in Table 9 "Part with Graphical Compartment":
+
+- Each exposed part (or part definition) is a node; its parts and items are drawn inside its graphical compartment, recursively to `interconnectionDepth` (default 6). Nodes show their name compartment only: ports and parts are drawn, not listed. Nested parts are named within their owner (`part4 : Part4`).
+- Ports straddle the boundary with a glyph for their direction (→ in, ← out, ⇔ inout). A port's direction is its own, else derived from the directed features of its definition, reversed for a conjugated (`~`) type.
+- Port sides: a port faces the parts it connects to; otherwise `in` goes left, `out` right, and the rest to the side with fewer ports.
+- Port labels (`p1 : PortDef1`, without the direction keyword) are inside the node, below the port, when the node is nested or has a graphical compartment; otherwise outside, beside the port. Ports are shown without `^` even when inherited, as in the figure.
+- A port with nested ports is a bar along the boundary with its name written vertically and its nested ports on its outer edge (Table 9 "Part with Ports").
+- Connections and bindings join the innermost shown node or port on each end. Their ends are resolved through the connection's owner and the types, specializations, subsettings and redefinitions of each shown part, so connections declared in a definition appear in a usage of it.
+- An end below the shown depth becomes a proxy port, a dot labelled `.part4` on the innermost shown part (Table 11 "Proxy Connection").
+- Bindings are labelled `=`; connections `«connection» name : Def` in the middle.
+- n-ary connections are not drawn: the language server reports no ends for them.
+
+`render Views::asTreeDiagram` on an Interconnection View draws it as a tree General View instead.
+
 ## Language server data gaps (sysml-v2-lsp 0.50.0)
 
 Worked around in `model/modelIndex.ts` unless noted:
@@ -94,7 +110,9 @@ Worked around in `model/modelIndex.ts` unless noted:
 - `partType` is overloaded with subsetting and specialization targets: typing comes from `typing` relationships.
 - `declaredName` is null for features named by reference (`perform action2;`): shown as the reference.
 - `variant` is not flagged: inferred from a variation owner.
-- Binding connectors (`bind a = b;`) are not reported. **Not yet worked around.**
+- SysML binding connectors (`bind a = b;`) are not reported (only KerML bindings are): read from the source text of each element's body (`model/sourceBindings.ts`), outside child elements, comments and strings.
+- Connection ends written with `::` (`connect camera::optics to camera::imaging`) are feature chains: resolved like `camera.optics`.
+- n-ary connectors (`connect (a, b, c)`) are reported with no ends. **Not yet worked around.**
 - Metadata usages report names only (`metadataAnnotations`), not values, so the view's title block cannot show `@ProjectInfo { author = … }` values yet.
 - `entry`/`do`/`exit` actions are reported as plain `perform action`; transition guards and effects are missing (needed for State Transition views, phase 4).
 - Filter expressions arrive with the spaces removed (`@SysML::PartUsageor@SysML::ConnectionUsage`): restored by `normalizeFilter` in `views/viewSpec.ts`.

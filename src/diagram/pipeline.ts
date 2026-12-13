@@ -14,15 +14,20 @@ import type { TextMeasurer } from './notation/text';
 import { renderSvg, type SvgOptions } from './render/svg';
 import { DEFAULT_NODE_OPTIONS, type NodeOptions } from './views/common';
 import { buildGeneralView } from './views/generalView';
+import { buildInterconnectionView, type InterconnectionOptions } from './views/interconnectionView';
 import type { DiagramGraph } from './views/graph';
 import type { ViewSpec } from './views/viewSpec';
 
-export interface GraphOptions extends NodeOptions {}
+export interface GraphOptions extends NodeOptions, InterconnectionOptions {}
 
 export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions = DEFAULT_NODE_OPTIONS): DiagramGraph {
     switch (view.kind) {
-        // Interconnection, action flow and state transition builders follow in
-        // later phases; until then those views use the general layout.
+        case 'interconnection':
+            // `render asTreeDiagram` turns an interconnection view into a tree.
+            if (view.rendering !== 'tree') return buildInterconnectionView(index, view, options);
+            return buildGeneralView(index, view, options);
+        // Action flow and state transition builders follow in a later phase;
+        // until then those views use the general layout.
         default:
             return buildGeneralView(index, view, options);
     }
