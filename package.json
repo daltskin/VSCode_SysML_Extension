@@ -295,6 +295,17 @@
         "icon": "$(new-file)"
       },
       {
+        "command": "sysml.diagrams.resetLayout",
+        "title": "Diagram: Reset Layout",
+        "category": "SysML",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "sysml.diagrams.resetNodePosition",
+        "title": "Reset Position",
+        "category": "SysML"
+      },
+      {
         "command": "sysml.diagrams.back",
         "title": "Diagram: Back",
         "category": "SysML",
@@ -500,6 +511,14 @@
           "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
         },
         {
+          "command": "sysml.diagrams.resetLayout",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
+        },
+        {
+          "command": "sysml.diagrams.resetNodePosition",
+          "when": "false"
+        },
+        {
           "command": "sysml.diagrams.openToSide",
           "when": "false"
         },
@@ -510,6 +529,18 @@
         {
           "command": "sysml.diagrams.createView",
           "when": "resourceLangId == sysml || resourceLangId == kerml"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "sysml.diagrams.resetNodePosition",
+          "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'node' && sysmlPinned",
+          "group": "layout@1"
+        },
+        {
+          "command": "sysml.diagrams.resetLayout",
+          "when": "webviewId == 'sysml.documentDiagram' && sysmlHasLayout",
+          "group": "layout@2"
         }
       ],
       "explorer/context": [
@@ -776,6 +807,12 @@
           "type": "boolean",
           "default": true,
           "description": "Draw a small semicircle where a line crosses another line (SysML v2 clause 8.2.3.1)."
+        },
+        "sysml.diagrams.snapGrid": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0,
+          "description": "Grid, in pixels, that nodes snap to when dragged in a diagram (0: no snapping; hold Alt while dragging to place freely)."
         },
         "sysml.diagrams.showInheritedFeatures": {
           "type": "boolean",

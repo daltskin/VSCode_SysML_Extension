@@ -39,6 +39,9 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; -webkit-user-select: none; }
 #stage svg { display: block; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18); }
 #stage .sysml-node, #stage .sysml-port { cursor: pointer; }
+#stage.movable .sysml-node[data-movable] { cursor: move; }
+#stage .sysml-dragging { opacity: 0.85; }
+#stage svg.sysml-drag-active .sysml-edge { opacity: 0.25; }
 #probe { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
 </style>
 <style nonce="${nonce}" data-sysml="base"></style>
@@ -54,6 +57,8 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 <button id="actual" title="Zoom to 100%">100%</button>
 <button id="export-svg" title="Export as SVG with the current stylesheet">Export SVG</button>
 <button id="export-png" title="Export as PNG (2×)">Export PNG</button>
+<span class="separator"></span>
+<button id="reset-layout" title="Forget the positions placed by hand and lay the view out again" disabled>Reset Layout</button>
 <span id="status"></span>
 </div>
 <div id="viewport"><div id="stage"></div></div>

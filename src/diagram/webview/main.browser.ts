@@ -4,7 +4,8 @@
  * extension host sends, and handles pan/zoom, selection, navigation and export.
  */
 
-import type { ElkLike } from '../layout/layout';
+import type { ElkLike, LaidOutDiagram, LaidOutNode } from '../layout/layout';
+import { isMovable, snapshotPositions, type ViewPositions } from '../layout/positions';
 import { metricsFromProperties } from '../layout/metrics';
 import { renderDiagram } from '../pipeline';
 import type { HostMessage, WebviewMessage } from '../protocol';
@@ -31,7 +32,16 @@ const styleElements = [...document.querySelectorAll<HTMLStyleElement>('style[dat
 let view: ViewState = (vscode.getState() as ViewState | undefined) ?? { x: 0, y: 0, k: 1 };
 let css: readonly string[] = [];
 let themeClass = 'sysml-theme-document';
-let current: { graph: DiagramGraph; lineJumps: boolean } | undefined;
+interface Current {
+    graph: DiagramGraph;
+    lineJumps: boolean;
+    snapGrid: number;
+    positions?: ViewPositions;
+    movable: boolean;
+}
+let current: Current | undefined;
+/** The last layout drawn: positions of every node, for saving after a drag. */
+let laidOut: LaidOutDiagram | undefined;
 let selectedId: string | undefined;
 let renderToken = 0;
 
@@ -58,19 +68,22 @@ function fit(): void {
     applyView();
 }
 
-async function render(graph: DiagramGraph, lineJumps: boolean, preserveView: boolean): Promise<void> {
+async function render(next: Current, preserveView: boolean): Promise<void> {
     const token = ++renderToken;
-    current = { graph, lineJumps };
+    current = next;
+    const { graph, lineJumps, positions } = next;
     probe.setAttribute('class', `sysml-diagram ${themeClass}`);
     const computed = getComputedStyle(probe);
     const metrics = metricsFromProperties(property => computed.getPropertyValue(property));
     try {
         const result = await renderDiagram(graph, {
-            elk, measurer: new CanvasMeasurer(probe), metrics, lineJumps, svg: { classes: [themeClass] },
+            elk, measurer: new CanvasMeasurer(probe), metrics, lineJumps, positions, svg: { classes: [themeClass] },
         });
         if (token !== renderToken) return;
         const firstRender = !svgElement();
         stage.innerHTML = result.svg;
+        laidOut = result.layout;
+        markMovable(next);
         if (selectedId) select(selectedId, false);
         if (firstRender || !preserveView) fit(); else applyView();
         status.textContent = '';
@@ -153,10 +166,13 @@ window.addEventListener('message', event => {
             css = message.css;
             themeClass = message.themeClass;
             styleElements.forEach((element, i) => { element.textContent = css[i] ?? ''; });
-            if (current) void render(current.graph, current.lineJumps, true);
+            if (current) void render(current, true);
             break;
         case 'render':
-            void render(message.graph, message.settings.lineJumps, message.preserveView);
+            void render({
+                graph: message.graph, lineJumps: message.settings.lineJumps, snapGrid: message.settings.snapGrid,
+                positions: message.positions, movable: message.movable,
+            }, message.preserveView);
             break;
         case 'reveal': {
             // The editor's element, else the nearest owner the diagram shows.
@@ -178,6 +194,10 @@ window.addEventListener('message', event => {
 });
 
 stage.addEventListener('click', event => {
+    if (suppressClick) {
+        suppressClick = false;
+        return;
+    }
     const elementId = elementAt(event.target);
     select(elementId, false);
     if (elementId) post({ type: 'openElement', elementId });
@@ -212,6 +232,107 @@ viewport.addEventListener('wheel', event => {
     }
     applyView();
 }, { passive: false });
+
+// ---------------------------------------------------------------- moving nodes
+
+/**
+ * Marks the nodes that can be dragged, and gives the diagram's context menu
+ * (package.json webview/context) what it needs: which node was clicked and
+ * whether the view or the node has positions placed by hand.
+ */
+function markMovable(state: Current): void {
+    stage.classList.toggle('movable', state.movable);
+    const pinned = state.positions?.nodes ?? {};
+    document.body.setAttribute('data-vscode-context', JSON.stringify({
+        sysmlHasLayout: Object.keys(pinned).length > 0, preventDefaultContextMenuItems: true,
+    }));
+    resetButton.disabled = !Object.keys(pinned).length;
+    if (!laidOut) return;
+    const movable = new Set<string>();
+    const visit = (node: LaidOutNode, parent?: LaidOutNode): void => {
+        if (isMovable(node, parent)) movable.add(node.node.id);
+        node.children.forEach(child => visit(child, node));
+    };
+    laidOut.nodes.forEach(node => visit(node));
+    for (const group of stage.querySelectorAll<SVGGElement>('g.sysml-node[data-id]')) {
+        const id = group.getAttribute('data-id') ?? '';
+        group.setAttribute('data-vscode-context', JSON.stringify({ webviewSection: 'node', nodeId: id, sysmlPinned: id in pinned }));
+        if (state.movable && movable.has(id)) group.setAttribute('data-movable', '');
+    }
+}
+
+let suppressClick = false;
+let move: {
+    pointerId: number; group: SVGGElement; nodeId: string;
+    /** The node's position relative to its parent before the drag. */
+    origin: { x: number; y: number };
+    x: number; y: number; dx: number; dy: number; moving: boolean;
+} | undefined;
+
+/** A node's top-left corner relative to its parent's (or the frame's), as positions are kept. */
+function relativePosition(layout: LaidOutDiagram, nodeId: string): { x: number; y: number } | undefined {
+    const find = (nodes: readonly LaidOutNode[], origin: { x: number; y: number }): { x: number; y: number } | undefined => {
+        for (const node of nodes) {
+            if (node.node.id === nodeId) return { x: node.box.x - origin.x, y: node.box.y - origin.y };
+            const inside = find(node.children, node.box);
+            if (inside) return inside;
+        }
+        return undefined;
+    };
+    return find(layout.nodes, layout.frame.box);
+}
+
+stage.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !current?.movable || !laidOut) return;
+    const group = (event.target as Element | null)?.closest?.('g.sysml-node[data-movable]') as SVGGElement | null;
+    if (!group) return;
+    event.stopPropagation();
+    const nodeId = group.getAttribute('data-id') ?? '';
+    const origin = relativePosition(laidOut, nodeId);
+    if (!origin) return;
+    move = { pointerId: event.pointerId, group, nodeId, origin, x: event.clientX, y: event.clientY, dx: 0, dy: 0, moving: false };
+});
+stage.addEventListener('pointermove', event => {
+    if (!move || event.pointerId !== move.pointerId) return;
+    const dx = (event.clientX - move.x) / view.k;
+    const dy = (event.clientY - move.y) / view.k;
+    if (!move.moving && Math.hypot(dx, dy) * view.k < 4) return;
+    if (!move.moving) {
+        move.moving = true;
+        stage.setPointerCapture(event.pointerId);
+        move.group.classList.add('sysml-dragging');
+        svgElement()?.classList.add('sysml-drag-active');
+    }
+    // The node's new corner snaps to the grid (Alt: no snapping).
+    const grid = event.altKey ? 0 : current?.snapGrid ?? 0;
+    const snapped = (value: number): number => grid > 0 ? Math.round(value / grid) * grid : Math.round(value);
+    move.dx = snapped(move.origin.x + dx) - move.origin.x;
+    move.dy = snapped(move.origin.y + dy) - move.origin.y;
+    move.group.setAttribute('transform', `translate(${move.dx} ${move.dy})`);
+});
+const endMove = (event: PointerEvent): void => {
+    if (!move || event.pointerId !== move.pointerId) return;
+    const done = move;
+    move = undefined;
+    if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    if (!done.moving || !laidOut || !current) return;
+    suppressClick = true;
+    done.group.classList.remove('sysml-dragging');
+    if (!done.dx && !done.dy) {
+        done.group.removeAttribute('transform');
+        svgElement()?.classList.remove('sysml-drag-active');
+        return;
+    }
+    // Every node's position is saved, so the rest of the view stays where it is.
+    const positions = snapshotPositions(laidOut, { [done.nodeId]: { x: done.dx, y: done.dy } });
+    post({ type: 'savePositions', positions });
+    void render({ ...current, positions }, true);
+};
+stage.addEventListener('pointerup', endMove);
+stage.addEventListener('pointercancel', endMove);
+
+const resetButton = document.getElementById('reset-layout') as HTMLButtonElement;
+resetButton.addEventListener('click', () => post({ type: 'resetLayout' }));
 
 let drag: { x: number; y: number; vx: number; vy: number } | undefined;
 viewport.addEventListener('pointerdown', event => {

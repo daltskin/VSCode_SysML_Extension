@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import type { LspModelProvider } from '../../providers/lspModelProvider';
+import { LayoutStore } from './layoutStore';
 import { WorkspaceModel } from './workspaceModel';
 
 export type DiagramTheme = 'document' | 'omg-spec' | 'dark' | 'auto';
@@ -14,6 +15,8 @@ export interface HostSettings {
     readonly stylesheet: string;
     readonly lineJumps: boolean;
     readonly showInherited: boolean;
+    /** Grid that dragged nodes snap to, in px; 0 for none. */
+    readonly snapGrid: number;
 }
 
 export interface DiagramStyles {
@@ -23,6 +26,7 @@ export interface DiagramStyles {
 
 export class DiagramHost implements vscode.Disposable {
     readonly model: WorkspaceModel;
+    readonly layouts = new LayoutStore();
 
     constructor(
         readonly extensionUri: vscode.Uri,
@@ -39,6 +43,7 @@ export class DiagramHost implements vscode.Disposable {
             stylesheet: config.get<string>('stylesheet', '').trim(),
             lineJumps: config.get<boolean>('lineJumps', true),
             showInherited: config.get<boolean>('showInheritedFeatures', true),
+            snapGrid: Math.max(0, config.get<number>('snapGrid', 10)),
         };
     }
 
@@ -86,5 +91,6 @@ export class DiagramHost implements vscode.Disposable {
 
     dispose(): void {
         this.model.dispose();
+        this.layouts.dispose();
     }
 }

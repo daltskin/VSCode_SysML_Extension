@@ -14,6 +14,7 @@ Open one from the **SysML Diagrams** tree in the Explorer, or with **SysML: Open
 - **Click** an element to go to its source. **Double-click** opens its standard view in the same tab (**Ctrl/Cmd+double-click**: a new tab). **Back/Forward**: toolbar arrows, **Alt+←/→** (macOS: Ctrl+- / Ctrl+Shift+-) or the mouse's back and forward buttons.
 - **Following the editor**: the element at the cursor is selected in open diagrams (or its nearest owner the diagram shows).
 - **Create View…** (editor context menu, the light bulb on a package, part, action or state, or the tree): asks for the kind (the element's standard view first) and a name, inserts `view 'Name' : InterconnectionView { expose X; }` as the last member of the element's package, and opens it.
+- **Placing nodes by hand**: drag a node to move it; it snaps to a 10 px grid (`sysml.diagrams.snapGrid`, hold **Alt** to place freely). The positions of all nodes of the view are saved in a layout file beside the model, `Camera.sysml` → `Camera.sysml.layout.json` (the file that declares the view, or for an automatic view the element it shows), so they can be committed and the view looks the same for everyone. When the model changes, placed nodes stay where they are; a new element takes its automatic place, or the nearest free place beside its neighbours. A node dragged beyond its parent's edge makes the parent grow; swimlanes stay side by side. Edges whose ends moved are routed again with right angles around the nodes (`layout/orthogonalRouter.ts`), with line jumps where they cross. **Reset Layout** (toolbar, context menu or command palette) forgets the view's positions; **Reset Position** (a node's context menu) forgets one node's.
 - **Errors** reported by the language server mark their element in red (`sysml-has-error`).
 - **Title block** (Table 25, note to "Nested View"): metadata with values on a view is shown bottom right, `Label: value`, e.g.
 
@@ -45,7 +46,7 @@ sysml/model ─► model/ ─► views/ ─► layout/ ─► notation/scene ─
 | `model/` | `ModelIndex`: elements keyed by qualified name, typing, specialization, subsetting, redefinition, inherited features, connections and flows. |
 | `views/` | `ViewSpec` (declared `view` usages and the automatic views of Table 34) and the view builders that produce a `DiagramGraph`. Every node, compartment, port and edge carries its graphical BNF production name. |
 | `notation/` | `catalogue.ts` (production → shape, corners, dashing, markers), `labels.ts` (name compartments and compartment rows in textual notation), `scene.ts` (graph + layout → scene). Notation is decided here and only here. |
-| `layout/` | Text measurement, ELK layered layout with ports and nesting, orthogonal routing, line jumps (8.2.3.1). |
+| `layout/` | Text measurement, ELK layered layout with ports and nesting, orthogonal routing, line jumps (8.2.3.1); positions placed by hand (`positions.ts`, `pinned.ts`) and the router for edges around them (`orthogonalRouter.ts`). |
 | `render/` | Scene → SVG. Geometry, dashing, classes and `data-*` attributes only, no colours or fonts. |
 | `host/` | VS Code side: one `DiagramPanel` per view, workspace model, settings, commands. |
 | `webview/` | Browser side, bundled by `esbuild.diagram.mjs` to `media/diagram-v2/renderer.js`: measures text with the fonts the CSS gives, lays out, renders, pan/zoom, export. |
@@ -82,6 +83,7 @@ read before layout. Exported SVG embeds the active stylesheets.
 | Command | What it does |
 |---|---|
 | `npm run test:unit` | Includes `diagramNotation.test.ts` (one test per specification table row, against fixtures) and `diagramLayout.test.ts` (layout properties, SVG/CSS separation, BNF coverage). |
+| (in `npm run test:unit`) | `diagramPositions.test.ts`: every node of every fixture dragged in turn keeps a well-formed layout (no overlaps, children inside parents, orthogonal edges that start and end on their ends and pass through no other node), new nodes find a free place, parents grow, swimlanes stay packed, line jumps at the real crossings, deterministic output, the layout file format. |
 | (in `npm run test:unit`) | `diagramWorkflow.test.ts`: the diagram tree, the element at a cursor, Create View text, Back/Forward, error marking, metadata values. |
 | `SYSML_TEST_FILES=diagramWorkflowIntegration.test.js npm test` | In a real VS Code: commands, a panel per view, drill-down with Back/Forward, the Create View code action. |
 | `npm run test:diagram-themes` | Runs the webview in Chromium/Edge: every theme keeps the notation, a user stylesheet changes measured sizes, export embeds CSS. |

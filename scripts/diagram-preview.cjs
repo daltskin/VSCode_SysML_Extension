@@ -62,6 +62,7 @@ const { ModelIndex } = requireOut('model/modelIndex.js');
 const { declaredViews, automaticView, parseViewId, VIEW_KIND_TITLES } = requireOut('views/viewSpec.js');
 const { buildDiagramGraph } = requireOut('pipeline.js');
 const { webviewHtml } = requireOut('host/webviewHtml.js');
+const { parseLayoutFile, serializeLayoutFile, withViewPositions, withoutNode, LAYOUT_FILE_SUFFIX } = requireOut('layout/positions.js');
 
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.map': 'application/json' };
 
@@ -76,6 +77,17 @@ async function main() {
         const models = [];
         for (const file of files) models.push(await session.model(file, ['elements', 'relationships', 'diagnostics']));
         return new ModelIndex(models, files.map(file => file), files.map(file => fs.readFileSync(file, 'utf8')));
+    }
+
+    /** The layout file beside the file that declares the view (layout/positions.ts). */
+    function layoutFileFor(index, viewId) {
+        const auto = /^auto:[A-Za-z]+:(.*)$/.exec(viewId);
+        const element = index.get(auto ? auto[1] : viewId);
+        return element && element.uri ? `${element.uri.replace(/^file:\/\//, '')}${LAYOUT_FILE_SUFFIX}` : undefined;
+    }
+
+    function readLayout(file) {
+        return fs.existsSync(file) ? parseLayoutFile(fs.readFileSync(file, 'utf8')) : parseLayoutFile('{}');
     }
 
     function styles(theme) {
@@ -130,7 +142,9 @@ async function main() {
       fetch('/api/diagram?' + params.toString()).then(r => r.json()).then(data => {
         if (data.error) { document.getElementById('status').textContent = data.error; return; }
         window.postMessage({ type: 'styles', css: data.styles.css, themeClass: data.styles.themeClass }, '*');
-        window.postMessage({ type: 'render', graph: data.graph, settings: { lineJumps: params.get('lineJumps') !== 'false' }, preserveView: false }, '*');
+        window.postMessage({ type: 'render', graph: data.graph, positions: data.positions, movable: !!data.layoutFile,
+          settings: { lineJumps: params.get('lineJumps') !== 'false', snapGrid: 10 }, preserveView: !!api.rendered }, '*');
+        api.rendered = true;
         document.title = data.title;
         window.postMessage({ type: 'history', canGoBack: history.length > 1, canGoForward: true }, '*');
       });
@@ -145,6 +159,10 @@ async function main() {
       history.back();
     } else if (message.type === 'forward') {
       history.forward();
+    } else if (message.type === 'savePositions' || message.type === 'resetLayout') {
+      fetch('/api/positions?' + params.toString(), { method: 'POST', body: JSON.stringify(message) }).then(() => {
+        if (message.type === 'resetLayout') api.postMessage({ type: 'ready' });
+      });
     } else if (message.type === 'exported') {
       const a = document.createElement('a');
       a.href = message.format === 'svg' ? URL.createObjectURL(new Blob([message.data], { type: 'image/svg+xml' })) : message.data;
@@ -170,7 +188,27 @@ async function main() {
                     return;
                 }
                 const graph = buildDiagramGraph(index, view, { showInherited: url.searchParams.get('inherited') !== 'false', maxRows: 0 });
-                send(response, 200, 'application/json', JSON.stringify({ title: view.name, styles: styles(theme), graph }));
+                const file = layoutFileFor(index, view.id);
+                const positions = file ? readLayout(file).views[view.id] : undefined;
+                send(response, 200, 'application/json', JSON.stringify({ title: view.name, styles: styles(theme), graph, positions, layoutFile: file }));
+                return;
+            }
+            if (url.pathname === '/api/positions' && request.method === 'POST') {
+                const body = await new Promise(resolve => {
+                    let text = '';
+                    request.on('data', chunk => { text += chunk; });
+                    request.on('end', () => resolve(JSON.parse(text)));
+                });
+                const id = url.searchParams.get('id') || '';
+                const file = layoutFileFor(await loadIndex(), id);
+                if (file) {
+                    const layout = readLayout(file);
+                    const next = body.type === 'savePositions' ? withViewPositions(layout, id, body.positions)
+                        : withViewPositions(layout, id, body.nodeId && layout.views[id] ? withoutNode(layout.views[id], body.nodeId) : undefined);
+                    if (Object.keys(next.views).length) fs.writeFileSync(file, serializeLayoutFile(next));
+                    else if (fs.existsSync(file)) fs.unlinkSync(file);
+                }
+                send(response, 204, 'text/plain', '');
                 return;
             }
             if (url.pathname === '/api/drill') {
