@@ -11,12 +11,13 @@
 import type { ElkExtendedEdge, ElkLabel, ElkNode, ElkPort } from 'elkjs/lib/elk-api';
 import { type TextLine, type TextMeasurer } from '../notation/text';
 import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode, GraphPort, PortSide } from '../views/graph';
+import { layoutLanes, type LaneLayout } from './laneLayout';
 import { findLineJumps, type LineJump } from './lineJumps';
 import { routeOverlayEdge } from './overlayRouter';
 
 /** Room an end marker takes on an edge before its first bend. */
 const MARKER_CLEARANCE = 16;
-import { blockHeight, blockWidth, measureLines, measureNode, type MeasuredLine, type NodeMeasure } from './measure';
+import { blockHeight, blockWidth, measureLines, measureNode, symbolSize, type MeasuredLine, type NodeMeasure } from './measure';
 import type { LayoutMetrics } from './metrics';
 
 export interface ElkLike {
@@ -40,6 +41,8 @@ export interface LaidOutNode {
     readonly measure: NodeMeasure;
     readonly children: readonly LaidOutNode[];
     readonly ports: readonly LaidOutPort[];
+    /** Name of a symbol (fork1, decision1), outside it (Table 15). */
+    readonly label?: { readonly box: Box; readonly lines: readonly MeasuredLine[] };
 }
 
 export interface LaidOutLabel {
@@ -103,6 +106,27 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
     const groupPortId = (group: string): string => `${group}#anchor`;
     const endpoints = new Set(graph.edges.flatMap(edge => [edge.source, edge.target]));
     const portLabelHeight = Math.ceil(measurer.lineHeight('port-label'));
+    /** Hidden edges that order the regions of a parallel state; never drawn. */
+    const regionEdges: ElkExtendedEdge[] = [];
+
+    // Swimlanes (laneLayout.ts): a lane container is a fixed box for ELK; its
+    // lanes, their nodes and the edges among them are placed by layoutLanes.
+    const laneContainerOf = new Map<string, string>();
+    const collectLanes = (node: GraphNode, container?: string): void => {
+        const inside = node.lanes ? node.id : container;
+        if (container) laneContainerOf.set(node.id, container);
+        for (const port of node.ports) if (container) laneContainerOf.set(port.id, container);
+        node.children.forEach(child => collectLanes(child, inside));
+    };
+    graph.nodes.forEach(node => collectLanes(node));
+    const laneEdge = (edge: GraphEdge): string | undefined => laneContainerOf.get(edge.source) ?? laneContainerOf.get(edge.target);
+    const laneLayouts = new Map<string, LaneLayout>();
+    const ownerOfPort = new Map<string, string>();
+    const collectPortOwners = (node: GraphNode): void => {
+        for (const port of node.ports) ownerOfPort.set(port.id, node.id);
+        node.children.forEach(collectPortOwners);
+    };
+    graph.nodes.forEach(collectPortOwners);
     /** Width of the bar of a port with nested ports (Table 9 "Part with Ports"): room for its vertical label. */
     const barWidth = Math.max(metrics.portSize, portLabelHeight + 6);
     const root: ElkNode = {
@@ -131,12 +155,29 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
             'elk.padding': '[top=0,left=0,bottom=0,right=0]',
         },
         children: graph.nodes.map(toElkNode),
-        edges: graph.edges.filter(edge => !edge.overlay).map(toElkEdge),
+        edges: graph.edges.filter(edge => !edge.overlay && !laneEdge(edge)).map(toElkEdge),
     };
+    root.edges = [...root.edges ?? [], ...regionEdges];
 
     function toElkNode(node: GraphNode): ElkNode {
         const measure = measureNode(node, measurer, metrics);
         measures.set(node.id, measure);
+        if (node.lanes) return laneContainer(node, measure);
+        if (symbolSize(node)) {
+            // A symbol keeps its size; its name is a label above it, which ELK keeps clear of edges.
+            return {
+                id: node.id,
+                width: measure.width,
+                height: measure.height,
+                layoutOptions: { 'elk.nodeSize.constraints': '', 'elk.nodeLabels.placement': 'OUTSIDE V_TOP H_CENTER' },
+                labels: measure.header.length ? [{
+                    id: `${node.id}#label`,
+                    text: node.header.map(lineText).join('\n'),
+                    width: Math.ceil(blockWidth(measure.header)),
+                    height: blockHeight(measure.header),
+                }] : [],
+            };
+        }
         const compound = node.children.length > 0;
         // Labels inside the node sit below their port (Table 9): room beside and below the ports.
         const inside = node.ports.filter(port => port.labelInside && !port.ports.length);
@@ -184,7 +225,62 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
             ],
             children: node.children.map(toElkNode),
         };
+        if (node.regions) {
+            // Regions one after the other along the flow: hidden edges keep them in consecutive layers.
+            node.children.slice(1).forEach((child, i) => regionEdges.push({
+                id: `${node.id}#region${i}`, sources: [node.children[i].id], targets: [child.id],
+            }));
+        }
         return elk;
+    }
+
+    /** A lane container: its size from the lane layout, its lanes and their contents left out of ELK. */
+    function laneContainer(node: GraphNode, measure: NodeMeasure): ElkNode {
+        const lanes = node.children.map(lane => {
+            const laneMeasure = measureNode(lane, measurer, metrics);
+            measures.set(lane.id, laneMeasure);
+            return {
+                id: lane.id,
+                headerWidth: laneMeasure.width,
+                headerHeight: laneMeasure.headerHeight,
+                nodes: lane.children.map(child => {
+                    const childMeasure = measureNode(child, measurer, metrics);
+                    measures.set(child.id, childMeasure);
+                    return { id: child.id, width: childMeasure.width, height: childMeasure.height };
+                }),
+            };
+        });
+        const endOf = (id: string): string => ownerOfPort.get(id) ?? id;
+        const edges = graph.edges.filter(edge => laneEdge(edge) === node.id).map(edge => {
+            const measured = edge.labels.map(label => measureLines(measurer, label.lines));
+            edgeLabels.set(edge.id, measured);
+            return {
+                id: edge.id, source: endOf(edge.source), target: endOf(edge.target),
+                labels: measured.map(lines => ({ width: Math.ceil(blockWidth(lines)) + 4, height: blockHeight(lines) })),
+            };
+        });
+        const layout = layoutLanes(lanes, edges, {
+            top: measure.headerHeight,
+            padding: metrics.nestedPadding,
+            lanePadding: metrics.nestedPadding,
+            rowGap: Math.max(36, Math.round(metrics.layerSpacing * 0.9)),
+            nodeGap: metrics.nodeSpacing / 2,
+            edgeSpacing: metrics.edgeSpacing + 4,
+            minWidth: measure.width,
+        });
+        laneLayouts.set(node.id, layout);
+        return {
+            id: node.id,
+            width: layout.width,
+            height: layout.height,
+            layoutOptions: {
+                'elk.nodeSize.constraints': node.ports.length ? 'MINIMUM_SIZE PORTS' : 'MINIMUM_SIZE',
+                'elk.nodeSize.minimum': `(${layout.width},${layout.height})`,
+                'elk.portConstraints': 'FIXED_SIDE',
+                'elk.portLabels.placement': 'OUTSIDE',
+            },
+            ports: elkPortsOf(node, false),
+        };
     }
 
     /**
@@ -360,7 +456,14 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         const elkPort = (id: string): ElkPort | undefined => elk?.ports?.find(p => p.id === id);
         const ports = node.ports.map(port => laidOutPort(port, elkPort, box));
         const measure = measures.get(node.id) ?? measureNode(node, measurer, metrics);
-        return { node, box, measure, children: node.children.map(laidOutNode), ports };
+        const elkLabel = elk?.labels?.[0];
+        const label = elkLabel && measure.header.length ? {
+            box: { ...shift(elkLabel), width: elkLabel.width ?? 0, height: elkLabel.height ?? 0 },
+            lines: measure.header,
+        } : undefined;
+        const lanes = laneLayouts.get(node.id);
+        const children = lanes ? node.children.map(lane => laneNode(lane, lanes, origin)) : node.children.map(laidOutNode);
+        return { node, box, measure, children, ports, ...(label ? { label } : {}) };
     };
     const laidOutPort = (port: GraphPort, elkPort: (id: string) => ElkPort | undefined, node: Box): LaidOutPort => {
         const lines = portLabels.get(port.id) ?? [];
@@ -404,9 +507,64 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
                     : { x: box.x + box.width + gap, y: box.y + box.height, width, height };
         return { port, box, side: port.side, label: { box: labelBox, lines }, ports: [] };
     };
+    /** A lane and its nodes, placed by the lane layout relative to the container's origin. */
+    const laneNode = (lane: GraphNode, layout: LaneLayout, origin: Point): LaidOutNode => {
+        const at = (box: Box | undefined): Box => box
+            ? { x: origin.x + box.x, y: origin.y + box.y, width: box.width, height: box.height }
+            : { x: origin.x, y: origin.y, width: 0, height: 0 };
+        const leaf = (child: GraphNode): LaidOutNode => {
+            const box = at(layout.nodes.get(child.id));
+            return {
+                node: child, box, measure: measures.get(child.id) ?? measureNode(child, measurer, metrics),
+                children: [], ports: sidePorts(child, box),
+            };
+        };
+        return {
+            node: lane, box: at(layout.lanes.get(lane.id)), measure: measures.get(lane.id) ?? measureNode(lane, measurer, metrics),
+            children: lane.children.map(leaf), ports: [],
+        };
+    };
+    /** Pins of a node placed by the lane layout: evenly along their side, straddling it. */
+    const sidePorts = (node: GraphNode, box: Box): LaidOutPort[] => {
+        const result: LaidOutPort[] = [];
+        for (const side of ['left', 'right', 'top', 'bottom'] as const) {
+            const ports = node.ports.filter(port => port.side === side);
+            ports.forEach((port, i) => {
+                const size = metrics.portSize;
+                const t = (i + 1) / (ports.length + 1);
+                const vertical = side === 'left' || side === 'right';
+                const cx = vertical ? (side === 'left' ? box.x : box.x + box.width) : box.x + t * box.width;
+                const cy = vertical ? box.y + t * box.height : (side === 'top' ? box.y : box.y + box.height);
+                const portBox = { x: cx - size / 2, y: cy - size / 2, width: size, height: size };
+                const lines = measureLines(measurer, port.label);
+                const labelBox = lines.length ? {
+                    x: side === 'left' ? portBox.x - 3 - blockWidth(lines) : portBox.x + size + 3,
+                    y: portBox.y - blockHeight(lines), width: Math.ceil(blockWidth(lines)), height: blockHeight(lines),
+                } : undefined;
+                result.push({ port, box: portBox, side, label: labelBox && { box: labelBox, lines }, ports: [] });
+            });
+        }
+        return result;
+    };
     const nodes = graph.nodes.map(laidOutNode);
 
     const edges: LaidOutEdge[] = graph.edges.map(edge => {
+        const container = laneEdge(edge);
+        const laneRoute = container ? laneLayouts.get(container)?.edges.get(edge.id) : undefined;
+        if (container) {
+            const elk = elkById.get(container);
+            const at = (p: Point): Point => shift({ x: (elk?.x ?? 0) + p.x, y: (elk?.y ?? 0) + p.y });
+            const measured = edgeLabels.get(edge.id) ?? [];
+            return {
+                edge,
+                points: (laneRoute?.points ?? []).map(at),
+                labels: edge.labels.map((label, i) => {
+                    const box = laneRoute?.labels[i] ?? { x: 0, y: 0, width: 0, height: 0 };
+                    return { label, box: { ...box, ...at(box) }, lines: measured[i] ?? [] };
+                }),
+                jumps: [],
+            };
+        }
         const overlay = overlayRoutes.get(edge.id);
         if (overlay) {
             return {
@@ -467,6 +625,7 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
     const moveBox = (b: Box): Box => ({ ...b, ...moved(b) });
     const moveNode = (n: LaidOutNode): LaidOutNode => ({
         ...n, box: moveBox(n.box), children: n.children.map(moveNode), ports: n.ports.map(movePort),
+        ...(n.label ? { label: { ...n.label, box: moveBox(n.label.box) } } : {}),
     });
     const movePort = (p: LaidOutPort): LaidOutPort => ({
         ...p, box: moveBox(p.box), label: p.label && { ...p.label, box: moveBox(p.label.box) }, ports: p.ports.map(movePort),

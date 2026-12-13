@@ -169,7 +169,7 @@ export function viewFrame(index: ModelIndex, view: ViewSpec): ViewFrame {
 /** Edge production of each kind of connection (Table 11, 12, 14). */
 export const CONNECTION_PRODUCTIONS: Readonly<Record<ModelConnection['kind'], Production | undefined>> = {
     connection: 'connection-graphical', interface: 'interface-connection', flow: 'flow', binding: 'binding-connection',
-    succession: undefined, transition: undefined, allocation: undefined,
+    succession: undefined, transition: undefined, entryTransition: undefined, allocation: undefined,
 };
 
 /** `«connection»` over `name : Def` in the middle of a named or typed connection (Table 11). */

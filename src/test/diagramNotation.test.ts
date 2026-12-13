@@ -459,3 +459,155 @@ suite('Diagram notation conformance: Table 25 (Diagrams)', () => {
         }
     });
 });
+
+suite('Diagram notation conformance: Table 15 (Actions)', () => {
+    test('Action with Graphical Compartment showing standard action flow view, p. 88', async () => {
+        const r = await renderFixture('t15-action-graphical-compartment');
+        assert.strictEqual(r.scene.frame.tab, '«view» fig : ActionFlowView');
+        const action1 = r.node('action1');
+        assert.deepStrictEqual(texts(action1.header), ['«action»', 'action1 : Action1']);
+        assert.strictEqual(action1.corner, 'rounded', 'an action usage has rounded corners');
+        assert.deepStrictEqual(action1.compartments, [], 'subactions are drawn, not listed');
+        for (const name of ['action2', 'action3']) {
+            const child = r.node(name);
+            assert.strictEqual(child.parentId, action1.id);
+            assert.ok(inside(child.box, action1.box), `${name} lies in the action flow compartment`);
+        }
+        assert.deepStrictEqual(texts(r.node('action2').header), ['«action»', 'action2 : Action2']);
+        // Parameters are pins on the boundary: in left, out right.
+        for (const [pin, owner, side] of [
+            ['action1.input1', action1, 'left'], ['action1.output1', action1, 'right'],
+            ['action2.input2', r.node('action2'), 'left'], ['action2.output2', r.node('action2'), 'right'],
+        ] as const) {
+            const port = r.port(pin);
+            assert.strictEqual(port.side, side, `${pin} sits on the ${side}`);
+            assert.strictEqual(port.production, `param-${side[0]}`);
+            const edgeX = side === 'left' ? owner.box.x : owner.box.x + owner.box.width;
+            assert.ok(Math.abs(port.box.x + port.box.width / 2 - edgeX) <= 1, `${pin} straddles the boundary`);
+        }
+        const flow = r.edge('flow', 'action2.output2', 'action3.input3');
+        assert.strictEqual(flow.line, 'solid');
+        assert.strictEqual(flow.targetMarker, 'arrow-filled');
+        for (const [source, target] of [['action1.input1', 'action2.input2'], ['action3.output3', 'action1.output1']]) {
+            const binding = r.edge('binding-connection', source, target);
+            assert.deepStrictEqual(binding.labels, ['=']);
+            assert.strictEqual(binding.targetMarker, 'none');
+        }
+    });
+
+    test('Actions with and without Conditional Succession, p. 91', async () => {
+        const r = await renderFixture('t15-conditional-succession');
+        const guarded = r.edge('aflow-succession', 'action1', 'action2');
+        assert.strictEqual(guarded.line, 'dashed', 'a succession is dashed');
+        assert.strictEqual(guarded.targetMarker, 'arrow-open');
+        assert.deepStrictEqual(guarded.labels, ['[guard1]']);
+        const plain = r.edge('aflow-succession', 'action3', 'action4');
+        assert.deepStrictEqual(plain.labels, [], 'an unconditional succession has no label');
+        assert.ok(!r.scene.nodes.some(node => node.id.endsWith('guard1')), 'attributes are not action flow nodes');
+    });
+
+    test('Actions with Control Nodes, p. 92', async () => {
+        const r = await renderFixture('t15-control-nodes');
+        const symbols = Object.fromEntries(r.scene.nodes.filter(node => node.compartments.length === 0 && node.production.endsWith('-node'))
+            .map(node => [node.id.replace(/^Fixture::context\./, ''), node.production]));
+        assert.deepStrictEqual(symbols, {
+            '#start': 'start-node', 'fork1': 'fork-node', 'join1': 'join-node', 'decision1': 'decision-node',
+            'merge1': 'merge-node', '#terminate1': 'terminate-node',
+        });
+        assert.deepStrictEqual(texts(r.node('fork1').header), ['fork1'], 'a control node is named beside its symbol, without a keyword');
+        assert.deepStrictEqual(texts(r.node('#start').header), []);
+        const fork = r.node('fork1').box;
+        assert.ok(fork.height > 4 * fork.width, 'fork is a bar across the flow');
+        const sequence: [string, string][] = [
+            ['#start', 'fork1'], ['fork1', 'action1'], ['fork1', 'action2'], ['action1', 'join1'], ['action2', 'join1'],
+            ['join1', 'decision1'], ['action3', 'merge1'], ['action4', 'merge1'], ['merge1', '#terminate1'],
+        ];
+        for (const [source, target] of sequence) assert.deepStrictEqual(r.edge('aflow-succession', source, target).labels, []);
+        assert.deepStrictEqual(r.edge('aflow-succession', 'decision1', 'action3').labels, ['[guard2]']);
+        assert.deepStrictEqual(r.edge('aflow-succession', 'decision1', 'action4').labels, ['[guard1]']);
+        assert.ok(r.svg.includes('sysml-symbol--filled') && r.svg.includes('sysml-symbol-cross'), 'start is filled, terminate crossed');
+    });
+
+    test('Perform Actions Swimlanes, p. 90', async () => {
+        const r = await renderFixture('t15-swimlanes');
+        const lane1 = r.node('#lane:Fixture::part0::part1');
+        const lane2 = r.node('#lane:Fixture::part0::part2');
+        assert.deepStrictEqual(texts(lane1.header), ['«performer»', 'part0.part1']);
+        assert.deepStrictEqual(texts(lane2.header), ['«performer»', 'part0.part2']);
+        assert.strictEqual(lane1.dashed, true, 'a swimlane is dashed');
+        assert.strictEqual(r.node('action1').parentId, lane1.id);
+        assert.strictEqual(r.node('action4').parentId, lane1.id);
+        assert.strictEqual(r.node('action2').parentId, lane2.id);
+        assert.strictEqual(r.node('action3').parentId, lane2.id);
+        // Lanes are columns side by side, edge to edge and equally tall, as in the figure.
+        assert.strictEqual(lane1.box.y, lane2.box.y);
+        assert.strictEqual(lane1.box.height, lane2.box.height, 'lanes are equally tall');
+        assert.ok(Math.abs(lane1.box.x + lane1.box.width - lane2.box.x) <= 1, 'lanes lie edge to edge');
+        for (const name of ['action1', 'action2', 'action3', 'action4']) {
+            const node = r.node(name);
+            const lane = r.scene.nodes.find(n => n.id === node.parentId);
+            assert.ok(lane && inside(node.box, lane.box), `${name} lies in its lane`);
+        }
+        // The flow runs down: each step below the one before.
+        const order = ['#start', 'action1', 'action2', 'action3', 'action4', '#done'];
+        for (let i = 1; i < order.length; i++) {
+            assert.ok(r.node(order[i]).box.y > r.node(order[i - 1]).box.y, `${order[i]} lies below ${order[i - 1]}`);
+            const edge = r.edge('aflow-succession', order[i - 1], order[i]);
+            for (let k = 1; k < edge.points.length; k++) {
+                const [a, b] = [edge.points[k - 1], edge.points[k]];
+                assert.ok(Math.abs(a.x - b.x) < 0.5 || Math.abs(a.y - b.y) < 0.5, `${edge.id} is orthogonal`);
+            }
+        }
+        assert.ok(Math.abs(r.node('#start').box.x + r.node('#start').box.width / 2
+            - (r.node('action1').box.x + r.node('action1').box.width / 2)) < 0.5, 'a flow within a lane runs straight down');
+    });
+});
+
+suite('Diagram notation conformance: Table 17 (States)', () => {
+    test('State with entry, do and exit actions, p. 115', async () => {
+        const r = await renderFixture('t17-state-actions');
+        const state1 = r.node('state1');
+        assert.deepStrictEqual(texts(state1.header), ['«state»', 'state1 : StateDef1']);
+        assert.strictEqual(state1.corner, 'rounded');
+        assert.deepStrictEqual(compartment(state1, 'state actions'), ['entry action1', 'do action2', 'exit action3']);
+        const rows = r.graph.nodes[0].children[0].compartments[0].rows;
+        assert.deepStrictEqual(rows.map(keywords), [['entry'], ['do'], ['exit']], 'entry, do and exit are keywords');
+    });
+
+    test('State with Graphical Compartment (sequential states) and Transition, p. 115-116', async () => {
+        const r = await renderFixture('t17-composite-sequential');
+        assert.strictEqual(r.scene.frame.tab, '«view» fig : StateTransitionView');
+        const composite = r.node('compositeState1');
+        assert.deepStrictEqual(texts(composite.header), ['«state»', 'compositeState1']);
+        for (const name of ['state1', 'state2', '#start', '#done']) {
+            assert.strictEqual(r.node(name).parentId, composite.id);
+            assert.ok(inside(r.node(name).box, composite.box), `${name} lies in the state transition compartment`);
+        }
+        assert.strictEqual(r.node('#start').production, 'start-node');
+        assert.strictEqual(r.node('#done').production, 'done-node');
+        const transition = r.edge('transition', 'state1', 'state2');
+        assert.strictEqual(transition.line, 'solid');
+        assert.strictEqual(transition.targetMarker, 'arrow-open');
+        assert.deepStrictEqual(transition.labels, ['Trigger1[guard1] / action1']);
+        assert.deepStrictEqual(r.edge('transition', '#start', 'state1').labels, [], 'entry; then state1;');
+        assert.deepStrictEqual(r.edge('transition', 'state2', '#done').labels, [], 'then done;');
+        assert.ok(!r.scene.nodes.some(node => node.id.includes('#c')), 'the transition is an edge, not a node');
+    });
+
+    test('State with Graphical Compartment (parallel states), p. 115', async () => {
+        const r = await renderFixture('t17-composite-parallel');
+        const composite = r.node('compositeState2');
+        assert.deepStrictEqual(texts(composite.header), ['«state»', 'compositeState2', '«parallel»']);
+        const state1 = r.node('compositeState2.state1');
+        const state2 = r.node('compositeState2.state2');
+        assert.strictEqual(state1.parentId, composite.id);
+        assert.strictEqual(state2.parentId, composite.id);
+        assert.ok(Math.abs(state1.box.y - state2.box.y) < 1, 'regions lie side by side');
+        assert.ok(state1.box.x + state1.box.width <= state2.box.x || state2.box.x + state2.box.width <= state1.box.x, 'regions do not overlap');
+        assert.deepStrictEqual(texts(r.node('state1.1').header), ['«state»', "'state1.1'"]);
+        assert.strictEqual(r.node('state1.1').parentId, state1.id);
+        r.edge('transition', 'state1.#start', 'state1.1');
+        r.edge('transition', 'state2.#start', 'state2.1');
+        assert.ok(!r.scene.edges.some(edge => edge.source.startsWith(state1.id) && edge.target.startsWith(state2.id)), 'no transitions between regions');
+    });
+});

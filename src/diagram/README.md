@@ -128,6 +128,26 @@ Views declared inside the view (`view view1 { view view1_1 { … } }`) are drawn
 
 `render Views::asTreeDiagram` on an Interconnection View draws it as a tree General View instead.
 
+## Action Flow View (Table 15)
+
+`views/actionFlowView.ts` draws each exposed action or action definition with its graphical "action flow" compartment:
+
+- Subactions are nodes (`«action» action2 : Action2`); their parameters are pins on the boundary, `in` and `inout` left, `out` right, labelled without the direction keyword (Table 15 "Action with Parameters"). The exposed action's own parameters sit on its boundary, labelled inside.
+- `first start;`, `then done;` and `then terminate;` give the start (filled circle), done (bull's-eye) and terminate (crossed circle) symbols; `fork`/`join` are bars across the flow, `decide`/`merge` hollow diamonds, named beside the symbol when they have a name.
+- Successions are dashed with an open arrow, `[guard]` for `if g then x;`, `[else]` for `else x;`. Flows are solid with a filled arrow (dashed for a succession flow); bindings are labelled `=`.
+- Successions, flows and bindings declared in the action's definition or generals are drawn too.
+- Subactions performed by parts (`perform action0.action1;` in `part1`) are grouped in swimlanes headed `«performer» part0.part1`: dashed bands, edge to edge and equally long. A symbol joins the lane of the node it is connected to. Edges between lanes are routed after layout.
+- Not yet drawn with their own notation: send, accept, assign, if and loop actions (shown as action nodes).
+
+## State Transition View (Table 17)
+
+`views/stateTransitionView.ts` draws each exposed state or state definition with its graphical "state transition" compartment, substates nested to `stateDepth` (default 4):
+
+- A state lists `entry`, `do` and `exit` in a "state actions" compartment, keywords bold.
+- `entry; then s;` is a transition from a start symbol; a transition to `done` ends at a done symbol. `state a; then state b;` (a succession between states) is drawn as a transition.
+- Transitions are solid with an open arrow, labelled `trigger[guard] / effect`.
+- A `parallel` state shows «parallel» under its name and its substates side by side as regions, with no transitions between them.
+
 ## Language server
 
 The extension uses the fork [anwestm/sysml-v2-lsp](https://github.com/anwestm/sysml-v2-lsp)
@@ -142,6 +162,8 @@ The fork adds to `sysml/model` what the diagrams need:
 - Metadata usages in a body with their values (`metadata` on elements: `@ProjectInfo { author = "…"; }`).
 - Alias targets (`aliasTarget`).
 - State actions (`stateActions` on states, `stateAction` on their perform action usages) and transitions' `trigger`, `guard` and `effect`; transitions written after a state (`state s; accept T then t;`) and entry transitions (`entryTransition`).
+- Successions in action bodies (`first a then b;`, `then x;` after a node, `if g then x;`, `else x;`, `succession first a if g then b;`) and state bodies (`state a; then state b;`): `succession` relationships with `ownerId`, `guard` and `isElse`. Unnamed nodes are numbered by keyword (`decide#1`, `terminate#1`).
+- Parallel states (`isParallel`).
 - Filter expressions with their spaces.
 
 Still worked around in `model/modelIndex.ts`:

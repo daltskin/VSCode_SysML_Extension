@@ -189,6 +189,7 @@ function nodeGroup(
     if (laid.node.production === 'framed-view') return nestedFrameGroup(laid, metrics, nodes, ports, parentId);
     const { node, box, measure } = laid;
     const notation = CATALOGUE[node.production] as NodeNotation;
+    if (notation.shape !== 'rect') return symbolGroup(laid, notation, nodes, parentId);
     const rounded = notation.corner === 'rounded';
     const rx = rounded ? metrics.cornerRadius : 0;
     const dash = notation.dashed ? NODE_DASH : undefined;
@@ -227,6 +228,54 @@ function nodeGroup(
         'data-production': node.production,
         ...(node.elementId ? { 'data-element': node.elementId } : {}),
     }, groupItems);
+}
+
+/**
+ * A symbol of 8.2.3.17 (Table 15): start (filled circle), done (bull's-eye),
+ * terminate (circle with a cross), fork/join (filled bar), decision/merge
+ * (hollow diamond), with its name, if any, above it.
+ */
+function symbolGroup(laid: LaidOutNode, notation: NodeNotation, nodes: SceneNodeInfo[], parentId?: string): SceneGroup {
+    const { node, box } = laid;
+    const cx = round(box.x + box.width / 2);
+    const cy = round(box.y + box.height / 2);
+    const r = Math.min(box.width, box.height) / 2;
+    const items: SceneItem[] = [];
+    switch (notation.shape) {
+        case 'start':
+        case 'dot':
+            items.push({ type: 'circle', cx, cy, r: round(r), classes: ['sysml-node-shape', 'sysml-symbol--filled'] });
+            break;
+        case 'done':
+            items.push({ type: 'circle', cx, cy, r: round(r), classes: ['sysml-node-shape', 'sysml-symbol--hollow'] });
+            items.push({ type: 'circle', cx, cy, r: round(r * 0.6), classes: ['sysml-symbol-inner', 'sysml-symbol--filled'] });
+            break;
+        case 'terminate': {
+            const d = round(r * 0.7071);
+            items.push({ type: 'circle', cx, cy, r: round(r), classes: ['sysml-node-shape', 'sysml-symbol--hollow'] });
+            items.push({ type: 'path', d: `M${cx - d},${cy - d} L${cx + d},${cy + d} M${cx + d},${cy - d} L${cx - d},${cy + d}`, classes: ['sysml-symbol-cross'] });
+            break;
+        }
+        case 'bar':
+            items.push({ type: 'rect', x: box.x, y: box.y, width: box.width, height: box.height, rx: 0, classes: ['sysml-node-shape', 'sysml-symbol--filled'] });
+            break;
+        case 'diamond':
+            items.push({
+                type: 'path', classes: ['sysml-node-shape', 'sysml-symbol--hollow'],
+                d: `M${cx},${round(box.y)} L${round(box.x + box.width)},${cy} L${cx},${round(box.y + box.height)} L${round(box.x)},${cy} Z`,
+            });
+            break;
+    }
+    if (laid.label) items.push(...linesAt(laid.label.lines, laid.label.box, 'center', 0));
+    nodes.push({
+        id: node.id, production: node.production, elementId: node.elementId, corner: notation.corner,
+        dashed: notation.dashed, box, header: node.header, parentId, compartments: [],
+    });
+    return group(['sysml-node', 'sysml-symbol', `sysml-${node.production}`, `sysml-category-${notation.category}`, ...node.classes], {
+        'data-id': node.id,
+        'data-production': node.production,
+        ...(node.elementId ? { 'data-element': node.elementId } : {}),
+    }, items);
 }
 
 /** A view nested in the diagram (Table 25 "General View"): a frame with a name tab, its contents inside. */

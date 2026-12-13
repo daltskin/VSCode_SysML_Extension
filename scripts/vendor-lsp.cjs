@@ -51,5 +51,19 @@ const manifest = JSON.parse(manifestText);
 manifest.dependencies['sysml-v2-lsp'] = `file:vendor/${packed}`;
 fs.writeFileSync(manifestPath, (JSON.stringify(manifest, null, 2) + '\n').replace(/\n/g, eol));
 
+// A tarball repacked under the same version has new contents: drop the installed
+// copy and the lock's hash of the old one, or npm keeps installing the old one.
+fs.rmSync(path.join(root, 'node_modules', 'sysml-v2-lsp'), { recursive: true, force: true });
+const lockPath = path.join(root, 'package-lock.json');
+if (fs.existsSync(lockPath)) {
+    const lockText = fs.readFileSync(lockPath, 'utf8');
+    const lock = JSON.parse(lockText);
+    for (const [key, entry] of Object.entries(lock.packages ?? {})) {
+        if (key.endsWith('node_modules/sysml-v2-lsp')) delete entry.integrity;
+    }
+    const lockEol = lockText.includes('\r\n') ? '\r\n' : '\n';
+    fs.writeFileSync(lockPath, (JSON.stringify(lock, null, 2) + '\n').replace(/\n/g, lockEol));
+}
+
 run('npm install --no-audit --no-fund', root);
 console.log(`Vendored vendor/${packed}`);

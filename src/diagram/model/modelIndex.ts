@@ -49,6 +49,10 @@ export interface ModelElement {
     readonly isOrdered: boolean;
     readonly isNonunique: boolean;
     readonly direction?: Direction;
+    /** For a state's `entry`, `do` or `exit` action: which (SysML 7.18.2). */
+    readonly stateAction?: 'entry' | 'do' | 'exit';
+    /** A state declared `parallel`: its substates run concurrently (SysML 7.18.2). */
+    readonly isParallel: boolean;
     readonly multiplicity?: string;
     /** Feature value expression text after "=", e.g. "part2". */
     readonly value?: string;
@@ -75,7 +79,7 @@ export interface FeatureEntry {
 
 /** A connection-like relationship between two feature paths, e.g. `connect part2.p3 to part3.p4`. */
 export interface ModelConnection {
-    readonly kind: 'connection' | 'flow' | 'binding' | 'interface' | 'succession' | 'transition' | 'allocation';
+    readonly kind: 'connection' | 'flow' | 'binding' | 'interface' | 'succession' | 'transition' | 'entryTransition' | 'allocation';
     /** The connection usage element, when the server reports one. */
     readonly elementId?: string;
     /** The element whose features the paths are relative to. */
@@ -84,6 +88,12 @@ export interface ModelConnection {
     readonly source: string;
     readonly target: string;
     readonly itemType?: string;
+    /** Transition trigger, guard and effect; a succession's guard (as written). */
+    readonly trigger?: string;
+    readonly guard?: string;
+    readonly effect?: string;
+    /** A succession written `else x;` after a decision. */
+    readonly isElse?: boolean;
 }
 
 const NON_FEATURE_KINDS = new Set([
@@ -347,6 +357,9 @@ export class ModelIndex {
             isOrdered: attributes.ordered === true,
             isNonunique: attributes.nonunique === true,
             direction: direction === 'in' || direction === 'out' || direction === 'inout' ? direction : undefined,
+            stateAction: attributes.stateAction === 'entry' || attributes.stateAction === 'do' || attributes.stateAction === 'exit'
+                ? attributes.stateAction : undefined,
+            isParallel: attributes.isParallel === true,
             multiplicity: attributes.multiplicity === undefined ? undefined : String(attributes.multiplicity),
             value: attributes.value === undefined ? undefined : String(attributes.value),
             types: [],
@@ -426,15 +439,28 @@ export class ModelIndex {
                     : relationship.type === 'transition' ? 'transition'
                         : relationship.type === 'succession' ? 'succession'
                             : relationship.type === 'allocation' ? 'allocation'
-                                : undefined;
+                                : relationship.type === 'entryTransition' ? 'entryTransition'
+                                    : undefined;
         if (!kind || !relationship.source) return;
+        const details = {
+            ...(relationship.trigger ? { trigger: relationship.trigger } : {}),
+            ...(relationship.guard ? { guard: relationship.guard } : {}),
+            ...(relationship.effect ? { effect: relationship.effect } : {}),
+            ...(relationship.isElse ? { isElse: true } : {}),
+        };
+        if (kind === 'entryTransition') {
+            // `entry; then s;` in a state's body: from the state's start to `s`, relative to the state.
+            const state = this.bySymbolId(relationship.sourceId);
+            if (state) this.connectionList.push({ kind, contextId: state.id, name: '', source: '', target: relationship.target, ...details });
+            return;
+        }
         const element = this.bySymbolId(relationship.symbolId) ?? this.bySymbolId(relationship.sourceId);
         // A relationship with no element of its own (`bind a = b;`) belongs to the body declaring it.
         const contextId = element?.ownerId ?? element?.id ?? this.bySymbolId(relationship.ownerId)?.id;
         if (!contextId) return;
         this.connectionList.push({
             kind, elementId: element?.id, contextId, name: relationship.name ?? element?.name ?? '',
-            source: relationship.source, target: relationship.target,
+            source: relationship.source, target: relationship.target, ...details,
         });
     }
 

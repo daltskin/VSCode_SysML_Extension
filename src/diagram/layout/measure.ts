@@ -4,6 +4,7 @@
  * numbers, so text lands where the layout reserved room for it.
  */
 
+import { CATALOGUE, type NodeShape } from '../notation/catalogue';
 import { lineWidth, type TextLine, type TextMeasurer } from '../notation/text';
 import type { GraphCompartment, GraphNode } from '../views/graph';
 import type { LayoutMetrics } from './metrics';
@@ -54,7 +55,32 @@ export function blockHeight(lines: readonly MeasuredLine[]): number {
     return lines.reduce((sum, l) => sum + l.height, 0);
 }
 
+/**
+ * Sizes of the symbols of 8.2.3.17 (Table 15): start, done and terminate
+ * circles, fork/join bars across a flow running to the right, decision/merge
+ * diamonds and the n-ary connection dot.
+ */
+const SYMBOL_SIZES: Readonly<Partial<Record<NodeShape, { width: number; height: number }>>> = {
+    start: { width: 20, height: 20 },
+    done: { width: 22, height: 22 },
+    terminate: { width: 22, height: 22 },
+    bar: { width: 7, height: 46 },
+    diamond: { width: 28, height: 28 },
+    dot: { width: 10, height: 10 },
+};
+
+/** The node is drawn as a symbol (8.2.3.17), its name, if any, as a label outside it. */
+export function symbolSize(node: GraphNode): { width: number; height: number } | undefined {
+    const notation = CATALOGUE[node.production];
+    return notation.kind === 'node' ? SYMBOL_SIZES[notation.shape] : undefined;
+}
+
 export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: LayoutMetrics): NodeMeasure {
+    const symbol = symbolSize(node);
+    if (symbol) {
+        // The label is laid out outside the symbol; the header holds its lines.
+        return { ...symbol, headerHeight: symbol.height, header: measureLines(measurer, node.header), compartments: [] };
+    }
     if (node.production === 'framed-view') {
         // A view nested in a view: its name compartment is the frame's tab (Table 25).
         const tab = measureLines(measurer, node.header, metrics.frameTabPaddingY);

@@ -1,0 +1,1142 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 27,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "action",
+     "language": "sysml",
+     "name": "context",
+     "declaredName": "context",
+     "declaredShortName": null,
+     "displayName": "context",
+     "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "guard1",
+       "declaredName": "guard1",
+       "declaredShortName": null,
+       "displayName": "guard1",
+       "symbolId": "22b12eba-9afb-52ac-b288-4c1e86036f76",
+       "range": {
+        "start": {
+         "line": 3,
+         "character": 8
+        },
+        "end": {
+         "line": 3,
+         "character": 49
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "ScalarValues::Boolean"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "guard1",
+         "sourceId": "22b12eba-9afb-52ac-b288-4c1e86036f76",
+         "target": "ScalarValues::Boolean"
+        }
+       ]
+      },
+      {
+       "type": "attribute",
+       "language": "sysml",
+       "name": "guard2",
+       "declaredName": "guard2",
+       "declaredShortName": null,
+       "displayName": "guard2",
+       "symbolId": "fe898680-e800-5001-8c4f-90f7f89aaebd",
+       "range": {
+        "start": {
+         "line": 4,
+         "character": 8
+        },
+        "end": {
+         "line": 4,
+         "character": 49
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "ScalarValues::Boolean"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "guard2",
+         "sourceId": "fe898680-e800-5001-8c4f-90f7f89aaebd",
+         "target": "ScalarValues::Boolean"
+        }
+       ]
+      },
+      {
+       "type": "fork",
+       "language": "sysml",
+       "name": "fork1",
+       "declaredName": "fork1",
+       "declaredShortName": null,
+       "displayName": "fork1",
+       "symbolId": "6caa5074-7da0-57ad-95bb-8ec24815d526",
+       "range": {
+        "start": {
+         "line": 6,
+         "character": 13
+        },
+        "end": {
+         "line": 6,
+         "character": 24
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "action1",
+       "declaredName": "action1",
+       "declaredShortName": null,
+       "displayName": "action1",
+       "symbolId": "0aa7e3a5-2d37-5462-ad73-ee6195f9a507",
+       "range": {
+        "start": {
+         "line": 9,
+         "character": 8
+        },
+        "end": {
+         "line": 9,
+         "character": 23
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "action2",
+       "declaredName": "action2",
+       "declaredShortName": null,
+       "displayName": "action2",
+       "symbolId": "87c35029-1578-5a23-b42a-1b81528457e7",
+       "range": {
+        "start": {
+         "line": 11,
+         "character": 8
+        },
+        "end": {
+         "line": 11,
+         "character": 23
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "join",
+       "language": "sysml",
+       "name": "join1",
+       "declaredName": "join1",
+       "declaredShortName": null,
+       "displayName": "join1",
+       "symbolId": "c0a4c799-c80c-5514-9129-84b7d604192f",
+       "range": {
+        "start": {
+         "line": 13,
+         "character": 8
+        },
+        "end": {
+         "line": 13,
+         "character": 19
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "decide",
+       "language": "sysml",
+       "name": "decision1",
+       "declaredName": "decision1",
+       "declaredShortName": null,
+       "displayName": "decision1",
+       "symbolId": "0644a7e2-020b-5fa6-a89f-70ae0227ba35",
+       "range": {
+        "start": {
+         "line": 14,
+         "character": 13
+        },
+        "end": {
+         "line": 14,
+         "character": 30
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "action3",
+       "declaredName": "action3",
+       "declaredShortName": null,
+       "displayName": "action3",
+       "symbolId": "019514aa-b15a-547d-a2ad-c577f5e8b82e",
+       "range": {
+        "start": {
+         "line": 17,
+         "character": 8
+        },
+        "end": {
+         "line": 17,
+         "character": 23
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "action4",
+       "declaredName": "action4",
+       "declaredShortName": null,
+       "displayName": "action4",
+       "symbolId": "369ec54a-9fd8-58f3-aad6-d532c135be8d",
+       "range": {
+        "start": {
+         "line": 19,
+         "character": 8
+        },
+        "end": {
+         "line": 19,
+         "character": 23
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "merge",
+       "language": "sysml",
+       "name": "merge1",
+       "declaredName": "merge1",
+       "declaredShortName": null,
+       "displayName": "merge1",
+       "symbolId": "6c10086d-bf61-56c2-ac8c-d63af2ea3a3d",
+       "range": {
+        "start": {
+         "line": 21,
+         "character": 8
+        },
+        "end": {
+         "line": 21,
+         "character": 21
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": [
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "start",
+       "target": "fork1",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "fork1",
+       "target": "action1",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "fork1",
+       "target": "action2",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "action1",
+       "target": "join1",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "action2",
+       "target": "join1",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "join1",
+       "target": "decision1",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "decision1",
+       "target": "action3",
+       "guard": "guard2",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "decision1",
+       "target": "action4",
+       "guard": "guard1",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "action3",
+       "target": "merge1",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "action4",
+       "target": "merge1",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "merge1",
+       "target": "terminate#1",
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      }
+     ]
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 24,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::ActionFlowView",
+      "exposeTargets": "context"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::ActionFlowView"
+      }
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "start",
+   "target": "fork1",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "fork1",
+   "target": "action1",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "fork1",
+   "target": "action2",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "action1",
+   "target": "join1",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "action2",
+   "target": "join1",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "join1",
+   "target": "decision1",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "decision1",
+   "target": "action3",
+   "guard": "guard2",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "decision1",
+   "target": "action4",
+   "guard": "guard1",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "action3",
+   "target": "merge1",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "action4",
+   "target": "merge1",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "merge1",
+   "target": "terminate#1",
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "guard1",
+   "sourceId": "22b12eba-9afb-52ac-b288-4c1e86036f76",
+   "target": "ScalarValues::Boolean"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "guard2",
+   "sourceId": "fe898680-e800-5001-8c4f-90f7f89aaebd",
+   "target": "ScalarValues::Boolean"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::ActionFlowView"
+  }
+ ],
+ "sequenceDiagrams": [
+  {
+   "name": "context",
+   "participants": [
+    {
+     "name": "action1",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 8
+      },
+      "end": {
+       "line": 9,
+       "character": 23
+      }
+     }
+    },
+    {
+     "name": "action2",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 11,
+       "character": 8
+      },
+      "end": {
+       "line": 11,
+       "character": 23
+      }
+     }
+    },
+    {
+     "name": "action3",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 17,
+       "character": 8
+      },
+      "end": {
+       "line": 17,
+       "character": 23
+      }
+     }
+    },
+    {
+     "name": "action4",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 19,
+       "character": 8
+      },
+      "end": {
+       "line": 19,
+       "character": 23
+      }
+     }
+    }
+   ],
+   "messages": [
+    {
+     "name": "action1",
+     "from": "fork",
+     "to": "action1",
+     "payload": "",
+     "occurrence": 1,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "action2",
+     "from": "action1",
+     "to": "action2",
+     "payload": "",
+     "occurrence": 2,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "join1",
+     "from": "action2",
+     "to": "join1",
+     "payload": "",
+     "occurrence": 3,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "decide",
+     "from": "join1",
+     "to": "decide",
+     "payload": "",
+     "occurrence": 4,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "action3",
+     "from": "decide",
+     "to": "action3",
+     "payload": "",
+     "occurrence": 5,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "action4",
+     "from": "action3",
+     "to": "action4",
+     "payload": "",
+     "occurrence": 6,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "merge1",
+     "from": "action4",
+     "to": "merge1",
+     "payload": "",
+     "occurrence": 7,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "terminate",
+     "from": "merge1",
+     "to": "terminate",
+     "payload": "",
+     "occurrence": 8,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    }
+   ],
+   "range": {
+    "start": {
+     "line": 2,
+     "character": 4
+    },
+    "end": {
+     "line": 23,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "activityDiagrams": [
+  {
+   "name": "context",
+   "actions": [
+    {
+     "name": "start",
+     "type": "initial",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "fork1",
+     "type": "fork",
+     "kind": "fork",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 13
+      },
+      "end": {
+       "line": 6,
+       "character": 24
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "action1",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 8
+      },
+      "end": {
+       "line": 9,
+       "character": 23
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "action2",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 11,
+       "character": 8
+      },
+      "end": {
+       "line": 11,
+       "character": 23
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "join1",
+     "type": "join",
+     "kind": "join",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 19
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "decision1",
+     "type": "decision",
+     "kind": "decision",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 14,
+       "character": 13
+      },
+      "end": {
+       "line": 14,
+       "character": 30
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "action3",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 17,
+       "character": 8
+      },
+      "end": {
+       "line": 17,
+       "character": 23
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "action4",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 19,
+       "character": 8
+      },
+      "end": {
+       "line": 19,
+       "character": 23
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "merge1",
+     "type": "merge",
+     "kind": "merge",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 21,
+       "character": 8
+      },
+      "end": {
+       "line": 21,
+       "character": 21
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "done",
+     "type": "final",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "decide",
+     "type": "decision",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    }
+   ],
+   "decisions": [
+    {
+     "name": "decision1",
+     "condition": "",
+     "branches": [
+      {
+       "condition": "guard2",
+       "target": "action3"
+      },
+      {
+       "condition": "guard1",
+       "target": "action4"
+      }
+     ],
+     "range": {
+      "start": {
+       "line": 14,
+       "character": 13
+      },
+      "end": {
+       "line": 14,
+       "character": 30
+      }
+     }
+    }
+   ],
+   "flows": [
+    {
+     "from": "start",
+     "to": "fork",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "fork",
+     "to": "action1",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "action1",
+     "to": "action2",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "action2",
+     "to": "join1",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "join1",
+     "to": "decide",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "decide",
+     "to": "action3",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "action3",
+     "to": "action4",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "action4",
+     "to": "merge1",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "merge1",
+     "to": "terminate",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "terminate",
+     "to": "done",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 23,
+       "character": 5
+      }
+     }
+    }
+   ],
+   "states": [],
+   "range": {
+    "start": {
+     "line": 2,
+     "character": 4
+    },
+    "end": {
+     "line": 23,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "resolvedTypes": {
+  "Fixture::context::guard1": {
+   "qualifiedName": "Fixture::context::guard1",
+   "simpleName": "guard1",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ScalarValues::Boolean"
+   ],
+   "specializes": [
+    "ScalarValues::Boolean"
+   ],
+   "features": []
+  },
+  "Fixture::context::guard2": {
+   "qualifiedName": "Fixture::context::guard2",
+   "simpleName": "guard2",
+   "kind": "attribute",
+   "isLibraryType": false,
+   "specializationChain": [
+    "ScalarValues::Boolean"
+   ],
+   "specializes": [
+    "ScalarValues::Boolean"
+   ],
+   "features": []
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

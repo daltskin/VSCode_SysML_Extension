@@ -13,12 +13,14 @@ import { buildScene, type Scene } from './notation/scene';
 import type { TextMeasurer } from './notation/text';
 import { renderSvg, type SvgOptions } from './render/svg';
 import { DEFAULT_NODE_OPTIONS, type NodeOptions } from './views/common';
+import { buildActionFlowView } from './views/actionFlowView';
 import { buildGeneralView } from './views/generalView';
 import { buildInterconnectionView, type InterconnectionOptions } from './views/interconnectionView';
 import type { DiagramGraph, GraphNode, GraphPort } from './views/graph';
+import { buildStateTransitionView, type StateTransitionOptions } from './views/stateTransitionView';
 import type { ViewSpec } from './views/viewSpec';
 
-export interface GraphOptions extends NodeOptions, InterconnectionOptions {}
+export interface GraphOptions extends NodeOptions, InterconnectionOptions, StateTransitionOptions {}
 
 export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions = DEFAULT_NODE_OPTIONS): DiagramGraph {
     return markErrors(index, buildViewGraph(index, view, options));
@@ -30,8 +32,12 @@ function buildViewGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions
             // `render asTreeDiagram` turns an interconnection view into a tree.
             if (view.rendering !== 'tree') return buildInterconnectionView(index, view, options);
             return buildGeneralView(index, view, options);
-        // Action flow and state transition builders follow in a later phase;
-        // until then those views use the general layout.
+        case 'actionFlow':
+            if (view.rendering === 'tree') return buildGeneralView(index, view, options);
+            return buildActionFlowView(index, view, options);
+        case 'stateTransition':
+            if (view.rendering === 'tree') return buildGeneralView(index, view, options);
+            return buildStateTransitionView(index, view, options);
         default:
             return buildGeneralView(index, view, options);
     }
