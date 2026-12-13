@@ -110,6 +110,13 @@ export class NavigationHistory<T> {
         this.currentEntry = entry;
     }
 
+    /** Show an entry with no history before or after it (the live diagram following the cursor). */
+    reset(entry: T): void {
+        this.backStack.length = 0;
+        this.forwardStack.length = 0;
+        this.currentEntry = entry;
+    }
+
     back(): T | undefined {
         const entry = this.backStack.pop();
         if (entry === undefined) return undefined;

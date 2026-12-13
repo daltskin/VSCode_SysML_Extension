@@ -14,9 +14,9 @@ import type { CatalogNode } from '../views/viewCatalog';
 import { drillTargets, liveViewFor } from '../views/decomposition';
 import { buildDiagramGraph } from '../pipeline';
 import { ARRANGE_ACTIONS } from '../protocol';
-import { automaticView, declaredViews, defaultViewKind, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
+import { automaticView, automaticViewElementId, declaredViews, defaultViewKind, parseViewId, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
 import { DiagramHost } from './diagramHost';
-import { DiagramPanel, panelTitle } from './diagramPanel';
+import { DiagramPanel, panelTitle, pickViewKind } from './diagramPanel';
 import { DiagramTreeProvider } from './diagramTree';
 import { PropertiesViewProvider } from './propertiesView';
 import { SvgRenderer } from './svgRenderer';
@@ -31,7 +31,7 @@ export function registerDocumentDiagrams(
     provider: () => LspModelProvider | undefined,
     output?: vscode.OutputChannel,
 ): DocumentDiagrams {
-    const host = new DiagramHost(context.extensionUri, provider, output);
+    const host = new DiagramHost(context.extensionUri, provider, output, context.workspaceState);
     const tree = new DiagramTreeProvider(host);
     const properties = new PropertiesViewProvider(host);
     let stylesheetWatcher: vscode.FileSystemWatcher | undefined;
@@ -60,6 +60,7 @@ export function registerDocumentDiagrams(
         host.model.onDidChange(refreshAll),
         host.layouts.onDidChange(refreshAll),
         host.model.onDidChange(() => tree.refresh()),
+        host.onDidChangeViewKind(() => tree.refresh()),
         followEditor(host),
         vscode.languages.registerCodeActionsProvider(
             [{ language: 'sysml' }, { language: 'kerml' }],
@@ -120,6 +121,24 @@ export function registerDocumentDiagrams(
         }),
         vscode.commands.registerCommand('sysml.diagrams.showUsages', (context?: { elementId?: string }) => {
             if (context?.elementId) void DiagramPanel.activePanel?.showUsages(context.elementId);
+        }),
+        // Show a diagram as another kind: from the tree, a node's context menu, or the palette (the active diagram's element).
+        vscode.commands.registerCommand('sysml.diagrams.showAs', async (target?: { elementId?: string; viewId?: string }) => {
+            const panel = DiagramPanel.activePanel;
+            // A node of the active diagram (its context menu), or the active diagram's element.
+            if (!target || (panel && target.elementId && !('children' in target))) {
+                await panel?.pickShowAs(target?.elementId);
+                return;
+            }
+            const index = target.elementId ? await loadIndex(host) : undefined;
+            const element = index?.get(target.elementId);
+            if (!index || !element) return;
+            const current = target.viewId ? parseViewId(index, target.viewId)?.kind : undefined;
+            const kind = await pickViewKind(index, element, current);
+            const view = kind && automaticView(index, element, kind);
+            if (!kind || !view) return;
+            await host.chooseViewKind(element, kind);
+            DiagramPanel.open(host, view.id);
         }),
         vscode.commands.registerCommand('sysml.diagrams.resetNodePosition', (context?: { nodeId?: string }) => {
             if (context?.nodeId) void DiagramPanel.activePanel?.resetLayout(context.nodeId);
@@ -185,7 +204,8 @@ function followEditor(host: DiagramHost): vscode.Disposable {
         for (const panel of panels) if (panel !== live) panel.reveal(ids);
         if (!live) return;
         // A click in a diagram moved the cursor: select, but stay on the view clicked in.
-        const view = DiagramPanel.cursorMovedByDiagram ? undefined : liveViewFor(index, element);
+        const clicked = DiagramPanel.cursorMovedByDiagram(editor.document.uri.toString(), editor.selection.active);
+        const view = clicked ? undefined : liveViewFor(index, element);
         if (view) live.follow(view.id, ids);
         else live.reveal(ids);
     };
@@ -486,7 +506,7 @@ async function pickView(index: ModelIndex): Promise<ViewSpec | undefined> {
     if (automatic.length) {
         items.push({ label: activeUri ? 'Automatic views (active file)' : 'Automatic views', kind: vscode.QuickPickItemKind.Separator });
         for (const view of automatic) {
-            items.push({ id: view.id, label: `$(type-hierarchy) ${panelTitle(view)}`, description: view.exposes[0]?.targetId });
+            items.push({ id: view.id, label: `$(type-hierarchy) ${panelTitle(view)}`, description: automaticViewElementId(view.id) });
         }
     }
     if (!items.length) {

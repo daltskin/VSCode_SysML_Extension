@@ -13,13 +13,15 @@
  *   usage's.
  * - `usagesOf`: where a definition is used ("called").
  * - `breadcrumb`: the owners of a view's element, each with its own view.
+ * - `hasOwnDiagram`: whether an element has a diagram worth showing on its
+ *   own, for the live diagram and the Diagrams tree alike.
  * - `liveViewFor`: the view a live diagram shows for the element at the
  *   cursor.
  */
 
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { shortLabel } from '../notation/labels';
-import { automaticView, defaultViewKind, viewSpecOf, type ViewKind, type ViewSpec } from './viewSpec';
+import { automaticView, automaticViewElementId, chosenViewKind, defaultViewKind, sequenceViewable, viewSpecOf, type ViewKind, type ViewSpec } from './viewSpec';
 
 /** Whether a feature appears inside an element's standard view of this kind. */
 function isContent(kind: ViewKind, feature: ModelElement): boolean {
@@ -63,22 +65,51 @@ export function hasOwnDecomposition(index: ModelIndex, element: ModelElement): b
     return contents(index, element).some(entry => !entry.inherited);
 }
 
+/** Whether a feature is drawn inside an element's own diagram of this kind, as well as its parts: its ports. */
+function isDrawnInside(kind: ViewKind, feature: ModelElement): boolean {
+    return isContent(kind, feature) || (kind === 'interconnection' && feature.kind === 'port' && !!feature.name);
+}
+
+/**
+ * Whether an element has a diagram of its own, worth showing on its own: a
+ * package; an element whose kind of diagram the user chose; an element that
+ * owns messages; or a part, action or state whose standard view draws
+ * something inside it (a part's parts or ports, an action's subactions, a
+ * state's substates). Inherited features count for an element directly in a
+ * package (`part sportsCar : Vehicle;`), not for one inside another element,
+ * where a usage typed by a definition is a call (`action brake : Brake;`),
+ * drawn in the diagram around it. The live diagram and the Diagrams tree
+ * both go by this.
+ */
+export function hasOwnDiagram(index: ModelIndex, element: ModelElement): boolean {
+    if (element.kind === 'view') return false;
+    if (/package$/.test(element.kind) || chosenViewKind(index, element) || sequenceViewable(index, element)) return true;
+    const kind = defaultViewKind(element);
+    if (!kind) return false;
+    const owner = index.owner(element);
+    const inPackage = !owner || /package$/.test(owner.kind);
+    return index.features(element.id).some(entry => (inPackage || !entry.inherited) && isDrawnInside(kind, entry.element));
+}
+
+/** An element's own diagram: of the kind chosen or its standard kind, else its sequence view. */
+export function ownView(index: ModelIndex, element: ModelElement): ViewSpec | undefined {
+    return automaticView(index, element) ?? automaticView(index, element, 'sequence');
+}
+
 /**
  * The view a live diagram shows when the cursor is on this element: the
- * innermost view declaration around it, or the innermost element whose
- * standard view shows something of its own (a package, an action with
- * subactions, a part with parts, a state with substates). So a line such as
- * `action sense;` or `action brake : Brake;` (a call: everything inside is
- * Brake's) keeps the diagram of the action around it, with the line's
- * element selected, and the diagram changes only on entering another
- * element with a diagram of its own.
+ * innermost view declaration around it, or the innermost element with a
+ * diagram of its own (`hasOwnDiagram`). So a line such as `action sense;` or
+ * `action brake : Brake;` (a call: everything inside is Brake's) keeps the
+ * diagram of the action around it, with the line's element selected, and
+ * the diagram changes only on entering another element with a diagram of
+ * its own.
  */
 export function liveViewFor(index: ModelIndex, element: ModelElement | undefined): ViewSpec | undefined {
     for (let current = element; current; current = index.owner(current)) {
         if (current.kind === 'view') return viewSpecOf(index, current);
-        const kind = defaultViewKind(current);
-        if (!kind) continue;
-        if (kind === 'general' || hasOwnDecomposition(index, current)) return automaticView(index, current);
+        const view = hasOwnDiagram(index, current) ? ownView(index, current) : undefined;
+        if (view) return view;
     }
     return undefined;
 }
@@ -121,7 +152,7 @@ export interface Crumb {
 
 /** The owners of a view's element, outermost first, ending with the element itself. */
 export function breadcrumb(index: ModelIndex, view: ViewSpec): Crumb[] {
-    const elementId = view.automatic ? view.exposes[0]?.targetId : view.elementId;
+    const elementId = view.automatic ? automaticViewElementId(view.id) : view.elementId;
     const crumbs: Crumb[] = [];
     for (let element = index.get(elementId); element; element = index.owner(element)) {
         const own = automaticView(index, element);

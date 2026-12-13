@@ -9,9 +9,10 @@ import * as assert from 'assert';
 import { ModelIndex } from '../diagram/model/modelIndex';
 import { metadataLabel } from '../diagram/model/metadataValues';
 import { buildDiagramGraph } from '../diagram/pipeline';
+import { hasOwnDiagram, liveViewFor } from '../diagram/views/decomposition';
 import { NavigationHistory, newViewEdit, viewKindsFor } from '../diagram/views/viewAuthoring';
 import { viewCatalog, type CatalogNode } from '../diagram/views/viewCatalog';
-import { parseViewId } from '../diagram/views/viewSpec';
+import { automaticView, availableViewKinds, parseViewId, setViewKindChoices, type ViewKind } from '../diagram/views/viewSpec';
 import type { GraphNode } from '../diagram/views/graph';
 import type { RangeDTO, SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
 
@@ -70,9 +71,10 @@ const labels = (nodes: readonly CatalogNode[]): unknown[] =>
 suite('Diagram workflow: diagram tree', () => {
     test('declared views, then the automatic views in package structure (Table 34)', () => {
         const catalog = viewCatalog(plant());
+        // Only elements with a diagram of their own, as the live diagram goes by: not the empty Run, nor motor.
         assert.deepStrictEqual(labels(catalog), [
             ['Views', ['overview']],
-            ['Automatic views', [['Plant', [['Pump', ['motor']], 'Run']]]],
+            ['Automatic views', [['Plant', ['Pump']]]],
         ]);
         const [views, automatic] = catalog;
         assert.strictEqual(views.children[0].viewId, 'Plant::overview');
@@ -80,7 +82,6 @@ suite('Diagram workflow: diagram tree', () => {
         const pkg = automatic.children[0];
         assert.strictEqual(pkg.viewId, 'auto:general:Plant');
         assert.strictEqual(pkg.children[0].viewId, 'auto:interconnection:Plant::Pump');
-        assert.strictEqual(pkg.children[1].viewId, 'auto:actionFlow:Plant::Run');
         const index = plant();
         for (const node of [views.children[0], pkg, ...pkg.children]) {
             assert.ok(node.viewId && parseViewId(index, node.viewId), `${node.viewId} opens`);
@@ -185,6 +186,97 @@ suite('Diagram workflow: Back/Forward', () => {
         history.navigate('b');
         assert.strictEqual(history.current, 'b', 'navigating to the current entry changes nothing');
         assert.strictEqual(history.back(), 'a');
+    });
+
+    test('the live diagram following the cursor leaves no history', () => {
+        const history = new NavigationHistory('a');
+        history.navigate('b');
+        history.back();
+        history.reset('c');
+        assert.strictEqual(history.current, 'c');
+        assert.ok(!history.canGoBack && !history.canGoForward);
+    });
+});
+
+/*
+ * package Plant {
+ *     part def Pump { part motor; }
+ *     part def Valve { port inlet; }
+ *     part def Seal;
+ *     action def Run { action start; }
+ *     part pump1 : Pump;
+ *     part rig { part pump2 : Pump; }
+ * }
+ */
+function plantKinds(): ModelIndex {
+    return new ModelIndex({
+        version: 1,
+        elements: [element('package', 'Plant', range(0, 0, 8, 1), {
+            children: [
+                element('part def', 'Pump', range(1, 4, 1, 33), { children: [element('part', 'motor', range(1, 20, 1, 31))] }),
+                element('part def', 'Valve', range(2, 4, 2, 34), { children: [element('port', 'inlet', range(2, 21, 2, 32))] }),
+                element('part def', 'Seal', range(3, 4, 3, 18)),
+                element('action def', 'Run', range(4, 4, 4, 36), { children: [element('action', 'start', range(4, 21, 4, 34))] }),
+                element('part', 'pump1', range(5, 4, 5, 22), { relationships: [{ type: 'typing', source: 'pump1', target: 'Pump' }] }),
+                element('part', 'rig', range(6, 4, 6, 33), {
+                    children: [element('part', 'pump2', range(6, 15, 6, 31), { relationships: [{ type: 'typing', source: 'pump2', target: 'Pump' }] })],
+                }),
+            ],
+        })],
+    }, [URI]);
+}
+
+suite('Diagram workflow: showing a diagram as another kind', () => {
+    teardown(() => setViewKindChoices(undefined));
+    const choose = (choices: Record<string, ViewKind>): void => setViewKindChoices({ get: id => choices[id] });
+
+    test('the kinds an element can be shown as, its standard kind first', () => {
+        const index = plantKinds();
+        assert.deepStrictEqual(availableViewKinds(index, index.require('Plant::Pump')), ['interconnection', 'general']);
+        assert.deepStrictEqual(availableViewKinds(index, index.require('Plant::Run')), ['actionFlow', 'general']);
+        assert.deepStrictEqual(availableViewKinds(index, index.require('Plant')), ['general', 'interconnection']);
+        assert.deepStrictEqual(availableViewKinds(index, index.require('Plant::Pump::motor')), ['interconnection']);
+    });
+
+    test('what each kind exposes', () => {
+        const index = plantKinds();
+        const exposes = (id: string, kind: ViewKind): string[] | undefined =>
+            automaticView(index, index.require(id), kind)?.exposes.map(expose => expose.text);
+        assert.deepStrictEqual(exposes('Plant::Pump', 'general'), ['Plant::Pump', 'Plant::Pump::*'], 'the element and its members, as a tree');
+        assert.deepStrictEqual(exposes('Plant', 'interconnection'), ['Plant::pump1', 'Plant::rig'], 'the package\'s parts');
+        assert.strictEqual(exposes('Plant::Pump', 'stateTransition'), undefined, 'nothing to draw');
+        assert.strictEqual(parseViewId(index, 'auto:general:Plant::Pump')?.kind, 'general');
+        assert.strictEqual(parseViewId(index, 'auto:stateTransition:Plant::Pump'), undefined);
+        const general = automaticView(index, index.require('Plant::Pump'), 'general');
+        assert.ok(general);
+        assert.strictEqual(buildDiagramGraph(index, general).layout, 'tree');
+    });
+
+    test('the kind chosen for an element is its diagram in the live diagram and the tree', () => {
+        const index = plantKinds();
+        choose({ 'Plant::Pump': 'general' });
+        assert.strictEqual(automaticView(index, index.require('Plant::Pump'))?.id, 'auto:general:Plant::Pump');
+        assert.strictEqual(liveViewFor(index, index.require('Plant::Pump::motor'))?.id, 'auto:general:Plant::Pump');
+        const pump = viewCatalog(index)[0].children[0].children.find(node => node.label === 'Pump');
+        assert.strictEqual(pump?.viewId, 'auto:general:Plant::Pump');
+        assert.strictEqual(pump?.description, 'GeneralView');
+        // A choice the element can no longer be shown as is ignored.
+        choose({ 'Plant::Pump': 'stateTransition' });
+        assert.strictEqual(automaticView(index, index.require('Plant::Pump'))?.kind, 'interconnection');
+    });
+
+    test('an element with a diagram of its own: parts or ports; inherited parts only directly in a package', () => {
+        const index = plantKinds();
+        const own = (id: string): boolean => hasOwnDiagram(index, index.require(id));
+        assert.ok(own('Plant::Pump'));
+        assert.ok(own('Plant::Valve'), 'ports are drawn on its border');
+        assert.ok(!own('Plant::Seal'));
+        assert.ok(own('Plant::pump1'), 'Pump\'s motor, with nothing around it to show it');
+        assert.ok(!own('Plant::rig::pump2'), 'a call: drawn in rig\'s diagram');
+        assert.strictEqual(liveViewFor(index, index.require('Plant::Seal'))?.id, 'auto:general:Plant');
+        assert.strictEqual(liveViewFor(index, index.require('Plant::rig::pump2'))?.id, 'auto:interconnection:Plant::rig');
+        choose({ 'Plant::Seal': 'general' });
+        assert.ok(own('Plant::Seal'), 'a kind chosen for it');
     });
 });
 

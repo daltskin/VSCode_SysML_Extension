@@ -3,14 +3,16 @@
  *
  * - **Views**: the view usages declared in the model, under the package they
  *   are declared in.
- * - **Automatic views**: the standard view of each package, part, action and
- *   state (Table 34, 9.2.20), in the model's package structure.
+ * - **Automatic views**: the own diagram of each package, part, action and
+ *   state that has one (`hasOwnDiagram`, Table 34, 9.2.20), of the kind
+ *   chosen for it if any, in the model's package structure.
  *
  * Kept free of VS Code so it can be tested in Node.
  */
 
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
-import { automaticView, declaredViews, sequenceViewable, VIEW_KIND_TITLES, type ViewKind, type ViewSpec } from './viewSpec';
+import { hasOwnDiagram, ownView } from './decomposition';
+import { automaticView, chosenViewKind, declaredViews, defaultViewKind, sequenceViewable, VIEW_KIND_TITLES, type ViewKind, type ViewSpec } from './viewSpec';
 
 export interface CatalogNode {
     /** Stable within one catalog, for the tree's item ids. */
@@ -74,23 +76,22 @@ function declaredGroup(index: ModelIndex, views: readonly ViewSpec[]): CatalogNo
 
 /**
  * A package with its own General View and its members' views, or an element
- * with its standard view and those of its members.
+ * with its own diagram (`hasOwnDiagram`, as the live diagram shows it) and
+ * those of its members. An element shown as a kind the user chose is listed
+ * with that kind; its sequence view, if it owns messages, under it.
  */
 function automaticNode(index: ModelIndex, element: ModelElement, depth: number, prefix: string): CatalogNode[] {
     if (element.kind === 'view') return [];
     const isPackage = /package$/.test(element.kind);
-    if (!isPackage && (!viewable(index, element) || depth > MAX_ELEMENT_DEPTH)) return [];
-    const standard = automaticView(index, element);
-    // An element whose only automatic view is a sequence view opens it; otherwise it is listed under the element.
-    const sequenceView = standard ? undefined : automaticView(index, element, 'sequence');
-    const view = standard ?? sequenceView;
-    const sequence = standard ? automaticView(index, element, 'sequence') : undefined;
+    if (!isPackage && depth > MAX_ELEMENT_DEPTH) return [];
+    const view = hasOwnDiagram(index, element) ? ownView(index, element) : undefined;
+    const sequence = view && view.kind !== 'sequence' ? automaticView(index, element, 'sequence') : undefined;
     const sequenceNode: CatalogNode[] = sequence ? [{
         id: `${prefix}:${element.id}#sequence`, label: element.name || element.displayName, description: VIEW_KIND_TITLES.sequence,
         kind: 'view', viewId: sequence.id, viewKind: 'sequence', elementId: element.id, children: [],
     }] : [];
     const children = [...sequenceNode, ...index.children(element.id)
-        .filter(child => /package$/.test(child.kind) || viewable(index, child))
+        .filter(child => /package$/.test(child.kind) || mayHaveDiagram(index, child))
         .flatMap(child => automaticNode(index, child, isPackage ? depth : depth + 1, prefix))];
     if (!view && !children.length) return [];
     return [{
@@ -105,10 +106,9 @@ function automaticNode(index: ModelIndex, element: ModelElement, depth: number, 
     }];
 }
 
-/** Elements with a standard view of their own (Table 34): parts, actions and states; and owners of messages. */
-function viewable(index: ModelIndex, element: ModelElement): boolean {
-    return /^(part|action|state)( def)?$/.test(element.kind) || /^(perform action|exhibit state)$/.test(element.kind)
-        || sequenceViewable(index, element);
+/** Elements that may have a diagram of their own or own elements that do: parts, actions, states; owners of messages; a kind chosen. */
+function mayHaveDiagram(index: ModelIndex, element: ModelElement): boolean {
+    return !!defaultViewKind(element) || sequenceViewable(index, element) || !!chosenViewKind(index, element);
 }
 
 function packageOf(index: ModelIndex, element: ModelElement | undefined): ModelElement | undefined {

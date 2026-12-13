@@ -102,7 +102,7 @@ suite('Diagram navigation: call behaviours', () => {
 
     test('nodes tell the context menu where they can lead', () => {
         assert.deepStrictEqual(node('CallTest::Drive', 'CallTest::Drive::brake').navigation,
-            { hasDefinition: true, hasView: true, isDefinition: false });
+            { hasDefinition: true, hasView: true, isDefinition: false, showAs: false });
         assert.strictEqual(node('CallTest::Drive', 'CallTest::Drive::accelerate').navigation?.hasDefinition, false);
     });
 

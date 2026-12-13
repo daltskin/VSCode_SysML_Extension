@@ -11,6 +11,7 @@ import { metricsFromProperties } from '../layout/metrics';
 import { renderDiagram } from '../pipeline';
 import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
 import type { DiagramGraph, GraphNode, NodeNavigation } from '../views/graph';
+import type { ViewKind } from '../views/viewSpec';
 import { CanvasMeasurer } from './canvasMeasurer.browser';
 import { DiagramEditor } from './editor.browser';
 
@@ -225,6 +226,9 @@ window.addEventListener('message', event => {
             liveBadge.hidden = !message.live;
             lockButton.hidden = !message.live;
             break;
+        case 'viewKinds':
+            showViewKinds(message.kinds, message.current);
+            break;
         case 'history':
             backButton.disabled = !message.canGoBack;
             forwardButton.disabled = !message.canGoForward;
@@ -351,6 +355,7 @@ function markContext(state: Current): void {
             elementId: group.getAttribute('data-element') ?? undefined,
             sysmlHasDefinition: navigation?.hasDefinition ?? false,
             sysmlHasView: navigation?.hasView ?? false,
+            sysmlShowAs: navigation?.showAs ?? false,
             sysmlIsDefinition: navigation?.isDefinition ?? false,
         }));
         if (state.movable && movable.has(id)) group.setAttribute('data-movable', '');
@@ -381,6 +386,22 @@ undoButton.addEventListener('click', () => post({ type: 'undoLayout' }));
 redoButton.addEventListener('click', () => post({ type: 'redoLayout' }));
 const showHiddenButton = document.getElementById('show-hidden') as HTMLButtonElement;
 showHiddenButton.addEventListener('click', () => post({ type: 'showHidden' }));
+const viewKindSelect = document.getElementById('view-kind') as HTMLSelectElement;
+viewKindSelect.addEventListener('change', () => {
+    const kind = viewKindSelect.value as ViewKind;
+    if (kind) post({ type: 'showAs', kind });
+});
+
+/** The kinds the view's element can be shown as, the one shown selected; hidden for a declared view. */
+function showViewKinds(kinds: readonly { kind: ViewKind; label: string; standard: boolean }[], current: ViewKind): void {
+    viewKindSelect.textContent = '';
+    for (const { kind, label, standard } of kinds) {
+        viewKindSelect.append(new Option(standard ? `${label} (standard)` : label, kind, false, kind === current));
+    }
+    viewKindSelect.hidden = kinds.length === 0;
+    viewKindSelect.disabled = kinds.length < 2;
+}
+
 const arrangeSelect = document.getElementById('arrange') as HTMLSelectElement;
 arrangeSelect.addEventListener('change', () => {
     const action = arrangeSelect.value as ArrangeAction | '';

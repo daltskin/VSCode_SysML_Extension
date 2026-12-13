@@ -18,7 +18,7 @@ import { ModelIndex, type ModelElement } from '../diagram/model/modelIndex';
 import { buildDiagramGraph } from '../diagram/pipeline';
 import { hasOwnDecomposition } from '../diagram/views/decomposition';
 import type { DiagramGraph } from '../diagram/views/graph';
-import { automaticView, declaredViews, defaultViewKind, type ViewKind, type ViewSpec } from '../diagram/views/viewSpec';
+import { declaredViews, defaultViewKind, standardView, type ViewKind, type ViewSpec } from '../diagram/views/viewSpec';
 import type { SysMLModelResult } from '../providers/sysmlModelTypes';
 
 const KINDS: Readonly<Record<string, ViewKind>> = {
@@ -37,13 +37,13 @@ export function markdownView(index: ModelIndex, view: string | undefined, fileNa
     const usage = declared.find(spec => spec.id === name) ?? unique(declared.filter(spec => spec.name === name), name, 'view usages');
     if (usage) return usage;
     const element = index.get(name) ?? unique([...index.all()].filter(e => e.name === name && defaultViewKind(e)), name, 'elements');
-    const own = element && automaticView(index, element);
+    const own = element && standardView(index, element);
     if (own) return own;
     const kind = KINDS[name];
     if (kind) {
         const candidates = [...index.all()].filter(e => defaultViewKind(e) === kind);
         const first = candidates.find(e => hasOwnDecomposition(index, e)) ?? candidates[0];
-        const spec = first && automaticView(index, first);
+        const spec = first && standardView(index, first);
         if (spec) return spec;
         throw new Error(`The model has nothing to show in a ${name}.`);
     }
@@ -68,7 +68,7 @@ function unique<T>(matches: readonly T[], name: string, what: string): T | undef
 function wholeFile(index: ModelIndex, fileName: string): ViewSpec {
     const roots = index.roots;
     if (roots.length === 1 && roots[0].kind.endsWith('package')) {
-        const own = automaticView(index, roots[0]);
+        const own = standardView(index, roots[0]);
         if (own) return own;
     }
     return {

@@ -6,18 +6,23 @@
  *
  * The live diagram is a panel of its own, beside the editor, that shows the
  * diagram of the element at the cursor and changes as the cursor moves
- * (views/decomposition.ts `liveViewFor`), like Markdown's preview. Locking it
- * makes it an ordinary panel of its view.
+ * (views/decomposition.ts `liveViewFor`), like Markdown's preview. Following
+ * the cursor leaves no Back/Forward history; navigating in the diagram does,
+ * and keeps what was navigated to until the cursor enters another element
+ * with a diagram of its own. Locking it makes it an ordinary panel of its view.
+ *
+ * An automatic view can be shown as another kind ("Show As", the toolbar's
+ * kind list): the choice is kept per element by the host.
  */
 
 import * as vscode from 'vscode';
-import type { ModelIndex } from '../model/modelIndex';
+import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { buildDiagramGraph } from '../pipeline';
 import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
 import { withHidden, withoutNode, type ViewPositions } from '../layout/positions';
 import { NavigationHistory } from '../views/viewAuthoring';
 import { breadcrumb, definitionOf, drillTargets, usagesOf } from '../views/decomposition';
-import { automaticView, parseViewId, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
+import { automaticView, automaticViewElementId, availableViewKinds, defaultViewKind, parseViewId, VIEW_KIND_TITLES, type ViewKind, type ViewSpec } from '../views/viewSpec';
 import { shortLabel } from '../notation/labels';
 import type { DiagramHost } from './diagramHost';
 import { createNonce, webviewHtml } from './webviewHtml';
@@ -27,8 +32,8 @@ export class DiagramPanel implements vscode.Disposable {
     private static readonly panels = new Map<string, DiagramPanel>();
     private static active: DiagramPanel | undefined;
     private static live: DiagramPanel | undefined;
-    /** When a diagram last moved the editor's cursor to an element's source (a click). */
-    private static lastSourceJump = 0;
+    /** Where and when a diagram last moved the editor's cursor to an element's source (a click). */
+    private static lastSourceJump: { readonly uri: string; readonly line: number; readonly character: number; readonly time: number } | undefined;
     private static readonly shownChanged = new vscode.EventEmitter<string | undefined>();
     /** The view of the active diagram panel changed (another panel, or navigation within it): its id. */
     static readonly onDidChangeShownView = DiagramPanel.shownChanged.event;
@@ -40,6 +45,10 @@ export class DiagramPanel implements vscode.Disposable {
     private readonly history: NavigationHistory<string>;
     /** Elements to select once the next render is drawn. */
     private revealAfterRender: readonly string[] | undefined;
+    /** The live diagram: the view the cursor last asked for. */
+    private followedViewId: string | undefined;
+    /** The live diagram: navigated in since the cursor last changed its view, so the cursor does not take it back yet. */
+    private navigatedByUser = false;
     /** Undo and redo of layout edits, per view shown in this panel. */
     private readonly layoutHistories = new Map<string, { undo: (ViewPositions | undefined)[]; redo: (ViewPositions | undefined)[] }>();
 
@@ -76,6 +85,7 @@ export class DiagramPanel implements vscode.Disposable {
             localResourceRoots: [vscode.Uri.joinPath(host.extensionUri, 'media')],
         });
         const created = new DiagramPanel(host, viewId, panel, true);
+        created.followedViewId = viewId;
         created.revealAfterRender = reveal;
         DiagramPanel.live = created;
         return created;
@@ -86,11 +96,14 @@ export class DiagramPanel implements vscode.Disposable {
     }
 
     /**
-     * The editor's cursor was just moved by a click in a diagram: the live
-     * diagram selects the element but stays on its view.
+     * The editor's cursor is where a click in a diagram just put it: the live
+     * diagram selects the element but stays on its view. Told by the position,
+     * not by how long ago, as the model may take a while to load.
      */
-    static get cursorMovedByDiagram(): boolean {
-        return Date.now() - DiagramPanel.lastSourceJump < 1000;
+    static cursorMovedByDiagram(uri: string, position: { readonly line: number; readonly character: number }): boolean {
+        const jump = DiagramPanel.lastSourceJump;
+        return !!jump && jump.uri === uri && jump.line === position.line && jump.character === position.character
+            && Date.now() - jump.time < 10_000;
     }
 
     /** The live diagram, if open. */
@@ -125,14 +138,25 @@ export class DiagramPanel implements vscode.Disposable {
         return this.isLive;
     }
 
-    /** The live diagram: show this view, then select the first of these elements it shows. */
+    /**
+     * The live diagram: show the view the cursor asks for, then select the
+     * first of these elements it shows. After navigating in the diagram, it
+     * stays where it was navigated to while the cursor asks for the same view
+     * as before. The cursor leaves no Back/Forward history.
+     */
     follow(viewId: string, elementIds: readonly string[]): void {
+        if (this.navigatedByUser && viewId === this.followedViewId) {
+            this.reveal(elementIds);
+            return;
+        }
+        this.navigatedByUser = false;
+        this.followedViewId = viewId;
         if (viewId === this.viewId) {
             this.reveal(elementIds);
             return;
         }
         this.revealAfterRender = elementIds;
-        this.move(() => this.history.navigate(viewId));
+        this.move(() => this.history.reset(viewId));
     }
 
     /**
@@ -181,15 +205,49 @@ export class DiagramPanel implements vscode.Disposable {
             return;
         }
         this.revealAfterRender = reveal;
+        this.navigatedByUser = this.isLive;
         this.move(() => this.history.navigate(viewId));
     }
 
     goBack(): void {
-        if (this.history.canGoBack) this.move(() => this.history.back());
+        if (!this.history.canGoBack) return;
+        this.navigatedByUser = this.isLive;
+        this.move(() => this.history.back());
     }
 
     goForward(): void {
-        if (this.history.canGoForward) this.move(() => this.history.forward());
+        if (!this.history.canGoForward) return;
+        this.navigatedByUser = this.isLive;
+        this.move(() => this.history.forward());
+    }
+
+    /** The element the shown automatic view is of; undefined for a declared view. */
+    private get shownElementId(): string | undefined {
+        return automaticViewElementId(this.viewId);
+    }
+
+    /**
+     * Show an element's diagram as another kind, here, and remember the
+     * choice for the element (the live diagram, the tree, drilling down).
+     * Without an element: the element of the view shown.
+     */
+    async showAs(kind: ViewKind, elementId = this.shownElementId): Promise<void> {
+        const index = this.index;
+        const element = index?.get(elementId);
+        if (!index || !element) return;
+        const view = automaticView(index, element, kind);
+        if (!view) return;
+        await this.host.chooseViewKind(element, kind);
+        this.navigate(view.id);
+    }
+
+    /** Pick the kind to show an element's diagram as: the element of the view shown, or one in it. */
+    async pickShowAs(elementId = this.shownElementId): Promise<void> {
+        const index = this.index;
+        const element = index?.get(elementId);
+        if (!index || !element) return;
+        const kind = await pickViewKind(index, element, automaticViewElementId(this.viewId) === element.id ? parseViewId(index, this.viewId)?.kind : undefined);
+        if (kind) await this.showAs(kind, element.id);
     }
 
     /** Change the shown view, keeping the panel registry keyed by view. */
@@ -232,6 +290,7 @@ export class DiagramPanel implements vscode.Disposable {
             this.post({ type: 'history', canGoBack: this.history.canGoBack, canGoForward: this.history.canGoForward });
             this.post({ type: 'breadcrumb', crumbs: breadcrumb(this.index, view).map(c => ({ label: c.label, ...(c.viewId ? { viewId: c.viewId } : {}) })) });
             this.post({ type: 'live', live: this.isLive });
+            this.postViewKinds(view);
             this.postLayoutHistory();
             if (this.revealAfterRender) this.post({ type: 'reveal', elementIds: this.revealAfterRender });
             this.revealAfterRender = undefined;
@@ -328,6 +387,17 @@ export class DiagramPanel implements vscode.Disposable {
         await this.host.layouts.save(file, this.viewId, from.pop());
         await this.refresh(true);
         this.postLayoutHistory();
+    }
+
+    /** The kinds the shown view's element can be shown as, for the toolbar (none for a declared view). */
+    private postViewKinds(view: ViewSpec): void {
+        const element = this.index?.get(automaticViewElementId(view.id));
+        const standard = element ? defaultViewKind(element) : undefined;
+        const kinds = element && this.index ? availableViewKinds(this.index, element) : [];
+        this.post({
+            type: 'viewKinds', current: view.kind,
+            kinds: kinds.map(kind => ({ kind, label: viewKindLabel(kind), standard: kind === standard })),
+        });
     }
 
     private postLayoutHistory(): void {
@@ -454,6 +524,9 @@ export class DiagramPanel implements vscode.Disposable {
             case 'lockLive':
                 this.lock();
                 break;
+            case 'showAs':
+                await this.showAs(message.kind);
+                break;
         }
     }
 
@@ -463,7 +536,7 @@ export class DiagramPanel implements vscode.Disposable {
         const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(element.uri));
         const start = new vscode.Position(element.range.start.line, element.range.start.character);
         const visible = vscode.window.visibleTextEditors.find(editor => editor.document.uri.toString() === element.uri);
-        DiagramPanel.lastSourceJump = Date.now();
+        DiagramPanel.lastSourceJump = { uri: element.uri, line: start.line, character: start.character, time: Date.now() };
         await vscode.window.showTextDocument(document, {
             viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One,
             preserveFocus: true,
@@ -496,6 +569,30 @@ export class DiagramPanel implements vscode.Disposable {
             rendererScript: media('diagram-v2', 'renderer.js'),
         });
     }
+}
+
+/** "Interconnection View" for `interconnection`. */
+export function viewKindLabel(kind: ViewKind): string {
+    return VIEW_KIND_TITLES[kind].replace(/View$/, ' View');
+}
+
+/**
+ * Ask which kind to show an element's diagram as: the kinds it can be shown
+ * as, its standard kind marked, the current one checked.
+ */
+export async function pickViewKind(index: ModelIndex, element: ModelElement, current?: ViewKind): Promise<ViewKind | undefined> {
+    const standard = defaultViewKind(element);
+    const kinds = availableViewKinds(index, element);
+    if (!kinds.length) {
+        vscode.window.showInformationMessage(`${shortLabel(element)} has no diagram of its own.`);
+        return undefined;
+    }
+    const picked = await vscode.window.showQuickPick(kinds.map(kind => ({
+        label: `${kind === current ? '$(check) ' : ''}${viewKindLabel(kind)}`,
+        description: kind === standard ? 'standard view' : undefined,
+        viewKind: kind,
+    })), { placeHolder: `Show the diagram of ${shortLabel(element)} as` });
+    return picked?.viewKind;
 }
 
 export function panelTitle(view: ViewSpec): string {

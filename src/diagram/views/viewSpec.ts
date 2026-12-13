@@ -85,25 +85,111 @@ export function viewSpecOf(index: ModelIndex, element: ModelElement): ViewSpec {
 }
 
 /**
- * The automatic view Table 34 assigns to an element, if any; or, given a
- * kind, the element's automatic view of that kind (a sequence view of an
- * element that owns messages, `sequenceViewable`).
+ * The kind of automatic view the user chose for an element ("Show As"),
+ * kept by the host; consulted when no kind is requested.
+ */
+export interface ViewKindChoices {
+    get(elementId: string): ViewKind | undefined;
+}
+
+let viewKindChoices: ViewKindChoices = { get: () => undefined };
+
+/** Set where the chosen kinds come from (the host's workspace state; tests). */
+export function setViewKindChoices(choices: ViewKindChoices | undefined): void {
+    viewKindChoices = choices ?? { get: () => undefined };
+}
+
+/** The kind the user chose for an element, if it can still be drawn. */
+export function chosenViewKind(index: ModelIndex, element: ModelElement): ViewKind | undefined {
+    const chosen = viewKindChoices.get(element.id);
+    return chosen && availableViewKinds(index, element).includes(chosen) ? chosen : undefined;
+}
+
+/** Elements a view kind draws as its subject (exposed as `X`). */
+const SUBJECTS: Partial<Record<ViewKind, RegExp>> = {
+    interconnection: /^part( def)?$/,
+    actionFlow: /^(perform )?action( def)?$/,
+    stateTransition: /^(exhibit )?state( def)?$/,
+};
+
+/** Members a view kind draws, for an element that is not its subject: each exposed as `X::m`. */
+const MEMBERS: Partial<Record<ViewKind, RegExp>> = {
+    interconnection: /^part$/,
+    actionFlow: /^(perform )?action$/,
+    stateTransition: /^(exhibit )?state$/,
+};
+
+const KIND_ORDER: readonly ViewKind[] = ['general', 'interconnection', 'actionFlow', 'stateTransition', 'sequence'];
+
+function drawnMembers(index: ModelIndex, element: ModelElement, kind: ViewKind): ModelElement[] {
+    const pattern = MEMBERS[kind];
+    if (!pattern) return [];
+    // A state's entry, do and exit actions are part of the state, not a flow of their own.
+    return index.children(element.id).filter(child => !child.isDefinition && !child.stateAction && !!child.name && pattern.test(child.kind));
+}
+
+/**
+ * The kinds of automatic view an element can be shown as, its standard view
+ * (Table 34) first: a General View of any package, definition or element
+ * with members; an Interconnection, Action Flow or State Transition View of a
+ * part, action or state, or of an element owning some; a Sequence View of an
+ * element that owns messages.
+ */
+export function availableViewKinds(index: ModelIndex, element: ModelElement): ViewKind[] {
+    if (element.kind === 'view' || element.kind === 'view def') return [];
+    const standard = defaultViewKind(element);
+    const kinds = KIND_ORDER.filter(kind => {
+        if (kind === standard) return true;
+        if (kind === 'general') return /package$/.test(element.kind) || element.isDefinition || index.children(element.id).length > 0;
+        if (kind === 'sequence') return sequenceViewable(index, element);
+        return SUBJECTS[kind]?.test(element.kind) || drawnMembers(index, element, kind).length > 0;
+    });
+    return standard ? [standard, ...kinds.filter(kind => kind !== standard)] : kinds;
+}
+
+/**
+ * An element's automatic view: of the requested kind; else of the kind the
+ * user chose for it; else the standard view Table 34 assigns, if any.
+ * Undefined when the element cannot be shown as that kind.
  */
 export function automaticView(index: ModelIndex, element: ModelElement, requested?: ViewKind): ViewSpec | undefined {
-    const kind = requested ?? defaultViewKind(element);
-    if (!kind) return undefined;
-    if (kind === 'sequence' && !sequenceViewable(index, element)) return undefined;
-    if (requested && kind !== 'sequence' && kind !== defaultViewKind(element)) return undefined;
-    const exposeText = kind === 'general' ? `${element.id}::*` : element.id;
+    const kinds = availableViewKinds(index, element);
+    const kind = requested ?? [viewKindChoices.get(element.id), defaultViewKind(element)].find(k => !!k && kinds.includes(k));
+    if (!kind || !kinds.includes(kind)) return undefined;
     return {
         id: `auto:${kind}:${element.id}`,
         name: element.name || element.displayName,
         kind,
-        namespaceId: kind === 'general' ? element.id : kind === 'sequence' ? element.id : element.ownerId,
-        exposes: [{ text: exposeText, mode: kind === 'general' ? 'members' : 'element', targetId: element.id }],
+        // Names are relative to the element when its members are drawn, else to its owner (the element is drawn itself).
+        namespaceId: kind === 'sequence' || /package$/.test(element.kind) || (kind !== 'general' && !SUBJECTS[kind]?.test(element.kind))
+            ? element.id : element.ownerId,
+        exposes: automaticExposes(index, element, kind),
         filters: [],
         automatic: true,
     };
+}
+
+function automaticExposes(index: ModelIndex, element: ModelElement, kind: ViewKind): ExposeSpec[] {
+    if (kind === 'general') {
+        if (/package$/.test(element.kind)) return [{ text: `${element.id}::*`, mode: 'members', targetId: element.id }];
+        return [
+            { text: element.id, mode: 'element', targetId: element.id },
+            { text: `${element.id}::*`, mode: 'members', targetId: element.id },
+        ];
+    }
+    if (kind === 'sequence' || SUBJECTS[kind]?.test(element.kind)) return [{ text: element.id, mode: 'element', targetId: element.id }];
+    return drawnMembers(index, element, kind).map(member => ({ text: member.id, mode: 'element', targetId: member.id }));
+}
+
+/** An element's standard view (Table 34), whatever kind was chosen for it: for output that must not depend on the workspace (Markdown). */
+export function standardView(index: ModelIndex, element: ModelElement): ViewSpec | undefined {
+    const kind = defaultViewKind(element);
+    return kind ? automaticView(index, element, kind) : undefined;
+}
+
+/** The element an automatic view `auto:<kind>:<element id>` shows. */
+export function automaticViewElementId(viewId: string): string | undefined {
+    return /^auto:[A-Za-z]+:(.*)$/.exec(viewId)?.[1];
 }
 
 /**

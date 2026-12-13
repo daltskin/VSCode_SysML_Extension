@@ -22,7 +22,7 @@ import { buildInterconnectionView, type InterconnectionOptions } from './views/i
 import type { DiagramGraph, GraphNode, GraphPort } from './views/graph';
 import { buildSequenceView } from './views/sequenceView';
 import { buildStateTransitionView, type StateTransitionOptions } from './views/stateTransitionView';
-import { defaultViewKind, type ViewSpec } from './views/viewSpec';
+import { automaticView, availableViewKinds, type ViewSpec } from './views/viewSpec';
 import { definitionOf, hasDecomposition } from './views/decomposition';
 import { CATALOGUE } from './notation/catalogue';
 
@@ -48,7 +48,10 @@ function markNavigation(index: ModelIndex, graph: DiagramGraph): DiagramGraph {
         if (!element || CATALOGUE[node.production]?.kind !== 'node' || (CATALOGUE[node.production] as { shape?: string }).shape !== 'rect') {
             return { ...node, children };
         }
-        const navigation = { hasDefinition: !!definitionOf(index, element), hasView: !!defaultViewKind(element), isDefinition: element.isDefinition };
+        const navigation = {
+            hasDefinition: !!definitionOf(index, element), hasView: !!automaticView(index, element), isDefinition: element.isDefinition,
+            showAs: availableViewKinds(index, element).length > 1,
+        };
         const decomposed = DECOMPOSED_LAYOUTS.has(graph.layout) && !node.children.length && !node.lanes && hasDecomposition(index, element);
         return { ...node, children, navigation, ...(decomposed ? { classes: [...node.classes, 'sysml-has-decomposition'] } : {}) };
     };

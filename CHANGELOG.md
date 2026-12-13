@@ -20,7 +20,14 @@
   Properties shows the element at the cursor, or the node clicked in a diagram,
   drawn like a diagram node, with links to its types, features and usages.
 - **Open Live Diagram to the Side** (Ctrl+K V): a diagram of the element at the
-  cursor that follows the cursor, with **Lock** to keep a view.
+  cursor that follows the cursor, with **Lock** to keep a view. It goes by the
+  same rule as the Diagrams view (a part with ports or a top-level part with
+  inherited parts has a diagram of its own), leaves no Back/Forward history while
+  following the cursor, and keeps a view navigated to until the cursor enters
+  another element with a diagram of its own.
+- **Show Diagram As…** and a kind list in the diagram toolbar: show an
+  element's automatic view as another kind (e.g. a part definition as a General
+  View, a package as an Interconnection View), kept per element.
 - Diagram tabs, one per view, with drill-down, Back/Forward, a breadcrumb and
   **Create View…**, which writes a `view` usage into the model.
 - Call-behaviour navigation: a rake mark on nodes with a diagram of their own,

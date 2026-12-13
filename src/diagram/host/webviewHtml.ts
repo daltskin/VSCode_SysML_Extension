@@ -81,6 +81,7 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 <button id="lock-live" hidden title="Keep this diagram: stop following the cursor (the next live diagram opens in a new tab)">Lock</button>
 <button id="back" title="Back (Alt+←)" aria-label="Back" disabled>&#8592;</button>
 <button id="forward" title="Forward (Alt+→)" aria-label="Forward" disabled>&#8594;</button>
+<select id="view-kind" hidden title="Show this element's diagram as another kind (kept for the element)" aria-label="Kind of diagram"></select>
 <span class="separator"></span>
 <button id="fit" title="Fit diagram to window (Ctrl+0)">Fit</button>
 <button id="actual" title="Zoom to 100%">100%</button>

@@ -59,7 +59,7 @@ function requireOut(file) {
 }
 
 const { ModelIndex } = requireOut('model/modelIndex.js');
-const { declaredViews, automaticViews, parseViewId, VIEW_KIND_TITLES } = requireOut('views/viewSpec.js');
+const { declaredViews, automaticViews, availableViewKinds, automaticViewElementId, defaultViewKind, parseViewId, VIEW_KIND_TITLES } = requireOut('views/viewSpec.js');
 const { breadcrumb, drillTargets } = requireOut('views/decomposition.js');
 const { buildDiagramGraph } = requireOut('pipeline.js');
 const { webviewHtml } = requireOut('host/webviewHtml.js');
@@ -150,7 +150,12 @@ async function main() {
         document.title = data.title;
         window.postMessage({ type: 'history', canGoBack: history.length > 1, canGoForward: true }, '*');
         window.postMessage({ type: 'breadcrumb', crumbs: data.crumbs }, '*');
+        window.postMessage(data.viewKinds, '*');
+        api.elementId = data.elementId;
       });
+    } else if (message.type === 'showAs') {
+      const next = new URLSearchParams(params); next.set('id', 'auto:' + message.kind + ':' + api.elementId);
+      location.href = '/view?' + next.toString();
     } else if (message.type === 'openView') {
       const next = new URLSearchParams(params); next.set('id', message.viewId);
       const href = '/view?' + next.toString();
@@ -200,7 +205,15 @@ async function main() {
                 const file = layoutFileFor(index, view.id);
                 const positions = file ? readLayout(file).views[view.id] : undefined;
                 const crumbs = breadcrumb(index, view).map(c => ({ label: c.label, viewId: c.viewId }));
-                send(response, 200, 'application/json', JSON.stringify({ title: view.name, styles: styles(theme), graph, positions, layoutFile: file, crumbs }));
+                // The kinds the view's element can be shown as (host/diagramPanel.ts postViewKinds).
+                const shown = view.automatic ? index.get(automaticViewElementId(view.id)) : undefined;
+                const kinds = shown ? availableViewKinds(index, shown).map(kind => ({
+                    kind, label: VIEW_KIND_TITLES[kind].replace(/View$/, ' View'), standard: kind === defaultViewKind(shown),
+                })) : [];
+                send(response, 200, 'application/json', JSON.stringify({
+                    title: view.name, styles: styles(theme), graph, positions, layoutFile: file, crumbs,
+                    viewKinds: { type: 'viewKinds', current: view.kind, kinds }, elementId: shown && shown.id,
+                }));
                 return;
             }
             if (url.pathname === '/api/positions' && request.method === 'POST') {

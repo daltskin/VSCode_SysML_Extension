@@ -2,6 +2,7 @@
 
 import type { ViewPositions } from './layout/positions';
 import type { DiagramGraph } from './views/graph';
+import type { ViewKind } from './views/viewSpec';
 
 export interface DiagramSettings {
     readonly lineJumps: boolean;
@@ -34,6 +35,14 @@ export type HostMessage =
     | { readonly type: 'breadcrumb'; readonly crumbs: readonly { readonly label: string; readonly viewId?: string }[] }
     /** Whether this panel is the live diagram, which follows the editor's cursor. */
     | { readonly type: 'live'; readonly live: boolean }
+    /**
+     * The kinds the shown view's element can be shown as (its standard kind
+     * marked), and the kind shown. No kinds for a declared view.
+     */
+    | {
+        readonly type: 'viewKinds'; readonly current: ViewKind;
+        readonly kinds: readonly { readonly kind: ViewKind; readonly label: string; readonly standard: boolean }[];
+    }
     | { readonly type: 'export'; readonly format: 'svg' | 'png' }
     /** Whether layout edits can be undone or redone. */
     | { readonly type: 'layoutHistory'; readonly canUndo: boolean; readonly canRedo: boolean }
@@ -50,6 +59,8 @@ export type WebviewMessage =
     | { readonly type: 'openView'; readonly viewId: string; readonly newTab?: boolean }
     /** Keep the live diagram's view: it stops following the cursor. */
     | { readonly type: 'lockLive' }
+    /** Show the view's element as another kind of diagram (the toolbar's kind list). */
+    | { readonly type: 'showAs'; readonly kind: ViewKind }
     | { readonly type: 'back' }
     | { readonly type: 'forward' }
     | { readonly type: 'exported'; readonly format: 'svg' | 'png'; readonly data: string }

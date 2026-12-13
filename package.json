@@ -357,6 +357,12 @@
         "category": "SysML"
       },
       {
+        "command": "sysml.diagrams.showAs",
+        "title": "Show Diagram As…",
+        "category": "SysML",
+        "icon": "$(symbol-enum)"
+      },
+      {
         "command": "sysml.diagrams.back",
         "title": "Diagram: Back",
         "category": "SysML",
@@ -546,6 +552,11 @@
           "command": "sysml.diagrams.createView",
           "when": "view == sysmlDiagrams && viewItem == 'sysmlElement'",
           "group": "navigation@3"
+        },
+        {
+          "command": "sysml.diagrams.showAs",
+          "when": "view == sysmlDiagrams && viewItem =~ /^(sysmlElement|package)$/",
+          "group": "navigation@4"
         }
       ],
       "webview/context": [
@@ -563,6 +574,11 @@
           "command": "sysml.diagrams.showUsages",
           "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'node' && (sysmlIsDefinition || sysmlHasDefinition)",
           "group": "navigation@3"
+        },
+        {
+          "command": "sysml.diagrams.showAs",
+          "when": "webviewId == 'sysml.documentDiagram' && webviewSection == 'node' && sysmlShowAs",
+          "group": "navigation@4"
         },
         {
           "submenu": "sysml.diagrams.arrange",
@@ -632,6 +648,10 @@
         {
           "command": "sysml.diagrams.showUsages",
           "when": "false"
+        },
+        {
+          "command": "sysml.diagrams.showAs",
+          "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
         },
         {
           "command": "sysml.diagrams.openToSide",

@@ -5,6 +5,8 @@
 
 import * as vscode from 'vscode';
 import type { LspModelProvider } from '../../providers/lspModelProvider';
+import { defaultViewKind, setViewKindChoices, type ViewKind } from '../views/viewSpec';
+import type { ModelElement } from '../model/modelIndex';
 import { LayoutStore } from './layoutStore';
 import { WorkspaceModel } from './workspaceModel';
 
@@ -26,16 +28,40 @@ export interface DiagramStyles {
     readonly themeClass: string;
 }
 
+/** Workspace state key of the kinds chosen per element ("Show As"). */
+const VIEW_KINDS_KEY = 'sysml.diagrams.viewKinds';
+
 export class DiagramHost implements vscode.Disposable {
     readonly model: WorkspaceModel;
     readonly layouts = new LayoutStore();
+    private readonly viewKindChanged = new vscode.EventEmitter<string>();
+    /** The kind of diagram chosen for an element changed (its id). */
+    readonly onDidChangeViewKind = this.viewKindChanged.event;
 
     constructor(
         readonly extensionUri: vscode.Uri,
         provider: () => LspModelProvider | undefined,
         private readonly output?: vscode.OutputChannel,
+        private readonly state?: vscode.Memento,
     ) {
         this.model = new WorkspaceModel(provider);
+        setViewKindChoices({ get: elementId => this.viewKinds()[elementId] });
+    }
+
+    private viewKinds(): Readonly<Record<string, ViewKind>> {
+        return this.state?.get<Record<string, ViewKind>>(VIEW_KINDS_KEY) ?? {};
+    }
+
+    /**
+     * Show an element's diagram as this kind from now on: in the live
+     * diagram, the tree and on drilling down. Its standard kind forgets the choice.
+     */
+    async chooseViewKind(element: ModelElement, kind: ViewKind): Promise<void> {
+        const kinds = { ...this.viewKinds() };
+        if (kind === defaultViewKind(element)) delete kinds[element.id];
+        else kinds[element.id] = kind;
+        await this.state?.update(VIEW_KINDS_KEY, kinds);
+        this.viewKindChanged.fire(element.id);
     }
 
     settings(): HostSettings {
@@ -93,6 +119,8 @@ export class DiagramHost implements vscode.Disposable {
     }
 
     dispose(): void {
+        setViewKindChoices(undefined);
+        this.viewKindChanged.dispose();
         this.model.dispose();
         this.layouts.dispose();
     }

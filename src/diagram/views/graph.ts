@@ -65,8 +65,10 @@ export interface GraphNode {
 export interface NodeNavigation {
     /** The element is typed by a definition with a standard view of the same kind. */
     readonly hasDefinition: boolean;
-    /** The element has a standard view of its own. */
+    /** The element has a view of its own (its standard view, or the kind chosen for it). */
     readonly hasView: boolean;
+    /** The element's diagram can be shown as more than one kind ("Show Diagram As…"). */
+    readonly showAs?: boolean;
     /** The element is a definition: it can be looked up where it is used. */
     readonly isDefinition: boolean;
 }

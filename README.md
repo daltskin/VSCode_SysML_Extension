@@ -43,12 +43,18 @@ package MySystem {
 
 1. **Write the model** in a `.sysml` file, with completion, validation and navigation from the language server.
 2. **See it as you write.** Press **Ctrl+K V** (Cmd+K V), or click the diagram button in the editor title bar.
-   A live diagram opens beside the editor. It shows the element at the cursor in its standard view and
-   follows the cursor; **Lock** keeps the current view in its own tab.
+   A live diagram opens beside the editor. It shows the innermost element at the cursor that has a
+   diagram of its own (a package, a part with parts or ports, an action with subactions, a state with
+   substates) and follows the cursor; **Lock** keeps the current view in its own tab.
 3. **Browse the diagrams** in the **Diagrams** view: the views declared in the model and an automatic
-   view of every package, part, action and state. Double-click a node to open the diagram of what is inside
-   it, and go back with **Alt+←**.
-4. **Save a view.** **Create View…** writes a `view` usage with `expose` members into the model, so the
+   view of every package, part, action and state with a diagram of its own. Double-click a node to open the
+   diagram of what is inside it, and go back with **Alt+←**.
+4. **Pick the kind of diagram.** An element is shown in its standard view (SysML v2 Table 34: General View
+   for a package, Interconnection View for a part, Action Flow View for an action, State Transition View for
+   a state). The kind list in the diagram's toolbar, or **Show Diagram As…** (the Diagrams view, a node's
+   context menu), shows it as another kind, such as a part definition as a General View; the choice is kept
+   for the element in the live diagram, the Diagrams view and on drilling down.
+5. **Save a view.** **Create View…** writes a `view` usage with `expose` members into the model, so the
    diagram is part of the model, appears in the Diagrams view and is versioned with it.
 5. **Tidy the layout.** Fine-tune the diagram by hand; the model is not changed:
    - **Move** a node by dragging it. It snaps to the grid; hold **Alt** to place it freely. The arrow
@@ -319,6 +325,7 @@ All commands are in the **SysML** category of the command palette (Ctrl+Shift+P)
 | `Open Live Diagram to the Side`     | Diagram of the element at the cursor, following the cursor (Ctrl+K V)    |
 | `Lock Live Diagram`                 | Keep the live diagram's view in its own tab                              |
 | `Open Diagram…`                     | Pick a declared or automatic view of the current file                    |
+| `Show Diagram As…`                  | Show the active diagram's element as another kind of diagram            |
 | `Create View…`                      | Write a `view` usage exposing chosen elements into the model             |
 | `Diagram: Back` / `Diagram: Forward` | Diagram history (Alt+← / Alt+→)                                         |
 | `Export Diagram as SVG` / `as PNG`  | Export the active diagram                                                |
