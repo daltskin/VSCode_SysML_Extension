@@ -2,8 +2,27 @@
 
 ## [Unreleased]
 
+## [0.67.0]
+
+### Added
+
+- Layout direction: `sysml.diagrams.layoutDirection` (`down`, the default, `right`, `auto`) and a direction list in the diagram
+  toolbar that gives one view its own direction, kept in its layout file. Top to bottom makes narrow diagrams that fit
+  a document page; ports stay on the left and right of their boxes in every direction. Changing a view's direction
+  lets go of what was placed by hand in it (Undo brings it back); Reset Layout keeps the direction.
+  Diagrams of every kind are now laid out top to bottom by default; `auto` brings back left to right for action
+  flows, state machines and interconnections.
+- `sysml.diagrams.spacing` (`compact`, `normal`, `spacious`): room between boxes and layers.
+- `sysml.diagrams.maxCompartmentRows`: rows per compartment before a `…` row.
+- `sysml.diagrams.wrapLongFlows` (off by default): long chains are broken into rows or columns, like text on a page.
+- `sysml.diagrams.packUnconnected` (on by default): boxes not connected to each other are packed in rows instead of
+  one long row, in each box whose contents have no lines crossing its border.
+- `sysml.diagrams.aspectRatio` (0.7, an A4 page in portrait): the shape wrapping and packing aim for.
+- `sysmlv2-view` Markdown fences take `direction:`, `spacing:`, `wrap:` and `pack:`.
+
 ### Fixed
 
+- A line between two ports a fraction of a pixel apart is drawn straight, not slightly slanted.
 - An element declared in more than one file (a package split over files, or a model file open from outside the
   workspace beside its copy in it) is found at the cursor in every file that declares it. Before, only its first
   declaration counted, so in the other files the live diagram showed an unrelated view, "Create View" was not

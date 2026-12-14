@@ -6,11 +6,11 @@
 
 import type { ElkLike, LaidOutDiagram } from '../layout/layout';
 import { applyEdit, movableNodeIds } from '../layout/layoutEdits';
-import { isEmptyPositions, type ViewPositions } from '../layout/positions';
+import { hasPlacements, type ViewPositions } from '../layout/positions';
 import { metricsFromProperties } from '../layout/metrics';
 import { renderDiagram } from '../pipeline';
 import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
-import type { DiagramGraph, GraphNode, NodeNavigation } from '../views/graph';
+import type { DiagramGraph, GraphNode, LayoutDirection, NodeNavigation } from '../views/graph';
 import type { ViewKind } from '../views/viewSpec';
 import { CanvasMeasurer } from './canvasMeasurer.browser';
 import { DiagramEditor } from './editor.browser';
@@ -210,10 +210,12 @@ window.addEventListener('message', event => {
             if (current) void render(current, true);
             break;
         case 'render':
+            showDirection(message.positions?.direction, message.settings.defaultDirection ?? 'auto', message.movable);
             void render({
                 graph: message.graph, lineJumps: message.settings.lineJumps, snapGrid: message.settings.snapGrid,
                 positions: message.positions, movable: message.movable,
-            }, message.preserveView);
+            }, message.preserveView && !directionChanged);
+            directionChanged = false;
             break;
         case 'reveal':
             // The editor's element, else the nearest owner the diagram shows; after the next render if not drawn yet.
@@ -262,6 +264,22 @@ stage.addEventListener('click', event => {
 stage.addEventListener('dblclick', event => {
     const elementId = elementAt(event.target);
     if (elementId) post({ type: 'drillDown', elementId, newTab: event.ctrlKey || event.metaKey });
+});
+
+// Layout direction: the view's own choice, kept in its layout file; "Default" follows the setting.
+const DIRECTION_LABELS: Readonly<Record<LayoutDirection, string>> = { auto: 'auto by kind', down: 'top to bottom', right: 'left to right' };
+const directionSelect = document.getElementById('direction') as HTMLSelectElement;
+/** The next render follows a change of direction: fit the new shape to the window. */
+let directionChanged = false;
+function showDirection(chosen: LayoutDirection | undefined, fallback: LayoutDirection, movable: boolean): void {
+    const defaultOption = directionSelect.querySelector<HTMLOptionElement>('option[value="default"]');
+    if (defaultOption) defaultOption.textContent = `Default (${DIRECTION_LABELS[fallback]})`;
+    directionSelect.value = chosen ?? 'default';
+    directionSelect.disabled = !movable;
+}
+directionSelect.addEventListener('change', () => {
+    directionChanged = true;
+    post({ type: 'setDirection', direction: directionSelect.value as LayoutDirection | 'default' });
 });
 
 // Back/Forward: toolbar and the mouse's back and forward buttons (Alt+←/→ are VS Code keybindings).
@@ -318,7 +336,7 @@ function markBody(): void {
     const selection = editor.selectedNodes;
     document.body.setAttribute('data-vscode-context', JSON.stringify({
         preventDefaultContextMenuItems: true,
-        sysmlHasLayout: !!positions && !isEmptyPositions({ ...positions, hidden: undefined }),
+        sysmlHasLayout: hasPlacements(positions),
         sysmlHasHidden: hidden > 0,
         sysmlEditable: !!current?.movable,
         sysmlSelected: selection.length,
@@ -336,7 +354,7 @@ function markContext(state: Current): void {
     const positions = state.positions;
     const pinned = positions?.nodes ?? {};
     const hidden = positions?.hidden?.length ?? 0;
-    resetButton.disabled = !positions || isEmptyPositions({ ...positions, hidden: undefined });
+    resetButton.disabled = !hasPlacements(positions);
     showHiddenButton.hidden = hidden === 0;
     (document.getElementById('hidden-count') as HTMLElement).textContent = String(hidden);
     showHiddenButton.title = `Show the ${hidden} element${hidden === 1 ? '' : 's'} hidden from this view again`;

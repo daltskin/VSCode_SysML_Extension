@@ -16,7 +16,7 @@ import { drillTargets, liveViewFor } from '../views/decomposition';
 import { buildDiagramGraph } from '../pipeline';
 import { ARRANGE_ACTIONS } from '../protocol';
 import { automaticView, automaticViewElementId, declaredViews, defaultViewKind, parseViewId, VIEW_KIND_TITLES, type ViewSpec } from '../views/viewSpec';
-import { DiagramHost } from './diagramHost';
+import { DiagramHost, graphOptionsOf } from './diagramHost';
 import { DiagramPanel, panelTitle, pickViewKind } from './diagramPanel';
 import { DiagramTreeProvider } from './diagramTree';
 import { PropertiesViewProvider } from './propertiesView';
@@ -73,7 +73,7 @@ export function registerDocumentDiagrams(
         vscode.workspace.onDidChangeConfiguration(event => {
             if (event.affectsConfiguration('sysml.diagrams.stylesheet')) watchStylesheet();
             if (event.affectsConfiguration('sysml.diagrams.theme') || event.affectsConfiguration('sysml.diagrams.stylesheet')) restyleAll();
-            if (['lineJumps', 'showInheritedFeatures', 'snapGrid', 'actionBodies', 'qualifiedNames'].some(key => event.affectsConfiguration(`sysml.diagrams.${key}`))) refreshAll();
+            if (['lineJumps', 'showInheritedFeatures', 'snapGrid', 'actionBodies', 'qualifiedNames', 'layoutDirection', 'spacing', 'maxCompartmentRows', 'wrapLongFlows', 'packUnconnected', 'aspectRatio'].some(key => event.affectsConfiguration(`sysml.diagrams.${key}`))) refreshAll();
         }),
         vscode.window.onDidChangeActiveColorTheme(() => { if (host.settings().theme === 'auto') restyleAll(); }),
         vscode.workspace.onDidSaveTextDocument(document => {
@@ -457,7 +457,7 @@ async function exportAll(host: DiagramHost): Promise<void> {
             for (const view of views) {
                 if (token.isCancellationRequested) break;
                 progress.report({ message: view.name, increment: 100 / views.length });
-                const graph = buildDiagramGraph(index, view, { showInherited: settings.showInherited, maxRows: 0, actionBodies: settings.actionBodies, qualifiedNames: settings.qualifiedNames });
+                const graph = buildDiagramGraph(index, view, graphOptionsOf(settings));
                 const file = host.layouts.fileFor(index, view.id);
                 const positions = file ? await host.layouts.positions(file, view.id) : undefined;
                 const svg = await renderer.render(graph, { ...(positions ? { positions } : {}), lineJumps: settings.lineJumps });

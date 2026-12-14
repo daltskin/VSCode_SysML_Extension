@@ -2,7 +2,7 @@
   "name": "sysml-v2-support",
   "displayName": "SysML v2.0 Language Support (anwestm)",
   "description": "SysML v2 modelling in code with standard-conformant, CSS-styled diagrams (general, interconnection, action flow, state transition), a live diagram that follows the cursor, model tree, properties, validation, formatting and navigation.",
-  "version": "0.66.0",
+  "version": "0.67.0",
   "publisher": "anwestm",
   "license": "MIT",
   "icon": "icon.png",
@@ -1070,6 +1070,51 @@
           ],
           "default": "short",
           "markdownDescription": "Whether diagrams show qualified names with their namespaces. `short` keeps diagrams of deeply nested packages compact; the expose clauses of a view frame stay qualified."
+        },
+        "sysml.diagrams.layoutDirection": {
+          "type": "string",
+          "enum": ["auto", "down", "right"],
+          "enumDescriptions": [
+            "By kind of diagram: general views (trees, nesting) top to bottom, action flows, state machines and interconnections left to right.",
+            "Top to bottom: narrow, tall diagrams that fit the width of a document page. Ports stay on the left and right of their boxes.",
+            "Left to right: wide diagrams, for slides and wide screens."
+          ],
+          "default": "down",
+          "markdownDescription": "Direction diagrams are laid out in. A view can be given its own direction from the diagram toolbar (kept in its layout file, `*.layout.json`); a `sysmlv2-view` Markdown fence takes `direction: down|right|auto`."
+        },
+        "sysml.diagrams.spacing": {
+          "type": "string",
+          "enum": ["compact", "normal", "spacious"],
+          "enumDescriptions": [
+            "Less room between boxes and between layers: smaller diagrams for documents.",
+            "The layout's own spacing.",
+            "More room between boxes and around lines: easier to follow dense diagrams on screen."
+          ],
+          "default": "normal",
+          "markdownDescription": "Room between boxes, between layers and around lines; boxes and text keep their size. A Markdown fence takes `spacing: compact|normal|spacious`."
+        },
+        "sysml.diagrams.maxCompartmentRows": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "markdownDescription": "Rows shown per compartment (attributes, parts, ports, …) before a `…` row; `0` shows all. Keeps boxes with many features from dominating a diagram."
+        },
+        "sysml.diagrams.wrapLongFlows": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Break long chains (action flows, successions, connection chains) into several rows or columns, like text on a page, so the diagram comes close to `#sysml.diagrams.aspectRatio#`. A Markdown fence takes `wrap: true|false`."
+        },
+        "sysml.diagrams.packUnconnected": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Pack boxes that are not connected to each other in rows, close to `#sysml.diagrams.aspectRatio#`, instead of one long row. Applies to each box whose contents have no lines crossing its border. A Markdown fence takes `pack: true|false`."
+        },
+        "sysml.diagrams.aspectRatio": {
+          "type": "number",
+          "default": 0.7,
+          "minimum": 0.25,
+          "maximum": 4,
+          "markdownDescription": "Width over height that wrapping and packing aim for: `0.7` is an A4 page in portrait, `1.4` in landscape, `1.8` a slide."
         }
       }
     },

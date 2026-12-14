@@ -20,7 +20,7 @@ import { DEFAULT_NODE_OPTIONS, type NodeOptions } from './views/common';
 import { buildActionFlowView, type ActionFlowOptions } from './views/actionFlowView';
 import { buildGeneralView } from './views/generalView';
 import { buildInterconnectionView, type InterconnectionOptions } from './views/interconnectionView';
-import type { DiagramGraph, GraphNode, GraphPort } from './views/graph';
+import type { DiagramGraph, GraphNode, GraphPort, LayoutDirection, LayoutHints, LayoutSpacing } from './views/graph';
 import { buildSequenceView } from './views/sequenceView';
 import { buildStateTransitionView, type StateTransitionOptions } from './views/stateTransitionView';
 import { automaticView, availableViewKinds, type ViewSpec } from './views/viewSpec';
@@ -33,11 +33,45 @@ export interface GraphOptions extends NodeOptions, InterconnectionOptions, State
      * `full` (the default) qualifies names outside the view's namespace, as Table 4 shows.
      */
     readonly qualifiedNames?: QualifiedNames;
+    /** Default direction of the layout (`sysml.diagrams.layoutDirection`); a view's own choice wins. */
+    readonly direction?: LayoutDirection;
+    /** Room between nodes and layers (`sysml.diagrams.spacing`). */
+    readonly spacing?: LayoutSpacing;
+    /** Break long chains into rows or columns. */
+    readonly wrap?: boolean;
+    /** Pack boxes not connected to each other in rows. */
+    readonly pack?: boolean;
+    /** Width over height that wrapping and packing aim for. */
+    readonly aspectRatio?: number;
 }
 
 export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions = DEFAULT_NODE_OPTIONS): DiagramGraph {
-    const graph = markNavigation(index, markErrors(index, buildViewGraph(index, view, options)));
-    return options.qualifiedNames === 'short' ? withShortNames(graph) : graph;
+    const built = markNavigation(index, markErrors(index, buildViewGraph(index, view, options)));
+    const graph = options.qualifiedNames === 'short' ? withShortNames(built) : built;
+    const hints: LayoutHints = {
+        ...(options.direction && options.direction !== 'auto' ? { direction: options.direction } : {}),
+        ...(options.spacing && options.spacing !== 'normal' ? { spacing: options.spacing } : {}),
+        ...(options.wrap ? { wrap: true } : {}),
+        ...(options.pack ? { pack: true } : {}),
+        ...((options.wrap || options.pack) && options.aspectRatio !== undefined ? { aspectRatio: options.aspectRatio } : {}),
+    };
+    return Object.keys(hints).length ? { ...graph, layoutHints: hints } : graph;
+}
+
+/** Spacing metrics scaled for `compact` and `spacious`; sizes of nodes and text are kept. */
+export function spacedMetrics(metrics: LayoutMetrics, spacing: LayoutSpacing | undefined): LayoutMetrics {
+    const factor = spacing === 'compact' ? 0.6 : spacing === 'spacious' ? 1.5 : 1;
+    if (factor === 1) return metrics;
+    const scaled = (value: number): number => Math.round(value * factor);
+    return {
+        ...metrics,
+        nodeSpacing: scaled(metrics.nodeSpacing),
+        layerSpacing: scaled(metrics.layerSpacing),
+        edgeSpacing: Math.max(6, scaled(metrics.edgeSpacing)),
+        edgeNodeSpacing: Math.max(8, scaled(metrics.edgeNodeSpacing)),
+        nestedPadding: Math.max(12, scaled(metrics.nestedPadding)),
+        framePadding: Math.max(12, scaled(metrics.framePadding)),
+    };
 }
 
 /** Layouts whose nodes are drawn without their insides, so a mark shows there is more to see. */
@@ -105,6 +139,11 @@ export interface RenderOptions {
     readonly positions?: ViewPositions;
 }
 
+/** The direction a graph is laid out in: the view's own choice, else the graph's hint, else `auto`. */
+export function layoutDirectionOf(graph: DiagramGraph, positions?: ViewPositions): LayoutDirection {
+    return positions?.direction ?? graph.layoutHints?.direction ?? 'auto';
+}
+
 export interface RenderResult {
     readonly layout: LaidOutDiagram;
     readonly scene: Scene;
@@ -112,12 +151,16 @@ export interface RenderResult {
 }
 
 export async function renderDiagram(full: DiagramGraph, options: RenderOptions): Promise<RenderResult> {
-    const metrics = options.metrics ?? DEFAULT_METRICS;
+    const metrics = spacedMetrics(options.metrics ?? DEFAULT_METRICS, full.layoutHints?.spacing);
     const graph = withoutHidden(full, options.positions?.hidden);
+    const direction = layoutDirectionOf(full, options.positions);
     // A sequence view has a layout of its own (lifelines and rows), not ELK's.
     const automatic = graph.layout === 'sequence'
         ? layoutSequence(graph, options.measurer, metrics)
-        : await layoutDiagram(graph, { elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps });
+        : await layoutDiagram(graph, {
+            elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps, direction,
+            wrap: full.layoutHints?.wrap, pack: full.layoutHints?.pack, aspectRatio: full.layoutHints?.aspectRatio,
+        });
     const layout = applyPositions(automatic, options.positions, { metrics, lineJumps: options.lineJumps });
     const scene = buildScene(layout, metrics);
     return { layout, scene, svg: renderSvg(scene, options.svg) };

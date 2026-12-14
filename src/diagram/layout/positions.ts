@@ -14,9 +14,11 @@
  * - `edges`: the bend points of an edge whose segments were dragged,
  *   relative to the view frame, from its source to its target.
  * - `hidden`: nodes and edges hidden from this view.
+ * - `direction`: the direction chosen for this view in its toolbar (`down`,
+ *   `right`), over the `sysml.diagrams.layoutDirection` setting.
  */
 
-import type { PortSide } from '../views/graph';
+import type { LayoutDirection, PortSide } from '../views/graph';
 import type { LaidOutDiagram, LaidOutNode, Point } from './layout';
 
 export interface NodePosition {
@@ -48,6 +50,8 @@ export interface ViewPositions {
     readonly edges?: Readonly<Record<string, readonly Point[]>>;
     /** Graph node and edge ids. */
     readonly hidden?: readonly string[];
+    /** Direction chosen for the view; absent: the setting's. */
+    readonly direction?: LayoutDirection;
 }
 
 /** The content of a layout file. */
@@ -72,7 +76,27 @@ export const labelKey = {
 /** True when nothing was placed by hand. */
 export function isEmptyPositions(positions: ViewPositions | undefined): boolean {
     return !positions || (!Object.keys(positions.nodes).length && !Object.keys(positions.ports ?? {}).length
-        && !Object.keys(positions.labels ?? {}).length && !Object.keys(positions.edges ?? {}).length && !(positions.hidden ?? []).length);
+        && !Object.keys(positions.labels ?? {}).length && !Object.keys(positions.edges ?? {}).length && !(positions.hidden ?? []).length
+        && !positions.direction);
+}
+
+/** True when nodes, ports, labels or edges were placed by hand (hidden elements and the direction aside). */
+export function hasPlacements(positions: ViewPositions | undefined): boolean {
+    return !isEmptyPositions({ ...(positions ?? { nodes: {} }), hidden: undefined, direction: undefined });
+}
+
+/**
+ * The view laid out in another direction (undefined: the setting's). What was
+ * placed by hand was placed for the old direction and is let go; hidden elements stay hidden.
+ */
+export function withDirection(positions: ViewPositions | undefined, direction: ViewPositions['direction'] | undefined): ViewPositions {
+    return compact({ nodes: {}, hidden: positions?.hidden, ...(direction ? { direction } : {}) });
+}
+
+/** A view's positions without anything placed by hand or hidden: only the direction chosen for it stays. */
+export function withoutPlacements(positions: ViewPositions | undefined): ViewPositions | undefined {
+    const kept = compact({ nodes: {}, ...(positions?.direction ? { direction: positions.direction } : {}) });
+    return isEmptyPositions(kept) ? undefined : kept;
 }
 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -121,7 +145,8 @@ function parseView(raw: Record<string, unknown> | undefined): ViewPositions {
         if (points.every((p): p is Point => !!p)) edges[id] = points;
     }
     const hidden = Array.isArray(raw?.hidden) ? [...new Set(raw.hidden.filter((id): id is string => typeof id === 'string'))].sort() : [];
-    return compact({ nodes, ports, labels, edges, hidden });
+    const direction = raw?.direction === 'down' || raw?.direction === 'right' || raw?.direction === 'auto' ? raw.direction : undefined;
+    return compact({ nodes, ports, labels, edges, hidden, ...(direction ? { direction } : {}) });
 }
 
 /** Drops empty sections, so a view placed only by dragging nodes reads as before. */
@@ -132,6 +157,7 @@ function compact(view: ViewPositions): ViewPositions {
         ...(Object.keys(view.labels ?? {}).length ? { labels: view.labels } : {}),
         ...(Object.keys(view.edges ?? {}).length ? { edges: view.edges } : {}),
         ...((view.hidden ?? []).length ? { hidden: view.hidden } : {}),
+        ...(view.direction ? { direction: view.direction } : {}),
     };
 }
 
@@ -154,7 +180,8 @@ export function serializeLayoutFile(file: LayoutFile): string {
                     ? `{ "x": ${p.x}, "y": ${p.y}, "width": ${p.width}, "height": ${p.height} }`
                     : `{ "x": ${p.x}, "y": ${p.y} }`]), last),
         ];
-        const { ports, labels, edges, hidden } = view;
+        const { ports, labels, edges, hidden, direction } = view;
+        if (direction) sections.unshift(last => lines.push(`      "direction": ${JSON.stringify(direction)}${last ? '' : ','}`));
         if (ports) sections.push(last => section('ports', Object.entries(ports).map(([id, p]) => [id, `{ "side": ${JSON.stringify(p.side)}, "offset": ${p.offset} }`]), last));
         if (labels) sections.push(last => section('labels', Object.entries(labels).map(([key, l]) => [key, `{ "dx": ${l.dx}, "dy": ${l.dy} }`]), last));
         if (edges) sections.push(last => section('edges', Object.entries(edges).map(([id, route]) => [id, `[${route.map(p => `[${p.x}, ${p.y}]`).join(', ')}]`]), last));
@@ -190,6 +217,7 @@ export function withoutNode(positions: ViewPositions, nodeId: string): ViewPosit
         labels: keep(positions.labels, key => key.startsWith('edge:') ? '' : key.replace(/^(port|node):/, '')),
         edges: positions.edges,
         hidden: positions.hidden,
+        ...(positions.direction ? { direction: positions.direction } : {}),
     });
 }
 

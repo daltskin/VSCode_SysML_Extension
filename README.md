@@ -179,6 +179,16 @@ up changes, and exported SVGs embed the stylesheet. The variables are listed in
 | `sysml.diagrams.actionBodies`          | `graphical` | How a loop's body is drawn in the Action Flow View: as a flow inside the loop, or `textual` |
 | `sysml.diagrams.showInheritedFeatures` | `true`  | List inherited features, prefixed with `^`, in compartments                         |
 | `sysml.diagrams.qualifiedNames`        | `short` | `short`: names without their namespaces (`A::B::Engine` → `Engine`); `full`: qualified as in Table 4 |
+| `sysml.diagrams.layoutDirection`       | `down`  | `down`: top to bottom (fits a document page), `right`: left to right, `auto`: by kind of diagram. Ports stay on the sides of their boxes |
+| `sysml.diagrams.spacing`               | `normal` | `compact`, `normal` or `spacious` room between boxes and layers |
+| `sysml.diagrams.maxCompartmentRows`    | `0`     | Rows per compartment before a `…` row; `0` shows all |
+| `sysml.diagrams.wrapLongFlows`         | `false` | Break long chains into rows or columns, like text on a page |
+| `sysml.diagrams.packUnconnected`       | `true`  | Pack boxes not connected to each other in rows instead of one long row |
+| `sysml.diagrams.aspectRatio`           | `0.7`   | Width over height wrapping and packing aim for (`0.7` A4 portrait, `1.4` landscape) |
+
+The diagram toolbar's direction list gives one view its own direction, kept in its layout file beside the model so it is
+committed with it. Changing it lets go of what was placed by hand in that view (**Undo** brings it back). For diagrams
+going into documents, `down` with `compact` spacing and `short` names gives narrow diagrams that fit a page.
 
 ## Diagrams in Markdown
 
