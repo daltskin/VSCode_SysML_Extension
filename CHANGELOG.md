@@ -6,10 +6,12 @@
 
 ### Added
 
-- Layout direction: `sysml.diagrams.layoutDirection` (`auto`, `down`, `right`) and a direction list in the diagram
+- Layout direction: `sysml.diagrams.layoutDirection` (`down`, the default, `right`, `auto`) and a direction list in the diagram
   toolbar that gives one view its own direction, kept in its layout file. Top to bottom makes narrow diagrams that fit
   a document page; ports stay on the left and right of their boxes in every direction. Changing a view's direction
   lets go of what was placed by hand in it (Undo brings it back); Reset Layout keeps the direction.
+  Diagrams of every kind are now laid out top to bottom by default; `auto` brings back left to right for action
+  flows, state machines and interconnections.
 - `sysml.diagrams.spacing` (`compact`, `normal`, `spacious`): room between boxes and layers.
 - `sysml.diagrams.maxCompartmentRows`: rows per compartment before a `…` row.
 - `sysmlv2-view` Markdown fences take `direction:` and `spacing:`.

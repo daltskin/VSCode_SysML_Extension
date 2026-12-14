@@ -22,7 +22,7 @@ export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'sp
         value !== undefined && (allowed as readonly string[]).includes(value) ? value as T : fallback;
     return {
         qualifiedNames: config.get<string>('qualifiedNames', 'short') === 'full' ? 'full' : 'short',
-        direction: pick(fence.direction ?? config.get<string>('layoutDirection', 'auto'), LAYOUT_DIRECTIONS, 'auto'),
+        direction: pick(fence.direction ?? config.get<string>('layoutDirection', 'down'), LAYOUT_DIRECTIONS, 'down'),
         spacing: pick(fence.spacing ?? config.get<string>('spacing', 'normal'), LAYOUT_SPACINGS, 'normal'),
         maxRows: Math.max(0, Math.floor(config.get<number>('maxCompartmentRows', 0) || 0)),
     };

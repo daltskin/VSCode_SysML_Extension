@@ -95,7 +95,7 @@ export class DiagramHost implements vscode.Disposable {
             actionBodies: config.get<string>('actionBodies', 'graphical') === 'textual' ? 'textual' : 'graphical',
             snapGrid: Math.max(0, config.get<number>('snapGrid', 10)),
             qualifiedNames: config.get<string>('qualifiedNames', 'short') === 'full' ? 'full' : 'short',
-            layoutDirection: oneOf(config.get<string>('layoutDirection', 'auto'), LAYOUT_DIRECTIONS, 'auto'),
+            layoutDirection: oneOf(config.get<string>('layoutDirection', 'down'), LAYOUT_DIRECTIONS, 'down'),
             spacing: oneOf(config.get<string>('spacing', 'normal'), LAYOUT_SPACINGS, 'normal'),
             maxCompartmentRows: Math.max(0, Math.floor(config.get<number>('maxCompartmentRows', 0) || 0)),
         };

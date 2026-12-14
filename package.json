@@ -1079,7 +1079,7 @@
             "Top to bottom: narrow, tall diagrams that fit the width of a document page. Ports stay on the left and right of their boxes.",
             "Left to right: wide diagrams, for slides and wide screens."
           ],
-          "default": "auto",
+          "default": "down",
           "markdownDescription": "Direction diagrams are laid out in. A view can be given its own direction from the diagram toolbar (kept in its layout file, `*.layout.json`); a `sysmlv2-view` Markdown fence takes `direction: down|right|auto`."
         },
         "sysml.diagrams.spacing": {
