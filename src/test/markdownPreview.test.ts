@@ -170,6 +170,14 @@ suite('Markdown diagram fences', () => {
         });
     });
 
+    test('accepts a layout direction and spacing, and only their known values', () => {
+        assert.deepStrictEqual(parseFence('model: a.sysml\nview: overview\ndirection: down\nspacing: compact'), {
+            model: 'a.sysml', view: 'overview', direction: 'down', spacing: 'compact',
+        });
+        assert.throws(() => parseFence('model: a.sysml\ndirection: up'));
+        assert.throws(() => parseFence('model: a.sysml\nspacing: huge'));
+    });
+
     test('rejects missing, unknown, duplicate, non-scalar, alias and tagged fields', () => {
         for (const source of [
             '', 'view: demo', 'model: a.sysml\nextra: true',

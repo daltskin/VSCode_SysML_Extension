@@ -1,13 +1,15 @@
 /** Messages between the diagram panel (extension host) and its webview. */
 
 import type { ViewPositions } from './layout/positions';
-import type { DiagramGraph } from './views/graph';
+import type { DiagramGraph, LayoutDirection } from './views/graph';
 import type { ViewKind } from './views/viewSpec';
 
 export interface DiagramSettings {
     readonly lineJumps: boolean;
     /** Grid that dragged nodes snap to, in px; 0 for none. */
     readonly snapGrid: number;
+    /** `sysml.diagrams.layoutDirection`: what the toolbar's "Default" stands for. */
+    readonly defaultDirection?: LayoutDirection;
 }
 
 /** Arranging the nodes selected in a diagram (layout/editing.ts). */
@@ -73,4 +75,6 @@ export type WebviewMessage =
     | { readonly type: 'undoLayout' }
     | { readonly type: 'redoLayout' }
     /** Show the nodes and edges hidden from the view again. */
-    | { readonly type: 'showHidden' };
+    | { readonly type: 'showHidden' }
+    /** Lay the view out in this direction from now on (kept in its layout file); `default`: the setting's. */
+    | { readonly type: 'setDirection'; readonly direction: LayoutDirection | 'default' };

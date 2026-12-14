@@ -15,6 +15,24 @@ export interface DiagramGraph {
     readonly layout: DiagramLayoutKind;
     readonly nodes: readonly GraphNode[];
     readonly edges: readonly GraphEdge[];
+    /** How to lay the graph out, from the settings (or a Markdown fence); a view's own choice in its layout file wins. */
+    readonly layoutHints?: LayoutHints;
+}
+
+/**
+ * `auto`: general views (trees, nesting) grow downwards, flows and
+ * interconnections to the right. `down` and `right` force one direction.
+ */
+export type LayoutDirection = 'auto' | 'down' | 'right';
+export const LAYOUT_DIRECTIONS: readonly LayoutDirection[] = ['auto', 'down', 'right'];
+
+/** Room between nodes and between layers: `normal` is the layout's own metrics. */
+export type LayoutSpacing = 'compact' | 'normal' | 'spacious';
+export const LAYOUT_SPACINGS: readonly LayoutSpacing[] = ['compact', 'normal', 'spacious'];
+
+export interface LayoutHints {
+    readonly direction?: LayoutDirection;
+    readonly spacing?: LayoutSpacing;
 }
 
 export interface ViewFrame {

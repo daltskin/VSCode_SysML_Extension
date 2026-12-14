@@ -3,17 +3,29 @@ import * as vscode from 'vscode';
 import { SysMLModelResult } from '../providers/sysmlModelTypes';
 import { checkLimit, checkModelLimits, internalSafetyLimits, textBytes } from '../resourceLimits';
 import { DiagramCache } from './diagramCache';
-import { escapeHtml, parseFence, resolveModelUri } from './fenceParser';
-import { markdownGraph } from './markdownView';
+import { escapeHtml, parseFence, resolveModelUri, type DiagramFence } from './fenceParser';
+import { markdownGraph, type MarkdownGraphOptions } from './markdownView';
+import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS } from '../diagram/views/graph';
 
 type MarkdownRenderer = InstanceType<typeof MarkdownIt>;
 
 export const MAX_MODEL_BYTES = internalSafetyLimits.previewBytes;
 export const MAX_DIAGRAM_ELEMENTS = internalSafetyLimits.previewElements;
 
-/** `sysml.diagrams.qualifiedNames`: `short` draws names without their namespaces. */
-export function configuredQualifiedNames(): 'full' | 'short' {
-    return vscode.workspace.getConfiguration('sysml.diagrams').get<string>('qualifiedNames', 'short') === 'full' ? 'full' : 'short';
+/**
+ * The diagram settings that shape a Markdown diagram (`sysml.diagrams.*`), with a
+ * fence's own `direction` and `spacing` over them.
+ */
+export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'spacing'> = {}): MarkdownGraphOptions {
+    const config = vscode.workspace.getConfiguration('sysml.diagrams');
+    const pick = <T extends string>(value: string | undefined, allowed: readonly T[], fallback: T): T =>
+        value !== undefined && (allowed as readonly string[]).includes(value) ? value as T : fallback;
+    return {
+        qualifiedNames: config.get<string>('qualifiedNames', 'short') === 'full' ? 'full' : 'short',
+        direction: pick(fence.direction ?? config.get<string>('layoutDirection', 'auto'), LAYOUT_DIRECTIONS, 'auto'),
+        spacing: pick(fence.spacing ?? config.get<string>('spacing', 'normal'), LAYOUT_SPACINGS, 'normal'),
+        maxRows: Math.max(0, Math.floor(config.get<number>('maxCompartmentRows', 0) || 0)),
+    };
 }
 
 /**
@@ -45,7 +57,7 @@ export function installMarkdownPlugin(
             if (entry.state === 'error') throw new Error(entry.error);
             if (!entry.value) return '<div class="sysml-md sysml-md-loading" role="status">Loading SysML diagram...</div>';
             checkModelLimits(entry.value, { maxElements: MAX_DIAGRAM_ELEMENTS });
-            const { graph, title } = markdownGraph(entry.value, uri.toString(), fence.view, { qualifiedNames: configuredQualifiedNames() });
+            const { graph, title } = markdownGraph(entry.value, uri.toString(), fence.view, markdownGraphOptions(fence));
             const payload = JSON.stringify(graph);
             checkLimit(textBytes(payload), MAX_MODEL_BYTES, 'previewBytes');
             return `<div class="sysml-md" role="figure" aria-label="${escapeHtml(title)}" data-graph="${escapeHtml(payload)}"></div>`;

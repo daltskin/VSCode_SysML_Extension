@@ -19,12 +19,13 @@ import * as vscode from 'vscode';
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { buildDiagramGraph } from '../pipeline';
 import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
-import { withHidden, withoutNode, type ViewPositions } from '../layout/positions';
+import { withDirection, withHidden, withoutNode, withoutPlacements, type ViewPositions } from '../layout/positions';
+import type { LayoutDirection } from '../views/graph';
 import { NavigationHistory } from '../views/viewAuthoring';
 import { breadcrumb, definitionOf, drillTargets, usagesOf } from '../views/decomposition';
 import { automaticView, automaticViewElementId, availableViewKinds, defaultViewKind, parseViewId, VIEW_KIND_TITLES, type ViewKind, type ViewSpec } from '../views/viewSpec';
 import { shortLabel } from '../notation/labels';
-import type { DiagramHost } from './diagramHost';
+import { graphOptionsOf, type DiagramHost } from './diagramHost';
 import { createNonce, webviewHtml } from './webviewHtml';
 
 export class DiagramPanel implements vscode.Disposable {
@@ -280,12 +281,12 @@ export class DiagramPanel implements vscode.Disposable {
             }
             this.panel.title = this.isLive ? `Live: ${panelTitle(view)}` : panelTitle(view);
             const settings = this.host.settings();
-            const graph = buildDiagramGraph(this.index, view, { showInherited: settings.showInherited, maxRows: 0, actionBodies: settings.actionBodies, qualifiedNames: settings.qualifiedNames });
+            const graph = buildDiagramGraph(this.index, view, graphOptionsOf(settings));
             const file = this.host.layouts.fileFor(this.index, this.viewId);
             const positions = await this.host.layouts.positions(file, this.viewId);
             this.post({
                 type: 'render', graph, preserveView, positions, movable: !!file,
-                settings: { lineJumps: settings.lineJumps, snapGrid: settings.snapGrid },
+                settings: { lineJumps: settings.lineJumps, snapGrid: settings.snapGrid, defaultDirection: settings.layoutDirection },
             });
             this.post({ type: 'history', canGoBack: this.history.canGoBack, canGoForward: this.history.canGoForward });
             this.post({ type: 'breadcrumb', crumbs: breadcrumb(this.index, view).map(c => ({ label: c.label, ...(c.viewId ? { viewId: c.viewId } : {}) })) });
@@ -312,7 +313,19 @@ export class DiagramPanel implements vscode.Disposable {
 
     /** Forget the positions placed by hand in this view, or of one node, and lay it out again. */
     async resetLayout(nodeId?: string): Promise<void> {
-        await this.changeLayout(current => (nodeId && current ? withoutNode(current, nodeId) : undefined));
+        await this.changeLayout(current => (nodeId && current ? withoutNode(current, nodeId) : withoutPlacements(current)));
+    }
+
+    /**
+     * Lay this view out in another direction, kept in its layout file (undefined:
+     * the setting's). Positions placed by hand are let go; Undo brings them back.
+     */
+    async setDirection(direction: LayoutDirection | undefined): Promise<void> {
+        if (!this.layoutFile) {
+            this.post({ type: 'status', message: 'This view has no layout file: set sysml.diagrams.layoutDirection instead.' });
+            return;
+        }
+        await this.changeLayout(current => withDirection(current, direction));
     }
 
     /** Hide nodes or edges from this view (kept in its layout file). */
@@ -507,7 +520,12 @@ export class DiagramPanel implements vscode.Disposable {
             case 'rendered':
                 break;
             case 'savePositions':
-                await this.changeLayout(() => message.positions, false);
+                // The webview saves what was placed by hand; the direction chosen for the view stays.
+                await this.changeLayout(current => current?.direction && !message.positions.direction
+                    ? { ...message.positions, direction: current.direction } : message.positions, false);
+                break;
+            case 'setDirection':
+                await this.setDirection(message.direction === 'default' ? undefined : message.direction);
                 break;
             case 'resetLayout':
                 await this.resetLayout(message.nodeId);

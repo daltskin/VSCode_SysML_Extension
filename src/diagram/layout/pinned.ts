@@ -23,7 +23,7 @@ import type { MeasuredLine } from './measure';
 import type { LayoutMetrics } from './metrics';
 import { routeCrossings, routeOrthogonal, type RouteEnd } from './orthogonalRouter';
 import { endLabel, placeLabel } from './overlayRouter';
-import { isEmptyPositions, labelKey, type ViewPositions } from './positions';
+import { hasPlacements, labelKey, type ViewPositions } from './positions';
 
 export interface PinOptions {
     readonly metrics: LayoutMetrics;
@@ -49,7 +49,8 @@ interface MPort {
 
 export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions | undefined, options: PinOptions): LaidOutDiagram {
     // A sequence view's lifelines and rows follow the model's order; it is not placed by hand.
-    if (!positions || isEmptyPositions(positions) || layout.graph.layout === 'sequence') return layout;
+    // Hidden elements were left out before the layout; a direction was the layout's.
+    if (!positions || !hasPlacements(positions) || layout.graph.layout === 'sequence') return layout;
     const pins = positions.nodes;
     const labelPins = positions.labels ?? {};
     const { metrics } = options;

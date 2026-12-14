@@ -18,7 +18,7 @@ import { ModelIndex, type ModelElement } from '../diagram/model/modelIndex';
 import { buildDiagramGraph } from '../diagram/pipeline';
 import type { QualifiedNames } from '../diagram/notation/shortNames';
 import { hasOwnDecomposition } from '../diagram/views/decomposition';
-import type { DiagramGraph } from '../diagram/views/graph';
+import type { DiagramGraph, LayoutDirection, LayoutSpacing } from '../diagram/views/graph';
 import { declaredViews, defaultViewKind, standardView, type ViewKind, type ViewSpec } from '../diagram/views/viewSpec';
 import type { SysMLModelResult } from '../providers/sysmlModelTypes';
 
@@ -53,13 +53,23 @@ export function markdownView(index: ModelIndex, view: string | undefined, fileNa
 }
 
 /** The diagram graph for a fence, ready for the preview script to lay out and draw. */
+export interface MarkdownGraphOptions {
+    readonly qualifiedNames?: QualifiedNames;
+    readonly direction?: LayoutDirection;
+    readonly spacing?: LayoutSpacing;
+    /** Rows per compartment before an ellipsis row; 0: all. */
+    readonly maxRows?: number;
+}
+
 export function markdownGraph(
-    model: SysMLModelResult, uri: string, view: string | undefined, options: { qualifiedNames?: QualifiedNames } = {},
+    model: SysMLModelResult, uri: string, view: string | undefined, options: MarkdownGraphOptions = {},
 ): { graph: DiagramGraph; title: string } {
     const index = new ModelIndex(model, [uri]);
     const fileName = decodeURIComponent(uri.split('/').pop() ?? 'model');
     const spec = markdownView(index, view, fileName);
-    return { graph: buildDiagramGraph(index, spec, { showInherited: true, maxRows: 0, qualifiedNames: options.qualifiedNames }), title: spec.name };
+    return { graph: buildDiagramGraph(index, spec, {
+        showInherited: true, maxRows: options.maxRows ?? 0, qualifiedNames: options.qualifiedNames, direction: options.direction, spacing: options.spacing,
+    }), title: spec.name };
 }
 
 function unique<T>(matches: readonly T[], name: string, what: string): T | undefined {

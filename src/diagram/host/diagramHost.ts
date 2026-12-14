@@ -9,6 +9,12 @@ import { defaultViewKind, setViewKindChoices, type ViewKind } from '../views/vie
 import type { ModelElement } from '../model/modelIndex';
 import { LayoutStore } from './layoutStore';
 import { WorkspaceModel } from './workspaceModel';
+import type { GraphOptions } from '../pipeline';
+import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS, type LayoutDirection, type LayoutSpacing } from '../views/graph';
+
+function oneOf<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
+    return (allowed as readonly string[]).includes(value) ? value as T : fallback;
+}
 
 export type DiagramTheme = 'document' | 'omg-spec' | 'dark' | 'auto';
 
@@ -23,6 +29,19 @@ export interface HostSettings {
     readonly snapGrid: number;
     /** `short`: names in diagrams without their namespaces. */
     readonly qualifiedNames: 'full' | 'short';
+    /** Default direction of the layout; a view's own choice (toolbar) wins. */
+    readonly layoutDirection: LayoutDirection;
+    readonly spacing: LayoutSpacing;
+    /** Rows per compartment before an ellipsis row; 0: all. */
+    readonly maxCompartmentRows: number;
+}
+
+/** The graph options the settings give (diagram panels, live diagram, exports). */
+export function graphOptionsOf(settings: HostSettings): GraphOptions {
+    return {
+        showInherited: settings.showInherited, maxRows: settings.maxCompartmentRows, actionBodies: settings.actionBodies,
+        qualifiedNames: settings.qualifiedNames, direction: settings.layoutDirection, spacing: settings.spacing,
+    };
 }
 
 export interface DiagramStyles {
@@ -76,6 +95,9 @@ export class DiagramHost implements vscode.Disposable {
             actionBodies: config.get<string>('actionBodies', 'graphical') === 'textual' ? 'textual' : 'graphical',
             snapGrid: Math.max(0, config.get<number>('snapGrid', 10)),
             qualifiedNames: config.get<string>('qualifiedNames', 'short') === 'full' ? 'full' : 'short',
+            layoutDirection: oneOf(config.get<string>('layoutDirection', 'auto'), LAYOUT_DIRECTIONS, 'auto'),
+            spacing: oneOf(config.get<string>('spacing', 'normal'), LAYOUT_SPACINGS, 'normal'),
+            maxCompartmentRows: Math.max(0, Math.floor(config.get<number>('maxCompartmentRows', 0) || 0)),
         };
     }
 

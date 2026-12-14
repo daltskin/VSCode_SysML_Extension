@@ -89,6 +89,9 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 <button id="back" title="Back (Alt+←)" aria-label="Back" disabled>${icon('arrow-left')}</button>
 <button id="forward" title="Forward (Alt+→)" aria-label="Forward" disabled>${icon('arrow-right')}</button>
 <select id="view-kind" hidden title="Show this element's diagram as another kind (kept for the element)" aria-label="Kind of diagram"></select>
+<select id="direction" title="Direction of the layout for this view, kept in its layout file. Default: the sysml.diagrams.layoutDirection setting" aria-label="Layout direction">
+<option value="default">Default</option><option value="down">&#8595; Top to bottom</option><option value="right">&#8594; Left to right</option><option value="auto">Auto by kind</option>
+</select>
 <span class="separator"></span>
 <button id="fit" title="Fit diagram to window (Ctrl+0)" aria-label="Fit diagram to window">${icon('screen-full')}</button>
 <button id="actual" title="Zoom to 100%" aria-label="Zoom to 100%">${icon('screen-normal')}</button>

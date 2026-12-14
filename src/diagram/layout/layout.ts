@@ -10,7 +10,7 @@
 
 import type { ElkExtendedEdge, ElkLabel, ElkNode, ElkPort } from 'elkjs/lib/elk-api';
 import { type TextLine, type TextMeasurer } from '../notation/text';
-import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode, GraphPort, PortSide } from '../views/graph';
+import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode, GraphPort, LayoutDirection, PortSide } from '../views/graph';
 import { layoutLanes, type LaneLayout } from './laneLayout';
 import { findLineJumps, type LineJump } from './lineJumps';
 import { endLabel, routeOverlayEdge } from './overlayRouter';
@@ -82,18 +82,41 @@ export interface LayoutOptions {
     readonly measurer: TextMeasurer;
     readonly metrics: LayoutMetrics;
     readonly lineJumps?: boolean;
+    /** `auto` (the default): trees and nesting downwards, flows and interconnections to the right. */
+    readonly direction?: LayoutDirection;
+}
+
+/** The direction ELK lays the graph out in. */
+export function elkDirection(graph: DiagramGraph, direction: LayoutDirection = 'auto'): 'DOWN' | 'RIGHT' {
+    if (direction === 'down') return 'DOWN';
+    if (direction === 'right') return 'RIGHT';
+    return graph.layout === 'tree' || graph.layout === 'nested' ? 'DOWN' : 'RIGHT';
 }
 
 const SIDES: Readonly<Record<PortSide, string>> = { left: 'WEST', right: 'EAST', top: 'NORTH', bottom: 'SOUTH' };
 
+/**
+ * Lays the graph out in the direction asked for. Ports stay on the left and
+ * right of their nodes in every direction: top to bottom, edges between ports
+ * leave and arrive sideways. ELK rejects a few nested port configurations in
+ * a direction it was not built for; those are laid out in the automatic direction.
+ */
 export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions): Promise<LaidOutDiagram> {
+    const direction = elkDirection(graph, options.direction);
+    const automatic = elkDirection(graph, 'auto');
+    try {
+        return await layoutWith(graph, options, direction);
+    } catch (error) {
+        if (direction === automatic) throw error;
+        return layoutWith(graph, options, automatic);
+    }
+}
+
+async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction: 'DOWN' | 'RIGHT'): Promise<LaidOutDiagram> {
     const { measurer, metrics } = options;
     const measures = new Map<string, NodeMeasure>();
     const portLabels = new Map<string, MeasuredLine[]>();
     const edgeLabels = new Map<string, MeasuredLine[][]>();
-
-    // General views (tree and nested, Table 25) grow downwards; flows and interconnections to the right.
-    const direction = graph.layout === 'tree' || graph.layout === 'nested' ? 'DOWN' : 'RIGHT';
 
     // Edges that share a target group meet at one hidden port on the target node.
     const groupPorts = new Map<string, { nodeId: string; side: string }>();
@@ -608,7 +631,7 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
                 lines: measured[i] ?? [],
             };
         });
-        return { edge, points: dedupe(points), labels, jumps: [] };
+        return { edge, points: dedupe(straighten(points)), labels, jumps: [] };
     });
 
     const withJumps = options.lineJumps === false || metrics.lineJumpRadius <= 0
@@ -700,6 +723,23 @@ export function placed(graph: DiagramGraph, frame: LaidOutFrame, nodes: readonly
 
 function lineText(value: TextLine): string {
     return value.segments.map(s => s.text).join('');
+}
+
+/**
+ * A segment ELK leaves a fraction of a pixel off the vertical or horizontal
+ * (ports centred on boxes of odd sizes) is made straight.
+ */
+function straighten(points: Point[]): Point[] {
+    const result = points.map(point => ({ ...point }));
+    for (let i = 1; i < result.length; i++) {
+        const a = result[i - 1];
+        const b = result[i];
+        const dx = Math.abs(b.x - a.x);
+        const dy = Math.abs(b.y - a.y);
+        if (dx > 0 && dx < 1 && dy >= 1) b.x = a.x;
+        else if (dy > 0 && dy < 1 && dx >= 1) b.y = a.y;
+    }
+    return result;
 }
 
 function dedupe(points: Point[]): Point[] {

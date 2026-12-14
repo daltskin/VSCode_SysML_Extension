@@ -4,7 +4,16 @@ import { isMap, isScalar, parseDocument } from 'yaml';
 export interface DiagramFence {
     readonly model: string;
     readonly view?: string;
+    /** `down`, `right` or `auto`, over the `sysml.diagrams.layoutDirection` setting. */
+    readonly direction?: string;
+    /** `compact`, `normal` or `spacious`, over the `sysml.diagrams.spacing` setting. */
+    readonly spacing?: string;
 }
+
+const FENCE_VALUES: Readonly<Record<string, readonly string[] | undefined>> = {
+    direction: ['auto', 'down', 'right'],
+    spacing: ['compact', 'normal', 'spacious'],
+};
 
 /** Parse a bounded YAML mapping, rejecting aliases and every non-contract key. */
 export function parseFence(source: string): DiagramFence {
@@ -14,17 +23,25 @@ export function parseFence(source: string): DiagramFence {
     if (!isMap(document.contents)) throw new Error('Expected model and view fields.');
     const fields: Record<string, string> = {};
     for (const item of document.contents.items) {
-        if (!isScalar(item.key) || !['model', 'view'].includes(String(item.key.value))) {
+        if (!isScalar(item.key) || !['model', 'view', 'direction', 'spacing'].includes(String(item.key.value))) {
             throw new Error('Unknown SysML fence field.');
         }
         if (!isScalar(item.value) || typeof item.value.value !== 'string'
             || !item.value.value.trim() || item.value.tag) {
             throw new Error('SysML fence fields must be non-empty strings without YAML tags.');
         }
-        fields[String(item.key.value)] = item.value.value.trim();
+        const key = String(item.key.value);
+        const value = item.value.value.trim();
+        const allowed = FENCE_VALUES[key];
+        if (allowed && !allowed.includes(value)) throw new Error(`${key} must be one of: ${allowed.join(', ')}.`);
+        fields[key] = value;
     }
     if (!fields.model) throw new Error('A model path is required.');
-    return { model: fields.model, view: fields.view };
+    return {
+        model: fields.model, view: fields.view,
+        ...(fields.direction ? { direction: fields.direction } : {}),
+        ...(fields.spacing ? { spacing: fields.spacing } : {}),
+    };
 }
 
 /** Resolve relative model paths without allowing URI or workspace boundary escapes. */
