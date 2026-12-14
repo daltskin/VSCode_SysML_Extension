@@ -25,12 +25,10 @@ import {
     showParseProgress,
     updateModelMetrics,
 } from './statusBar';
+import { initLog } from './log';
 import { initializeTelemetry, telemetry } from './telemetry';
 import { registerIssueReport } from './telemetry/reportIssue';
 import { registerDocumentDiagrams, type DocumentDiagrams } from './diagram/host/register';
-
-// Re-export so client.ts (which does `require('../extension')`) still works
-export { hideModelMetrics, hideParseProgress, showMetricsLoading, showParseProgress, updateModelMetrics } from './statusBar';
 
 let modelExplorerProvider: ModelExplorerProvider;
 let outputChannel: vscode.LogOutputChannel;
@@ -205,6 +203,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     // Create dedicated output channel for logging
     outputChannel = vscode.window.createOutputChannel('SysML', { log: true });
     context.subscriptions.push(outputChannel);
+    initLog(outputChannel);
 
     outputChannel.appendLine('SysML v2.0 extension is now active');
 
@@ -213,7 +212,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     // features: diagnostics, completions, hover, go-to-definition,
     // references, rename, formatting, code actions, semantic tokens,
     // CodeLens, inlay hints, document symbols, folding ranges, etc.
-    const client = startLanguageClient(context, outputChannel);
+    const client = startLanguageClient(context, outputChannel, notifyServerParseDone);
 
     // ─── LSP Model Provider ───────────────────────────────────────
     // The model explorer and visualization panels query the LSP
@@ -861,10 +860,6 @@ function initializeSysML(context: vscode.ExtensionContext): void {
             scheduleFileNotification(uri, 'deleted');
         })
     );
-}
-
-export function getOutputChannel(): vscode.OutputChannel {
-    return outputChannel;
 }
 
 export function deactivate(): PromiseLike<void> | undefined {

@@ -16,6 +16,7 @@ import {
     WorkDoneProgressBegin,
 } from 'vscode-languageclient';
 import type { SysMLStatusParams } from '../providers/sysmlModelTypes';
+import { hideParseProgress, showParseProgress } from '../statusBar';
 import { createLanguageClient } from './createClient';
 
 let client: BaseLanguageClient | undefined;
@@ -35,7 +36,8 @@ let parsingTimeoutHandle: ReturnType<typeof setTimeout> | undefined;
  */
 export function startLanguageClient(
     context: vscode.ExtensionContext,
-    outputChannel: vscode.LogOutputChannel
+    outputChannel: vscode.LogOutputChannel,
+    onServerParseDone?: (uri?: string) => void,
 ): BaseLanguageClient {
     const clientOptions: LanguageClientOptions = {
         documentSelector: [
@@ -143,17 +145,16 @@ export function startLanguageClient(
     // before the handler was in place — causing notifyServerParseDone
     // to never fire and the status bar to stay empty.
     client.onNotification('sysml/status', (params: SysMLStatusParams) => {
-        const ext = require('../extension');
         if (params.state === 'begin' || params.state === 'progress') {
             const fileName = params.fileName && params.uri
                 ? vscode.Uri.parse(params.uri).path.split('/').pop() || params.fileName
                 : params.fileName;
-            ext.showParseProgress(fileName ?? params.message ?? 'Working');
+            showParseProgress(fileName ?? params.message ?? 'Working');
         } else if (params.state === 'end') {
-            ext.hideParseProgress();
+            hideParseProgress();
             // Re-trigger model fetch now that the server
             // has finished parsing this file.
-            ext.notifyServerParseDone(params.uri);
+            onServerParseDone?.(params.uri);
         }
     });
 

@@ -101,7 +101,7 @@ suite('StatusBar', () => {
         }), {
             vscode: { ...vscode, Uri: URI },
             client: { onNotification: (_name: string, handler: typeof receive) => { receive = handler; } },
-            require: () => ({ showParseProgress: (value: string) => { label = value; } }),
+            showParseProgress: (value: string) => { label = value; },
         });
         for (const name of ['activity test.sysml', 'Camera #1.sysml', 'literal%20.sysml', 'caf\u00e9.sysml']) {
             receive({ state: 'begin', uri: `file:///models/${encodeURIComponent(name)}`,

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Internal: logging goes through a small `src/log.ts` module, and the language client and Model Explorer no longer
+  load `extension.ts` at run time. No change in behaviour.
+
 ## [0.67.0]
 
 ### Added

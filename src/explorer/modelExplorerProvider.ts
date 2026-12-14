@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { log } from '../log';
 import { LspModelProvider, toVscodeRange } from '../providers/lspModelProvider';
 import { displayNameOf, displayNamesById, elementKey, isAnonymousElement, relationshipSource } from '../providers/modelNames';
 import type { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
@@ -235,10 +236,7 @@ export class ModelExplorerProvider implements vscode.TreeDataProvider<vscode.Tre
         this.rootElements = [];
         this.isLoading = true;
 
-        try {
-            const { getOutputChannel } = require('../extension');
-            getOutputChannel()?.appendLine(`ModelExplorer: loading workspace model (${fileUris.length} files)`);
-        } catch { /* ignore */ }
+        log(`ModelExplorer: loading workspace model (${fileUris.length} files)`);
 
         let totalElements = 0;
         let resolvedElements = 0;
@@ -313,10 +311,7 @@ export class ModelExplorerProvider implements vscode.TreeDataProvider<vscode.Tre
             this.workspaceUnavailableFiles = unavailableFiles;
             this.workspaceModelLoaded = failedFiles === 0 && unavailableFiles === 0;
 
-            try {
-                const { getOutputChannel } = require('../extension');
-                getOutputChannel()?.appendLine(`ModelExplorer: workspace model ${this.workspaceModelLoaded ? 'loaded' : 'incomplete'} — ${this.workspaceFileData.size} files with elements, ${emptyFiles} parsed empty, ${unavailableFiles} unavailable, ${failedFiles} failed, ${fileUris.length} attempted, ${totalElements} elements`);
-            } catch { /* ignore */ }
+            log(`ModelExplorer: workspace model ${this.workspaceModelLoaded ? 'loaded' : 'incomplete'} — ${this.workspaceFileData.size} files with elements, ${emptyFiles} parsed empty, ${unavailableFiles} unavailable, ${failedFiles} failed, ${fileUris.length} attempted, ${totalElements} elements`);
 
             this._onDidChangeTreeData.fire();
         } finally {
@@ -341,28 +336,19 @@ export class ModelExplorerProvider implements vscode.TreeDataProvider<vscode.Tre
         // If we're already loading, queue the new document so it isn't silently dropped
         if (this.isLoading) {
             this.pendingDocument = document;
-            try {
-                const { getOutputChannel } = require('../extension');
-                getOutputChannel()?.appendLine('ModelExplorer: loadDocument queued (already loading)');
-            } catch { /* ignore */ }
+            log('ModelExplorer: loadDocument queued (already loading)');
             return;
         }
 
         // Check cancellation / closed before doing expensive work
         if (cancellationToken?.isCancellationRequested || document.isClosed) {
-            try {
-                const { getOutputChannel } = require('../extension');
-                getOutputChannel()?.appendLine(`ModelExplorer: cancelled/closed before parse for ${document.fileName}`);
-            } catch { /* ignore */ }
+            log(`ModelExplorer: cancelled/closed before parse for ${document.fileName}`);
             return;
         }
 
         this.isLoading = true;
 
-        try {
-            const { getOutputChannel } = require('../extension');
-            getOutputChannel()?.appendLine(`ModelExplorer: Starting LSP model request for ${document.fileName}`);
-        } catch { /* ignore */ }
+        log(`ModelExplorer: Starting LSP model request for ${document.fileName}`);
 
         try {
             // ── LSP path ──────────────────────────────────────
@@ -387,15 +373,9 @@ export class ModelExplorerProvider implements vscode.TreeDataProvider<vscode.Tre
             // Convert DTOs → SysMLElement so tree items work unchanged
             this.rootElements = dtosToSysMLElements(result.elements ?? []);
 
-            try {
-                const { getOutputChannel } = require('../extension');
-                getOutputChannel()?.appendLine(`ModelExplorer: LSP returned ${result.elements?.length ?? 0} elements`);
-            } catch { /* ignore */ }
+            log(`ModelExplorer: LSP returned ${result.elements?.length ?? 0} elements`);
 
-            try {
-                const { getOutputChannel } = require('../extension');
-                getOutputChannel()?.appendLine(`ModelExplorer: Converted to ${this.rootElements.length} tree root elements, firing change event`);
-            } catch { /* ignore */ }
+            log(`ModelExplorer: Converted to ${this.rootElements.length} tree root elements, firing change event`);
 
             this._onDidChangeTreeData.fire();
         } finally {
