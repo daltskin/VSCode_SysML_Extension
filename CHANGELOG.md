@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Update `sysml-v2-lsp` to 0.51.0, using the published grammar v2026.10.0
+  dependency and assert/satisfy, time-portion and project-identity improvements.
+
 ### Fixed
 
 - Recognize assert-constraint, requirement-constraint and satisfy-requirement
