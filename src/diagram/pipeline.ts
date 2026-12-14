@@ -13,6 +13,7 @@ import { layoutSequence } from './layout/sequenceLayout';
 import type { ViewPositions } from './layout/positions';
 import type { ModelIndex } from './model/modelIndex';
 import { buildScene, type Scene } from './notation/scene';
+import { withShortNames, type QualifiedNames } from './notation/shortNames';
 import type { TextMeasurer } from './notation/text';
 import { renderSvg, type SvgOptions } from './render/svg';
 import { DEFAULT_NODE_OPTIONS, type NodeOptions } from './views/common';
@@ -26,10 +27,17 @@ import { automaticView, availableViewKinds, type ViewSpec } from './views/viewSp
 import { definitionOf, hasDecomposition } from './views/decomposition';
 import { CATALOGUE } from './notation/catalogue';
 
-export interface GraphOptions extends NodeOptions, InterconnectionOptions, StateTransitionOptions, ActionFlowOptions {}
+export interface GraphOptions extends NodeOptions, InterconnectionOptions, StateTransitionOptions, ActionFlowOptions {
+    /**
+     * `short` draws qualified names by their last segment (`A::B::Engine` → `Engine`);
+     * `full` (the default) qualifies names outside the view's namespace, as Table 4 shows.
+     */
+    readonly qualifiedNames?: QualifiedNames;
+}
 
 export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions = DEFAULT_NODE_OPTIONS): DiagramGraph {
-    return markNavigation(index, markErrors(index, buildViewGraph(index, view, options)));
+    const graph = markNavigation(index, markErrors(index, buildViewGraph(index, view, options)));
+    return options.qualifiedNames === 'short' ? withShortNames(graph) : graph;
 }
 
 /** Layouts whose nodes are drawn without their insides, so a mark shows there is more to see. */

@@ -21,6 +21,8 @@ export interface HostSettings {
     readonly actionBodies: 'graphical' | 'textual';
     /** Grid that dragged nodes snap to, in px; 0 for none. */
     readonly snapGrid: number;
+    /** `short`: names in diagrams without their namespaces. */
+    readonly qualifiedNames: 'full' | 'short';
 }
 
 export interface DiagramStyles {
@@ -73,6 +75,7 @@ export class DiagramHost implements vscode.Disposable {
             showInherited: config.get<boolean>('showInheritedFeatures', true),
             actionBodies: config.get<string>('actionBodies', 'graphical') === 'textual' ? 'textual' : 'graphical',
             snapGrid: Math.max(0, config.get<number>('snapGrid', 10)),
+            qualifiedNames: config.get<string>('qualifiedNames', 'short') === 'full' ? 'full' : 'short',
         };
     }
 

@@ -2,7 +2,7 @@
   "name": "sysml-v2-support",
   "displayName": "SysML v2.0 Language Support (anwestm)",
   "description": "SysML v2 modelling in code with standard-conformant, CSS-styled diagrams (general, interconnection, action flow, state transition), a live diagram that follows the cursor, model tree, properties, validation, formatting and navigation.",
-  "version": "0.65.2",
+  "version": "0.66.0",
   "publisher": "anwestm",
   "license": "MIT",
   "icon": "icon.png",
@@ -1060,6 +1060,16 @@
           ],
           "default": "graphical",
           "description": "How the Action Flow View draws the body of a while, until or for loop (SysML v2 Table 15)."
+        },
+        "sysml.diagrams.qualifiedNames": {
+          "type": "string",
+          "enum": ["short", "full"],
+          "enumDescriptions": [
+            "Names only: `Vehicles::Powertrain::Engine` is drawn as `Engine`, in names, types, specializations and compartment rows.",
+            "Names outside the view's namespace are qualified, as in SysML v2 Table 4."
+          ],
+          "default": "short",
+          "markdownDescription": "Whether diagrams show qualified names with their namespaces. `short` keeps diagrams of deeply nested packages compact; the expose clauses of a view frame stay qualified."
         }
       }
     },
