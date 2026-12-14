@@ -671,7 +671,7 @@
     "markdown-it": "^15.0.3",
     "papaparse": "^5.7.1",
     "sysml-v2-lsp": "0.51.0",
-    "vscode-languageclient": "^11.0.0",
+    "vscode-languageclient": "^12.0.0",
     "yaml": "^2.9.1"
   },
   "overrides": {
