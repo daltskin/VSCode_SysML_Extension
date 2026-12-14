@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- An element declared in more than one file (a package split over files, or a model file open from outside the
+  workspace beside its copy in it) is found at the cursor in every file that declares it. Before, only its first
+  declaration counted, so in the other files the live diagram showed an unrelated view, "Create View" was not
+  offered, and diagrams did not follow the cursor.
+
 ## [0.66.0]
 
 ### Added

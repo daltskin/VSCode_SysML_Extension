@@ -248,7 +248,7 @@ async function openLive(host: DiagramHost): Promise<void> {
     const editor = vscode.window.activeTextEditor;
     const uri = editor && isModelDocument(editor.document) ? editor.document.uri.toString() : undefined;
     const element = editor && uri ? index.elementAt(uri, editor.selection.active) : undefined;
-    const fileRoot = uri ? index.roots.find(root => root.uri === uri) : undefined;
+    const fileRoot = uri ? index.roots.find(root => index.isDeclaredIn(root.id, uri)) : undefined;
     const view = liveViewFor(index, element) ?? liveViewFor(index, fileRoot) ?? declaredViews(index)[0];
     if (!view) {
         vscode.window.showInformationMessage('No diagram to show: the model has no package, part, action, state or view yet.');

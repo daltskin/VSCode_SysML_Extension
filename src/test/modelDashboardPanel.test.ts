@@ -89,6 +89,14 @@ function disposeDashboard() {
 suite('ModelDashboardPanel', () => {
     const originalGetDiagnostics = vscode.languages.getDiagnostics;
     const originalOpenDocument = vscode.workspace.openTextDocument;
+    // The overrides below replace vscode.window.activeTextEditor for every suite that
+    // runs after this one in the same extension host: give the real getter back.
+    const originalActiveTextEditor = Object.getOwnPropertyDescriptor(vscode.window, 'activeTextEditor');
+
+    suiteTeardown(() => {
+        if (originalActiveTextEditor) Object.defineProperty(vscode.window, 'activeTextEditor', originalActiveTextEditor);
+        else delete (vscode.window as { activeTextEditor?: unknown }).activeTextEditor;
+    });
 
     setup(() => {
         vscode.workspace.openTextDocument = (async (uri: vscode.Uri) =>
