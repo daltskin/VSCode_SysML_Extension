@@ -30,9 +30,12 @@ const onBoundary = (p: Point, b: Box, tolerance = 1.5): boolean => {
 
 suite('Diagram layout: properties over all notation fixtures', () => {
     // Every direction a view can be laid out in (sysml.diagrams.layoutDirection, the toolbar).
-    for (const name of fixtureNames()) for (const direction of LAYOUT_DIRECTIONS) {
-        test(`${name}${direction === 'auto' ? '' : ` (${direction})`}: layout is well-formed`, async () => {
-            const r = await renderFixture(name, direction === 'auto' ? {} : { direction });
+    // And top to bottom with wrapping and packing (sysml.diagrams.wrapLongFlows, packUnconnected).
+    const variants = [...LAYOUT_DIRECTIONS.map(direction => ({ label: direction === 'auto' ? '' : ` (${direction})`, options: direction === 'auto' ? {} : { direction } })),
+        { label: ' (down, wrapped, packed)', options: { direction: 'down' as const, wrap: true, pack: true } }];
+    for (const name of fixtureNames()) for (const { label, options } of variants) {
+        test(`${name}${label}: layout is well-formed`, async () => {
+            const r = await renderFixture(name, options);
             const nodes = r.scene.nodes;
             for (let i = 0; i < nodes.length; i++) {
                 for (let j = i + 1; j < nodes.length; j++) {

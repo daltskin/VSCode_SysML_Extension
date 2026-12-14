@@ -33,6 +33,12 @@ export const LAYOUT_SPACINGS: readonly LayoutSpacing[] = ['compact', 'normal', '
 export interface LayoutHints {
     readonly direction?: LayoutDirection;
     readonly spacing?: LayoutSpacing;
+    /** Break long chains into rows or columns (`sysml.diagrams.wrapLongFlows`). */
+    readonly wrap?: boolean;
+    /** Pack boxes not connected to each other in rows (`sysml.diagrams.packUnconnected`). */
+    readonly pack?: boolean;
+    /** Width over height that wrapping and packing aim for (`sysml.diagrams.aspectRatio`). */
+    readonly aspectRatio?: number;
 }
 
 export interface ViewFrame {

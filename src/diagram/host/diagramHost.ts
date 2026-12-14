@@ -34,6 +34,15 @@ export interface HostSettings {
     readonly spacing: LayoutSpacing;
     /** Rows per compartment before an ellipsis row; 0: all. */
     readonly maxCompartmentRows: number;
+    readonly wrapLongFlows: boolean;
+    readonly packUnconnected: boolean;
+    /** Width over height that wrapping and packing aim for. */
+    readonly aspectRatio: number;
+}
+
+/** `sysml.diagrams.aspectRatio`, kept within what makes sense for a page or a screen. */
+export function clampAspectRatio(value: number | undefined): number {
+    return typeof value === 'number' && Number.isFinite(value) ? Math.min(4, Math.max(0.25, value)) : 0.7;
 }
 
 /** The graph options the settings give (diagram panels, live diagram, exports). */
@@ -41,6 +50,7 @@ export function graphOptionsOf(settings: HostSettings): GraphOptions {
     return {
         showInherited: settings.showInherited, maxRows: settings.maxCompartmentRows, actionBodies: settings.actionBodies,
         qualifiedNames: settings.qualifiedNames, direction: settings.layoutDirection, spacing: settings.spacing,
+        wrap: settings.wrapLongFlows, pack: settings.packUnconnected, aspectRatio: settings.aspectRatio,
     };
 }
 
@@ -98,6 +108,9 @@ export class DiagramHost implements vscode.Disposable {
             layoutDirection: oneOf(config.get<string>('layoutDirection', 'down'), LAYOUT_DIRECTIONS, 'down'),
             spacing: oneOf(config.get<string>('spacing', 'normal'), LAYOUT_SPACINGS, 'normal'),
             maxCompartmentRows: Math.max(0, Math.floor(config.get<number>('maxCompartmentRows', 0) || 0)),
+            wrapLongFlows: config.get<boolean>('wrapLongFlows', false) === true,
+            packUnconnected: config.get<boolean>('packUnconnected', true) !== false,
+            aspectRatio: clampAspectRatio(config.get<number>('aspectRatio', 0.7)),
         };
     }
 

@@ -37,6 +37,12 @@ export interface GraphOptions extends NodeOptions, InterconnectionOptions, State
     readonly direction?: LayoutDirection;
     /** Room between nodes and layers (`sysml.diagrams.spacing`). */
     readonly spacing?: LayoutSpacing;
+    /** Break long chains into rows or columns. */
+    readonly wrap?: boolean;
+    /** Pack boxes not connected to each other in rows. */
+    readonly pack?: boolean;
+    /** Width over height that wrapping and packing aim for. */
+    readonly aspectRatio?: number;
 }
 
 export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions = DEFAULT_NODE_OPTIONS): DiagramGraph {
@@ -45,6 +51,9 @@ export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: Gr
     const hints: LayoutHints = {
         ...(options.direction && options.direction !== 'auto' ? { direction: options.direction } : {}),
         ...(options.spacing && options.spacing !== 'normal' ? { spacing: options.spacing } : {}),
+        ...(options.wrap ? { wrap: true } : {}),
+        ...(options.pack ? { pack: true } : {}),
+        ...((options.wrap || options.pack) && options.aspectRatio !== undefined ? { aspectRatio: options.aspectRatio } : {}),
     };
     return Object.keys(hints).length ? { ...graph, layoutHints: hints } : graph;
 }
@@ -148,7 +157,10 @@ export async function renderDiagram(full: DiagramGraph, options: RenderOptions):
     // A sequence view has a layout of its own (lifelines and rows), not ELK's.
     const automatic = graph.layout === 'sequence'
         ? layoutSequence(graph, options.measurer, metrics)
-        : await layoutDiagram(graph, { elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps, direction });
+        : await layoutDiagram(graph, {
+            elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps, direction,
+            wrap: full.layoutHints?.wrap, pack: full.layoutHints?.pack, aspectRatio: full.layoutHints?.aspectRatio,
+        });
     const layout = applyPositions(automatic, options.positions, { metrics, lineJumps: options.lineJumps });
     const scene = buildScene(layout, metrics);
     return { layout, scene, svg: renderSvg(scene, options.svg) };

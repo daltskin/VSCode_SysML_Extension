@@ -84,7 +84,16 @@ export interface LayoutOptions {
     readonly lineJumps?: boolean;
     /** `auto` (the default): trees and nesting downwards, flows and interconnections to the right. */
     readonly direction?: LayoutDirection;
+    /** Long chains broken into rows (or columns) to fit `aspectRatio`. */
+    readonly wrap?: boolean;
+    /** Boxes not connected to each other packed in rows, not lined up in one long row. */
+    readonly pack?: boolean;
+    /** Width over height the diagram should come close to; A4 portrait is about 0.7. */
+    readonly aspectRatio?: number;
 }
+
+/** Width over height of an A4 page, portrait. */
+export const PAGE_ASPECT_RATIO = 0.7;
 
 /** The direction ELK lays the graph out in. */
 export function elkDirection(graph: DiagramGraph, direction: LayoutDirection = 'auto'): 'DOWN' | 'RIGHT' {
@@ -104,11 +113,112 @@ const SIDES: Readonly<Record<PortSide, string>> = { left: 'WEST', right: 'EAST',
 export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions): Promise<LaidOutDiagram> {
     const direction = elkDirection(graph, options.direction);
     const automatic = elkDirection(graph, 'auto');
-    try {
-        return await layoutWith(graph, options, direction);
-    } catch (error) {
-        if (direction === automatic) throw error;
-        return layoutWith(graph, options, automatic);
+    const arranged = !!(options.wrap || options.pack);
+    const attempts: (() => Promise<LaidOutDiagram>)[] = [
+        () => options.wrap ? betterWrapped(graph, options, direction) : layoutWith(graph, options, direction),
+        // Wrapping and packing are ELK features it does not support in every graph: without them.
+        ...(arranged ? [() => layoutWith(graph, { ...options, wrap: false, pack: false }, direction)] : []),
+        ...(direction !== automatic ? [() => layoutWith(graph, { ...options, wrap: false, pack: false }, automatic)] : []),
+    ];
+    for (let i = 0; ; i++) {
+        try {
+            return await attempts[i]();
+        } catch (error) {
+            if (i === attempts.length - 1) throw error;
+        }
+    }
+}
+
+/**
+ * ELK wraps by its own estimate of the result, which can come out further from
+ * the ratio asked for than not wrapping at all (a flow running down, wrapped
+ * into columns side by side): the layout closer to the ratio is kept.
+ */
+/** Root options a graph laid out on its own does not take: it has its own padding and place. */
+const SEPARATE_IGNORES = new Set(['elk.padding', 'elk.hierarchyHandling', 'elk.json.shapeCoords', 'elk.json.edgeCoords']);
+
+async function betterWrapped(graph: DiagramGraph, options: LayoutOptions, direction: 'DOWN' | 'RIGHT'): Promise<LaidOutDiagram> {
+    const ratio = options.aspectRatio ?? PAGE_ASPECT_RATIO;
+    const distance = (layout: LaidOutDiagram): number => Math.abs(Math.log(layout.width / Math.max(1, layout.height) / ratio));
+    const wrapped = await layoutWith(graph, options, direction);
+    const unwrapped = await layoutWith(graph, { ...options, wrap: false }, direction);
+    return distance(wrapped) < distance(unwrapped) ? wrapped : unwrapped;
+}
+
+/**
+ * Wrapping and packing, as ELK options on the graph built for it.
+ *
+ * Wrapping (`elk.layered.wrapping`) breaks the layers of each graph into
+ * chunks laid side by side, so a long chain turns like text on a page.
+ *
+ * Packing lays each graph whose edges stay inside it (between its own children,
+ * or between its ports and its children) out on its own, its connected
+ * components placed in rows (`elk.separateConnectedComponents`). ELK can only
+ * do that for a graph no edge enters from outside or crosses levels within, so
+ * graphs with such edges keep one row.
+ */
+function arrange(root: ElkNode, options: LayoutOptions): void {
+    const ratio = options.aspectRatio ?? PAGE_ASPECT_RATIO;
+    const parentOf = new Map<string, string>();
+    const ownerOfPort = new Map<string, string>();
+    const containers: ElkNode[] = [];
+    const visit = (node: ElkNode): void => {
+        for (const port of node.ports ?? []) ownerOfPort.set(port.id, node.id);
+        if (!node.children?.length) return;
+        containers.push(node);
+        for (const child of node.children) {
+            parentOf.set(child.id, node.id);
+            visit(child);
+        }
+    };
+    visit(root);
+    const ancestors = (id: string): string[] => {
+        const chain: string[] = [];
+        for (let at = parentOf.get(id); at !== undefined; at = parentOf.get(at)) chain.push(at);
+        return chain;
+    };
+    /** The graph an edge lies in, or undefined for an edge between levels. */
+    const graphOf = (edge: ElkExtendedEdge): string | undefined => {
+        const [a, b] = [edge.sources[0], edge.targets[0]];
+        const nodeA = ownerOfPort.get(a) ?? a;
+        const nodeB = ownerOfPort.get(b) ?? b;
+        const parentA = parentOf.get(nodeA);
+        const parentB = parentOf.get(nodeB);
+        if (parentA === parentB) return parentA;
+        // A container's port to one of its children.
+        if (ownerOfPort.has(a) && parentB === nodeA) return nodeA;
+        if (ownerOfPort.has(b) && parentA === nodeB) return nodeB;
+        return undefined;
+    };
+    // Graphs an edge between levels runs through cannot be laid out on their own.
+    const tangled = new Set<string>();
+    for (const edge of root.edges ?? []) {
+        if (graphOf(edge) !== undefined) continue;
+        for (const end of [...edge.sources, ...edge.targets]) {
+            const node = ownerOfPort.get(end) ?? end;
+            for (const id of ancestors(node)) tangled.add(id);
+            if (ownerOfPort.has(end)) tangled.add(node);
+        }
+    }
+    for (const container of containers) {
+        const layoutOptions = { ...container.layoutOptions };
+        if (options.wrap) {
+            layoutOptions['elk.layered.wrapping.strategy'] = 'MULTI_EDGE';
+            layoutOptions['elk.aspectRatio'] = String(ratio);
+        }
+        if (options.pack && !tangled.has(container.id) && (container.children?.length ?? 0) > 2) {
+            // Laid out on its own, the graph takes none of the root's options: give them to it.
+            if (container !== root) {
+                for (const [key, value] of Object.entries(root.layoutOptions ?? {})) {
+                    if (!(key in layoutOptions) && !SEPARATE_IGNORES.has(key)) layoutOptions[key] = value;
+                }
+            }
+            // ELK's rows of components come out much narrower than the ratio asked for.
+            layoutOptions['elk.hierarchyHandling'] = 'SEPARATE_CHILDREN';
+            layoutOptions['elk.separateConnectedComponents'] = 'true';
+            layoutOptions['elk.aspectRatio'] = String(Math.max(1, ratio * 1.5));
+        }
+        container.layoutOptions = layoutOptions;
     }
 }
 
@@ -434,6 +544,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
         };
     }
 
+    if (options.wrap || options.pack) arrange(root, options);
     const result = await options.elk.layout(root);
     const elkById = new Map<string, ElkNode>();
     const elkEdges = new Map<string, ElkExtendedEdge>();

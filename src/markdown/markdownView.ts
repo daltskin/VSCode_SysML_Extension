@@ -59,6 +59,9 @@ export interface MarkdownGraphOptions {
     readonly spacing?: LayoutSpacing;
     /** Rows per compartment before an ellipsis row; 0: all. */
     readonly maxRows?: number;
+    readonly wrap?: boolean;
+    readonly pack?: boolean;
+    readonly aspectRatio?: number;
 }
 
 export function markdownGraph(
@@ -69,6 +72,7 @@ export function markdownGraph(
     const spec = markdownView(index, view, fileName);
     return { graph: buildDiagramGraph(index, spec, {
         showInherited: true, maxRows: options.maxRows ?? 0, qualifiedNames: options.qualifiedNames, direction: options.direction, spacing: options.spacing,
+        wrap: options.wrap, pack: options.pack, aspectRatio: options.aspectRatio,
     }), title: spec.name };
 }
 

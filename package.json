@@ -1098,6 +1098,23 @@
           "default": 0,
           "minimum": 0,
           "markdownDescription": "Rows shown per compartment (attributes, parts, ports, …) before a `…` row; `0` shows all. Keeps boxes with many features from dominating a diagram."
+        },
+        "sysml.diagrams.wrapLongFlows": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Break long chains (action flows, successions, connection chains) into several rows or columns, like text on a page, so the diagram comes close to `#sysml.diagrams.aspectRatio#`. A Markdown fence takes `wrap: true|false`."
+        },
+        "sysml.diagrams.packUnconnected": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Pack boxes that are not connected to each other in rows, close to `#sysml.diagrams.aspectRatio#`, instead of one long row. Applies to each box whose contents have no lines crossing its border. A Markdown fence takes `pack: true|false`."
+        },
+        "sysml.diagrams.aspectRatio": {
+          "type": "number",
+          "default": 0.7,
+          "minimum": 0.25,
+          "maximum": 4,
+          "markdownDescription": "Width over height that wrapping and packing aim for: `0.7` is an A4 page in portrait, `1.4` in landscape, `1.8` a slide."
         }
       }
     },

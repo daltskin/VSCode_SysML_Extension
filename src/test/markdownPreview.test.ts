@@ -176,6 +176,8 @@ suite('Markdown diagram fences', () => {
         });
         assert.throws(() => parseFence('model: a.sysml\ndirection: up'));
         assert.throws(() => parseFence('model: a.sysml\nspacing: huge'));
+        assert.deepStrictEqual(parseFence('model: a.sysml\nwrap: true\npack: false'), { model: 'a.sysml', view: undefined, wrap: 'true', pack: 'false' });
+        assert.throws(() => parseFence('model: a.sysml\nwrap: yes'));
     });
 
     test('rejects missing, unknown, duplicate, non-scalar, alias and tagged fields', () => {

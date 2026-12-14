@@ -73,7 +73,7 @@ export function registerDocumentDiagrams(
         vscode.workspace.onDidChangeConfiguration(event => {
             if (event.affectsConfiguration('sysml.diagrams.stylesheet')) watchStylesheet();
             if (event.affectsConfiguration('sysml.diagrams.theme') || event.affectsConfiguration('sysml.diagrams.stylesheet')) restyleAll();
-            if (['lineJumps', 'showInheritedFeatures', 'snapGrid', 'actionBodies', 'qualifiedNames', 'layoutDirection', 'spacing', 'maxCompartmentRows'].some(key => event.affectsConfiguration(`sysml.diagrams.${key}`))) refreshAll();
+            if (['lineJumps', 'showInheritedFeatures', 'snapGrid', 'actionBodies', 'qualifiedNames', 'layoutDirection', 'spacing', 'maxCompartmentRows', 'wrapLongFlows', 'packUnconnected', 'aspectRatio'].some(key => event.affectsConfiguration(`sysml.diagrams.${key}`))) refreshAll();
         }),
         vscode.window.onDidChangeActiveColorTheme(() => { if (host.settings().theme === 'auto') restyleAll(); }),
         vscode.workspace.onDidSaveTextDocument(document => {

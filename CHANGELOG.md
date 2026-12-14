@@ -14,7 +14,11 @@
   flows, state machines and interconnections.
 - `sysml.diagrams.spacing` (`compact`, `normal`, `spacious`): room between boxes and layers.
 - `sysml.diagrams.maxCompartmentRows`: rows per compartment before a `…` row.
-- `sysmlv2-view` Markdown fences take `direction:` and `spacing:`.
+- `sysml.diagrams.wrapLongFlows` (off by default): long chains are broken into rows or columns, like text on a page.
+- `sysml.diagrams.packUnconnected` (on by default): boxes not connected to each other are packed in rows instead of
+  one long row, in each box whose contents have no lines crossing its border.
+- `sysml.diagrams.aspectRatio` (0.7, an A4 page in portrait): the shape wrapping and packing aim for.
+- `sysmlv2-view` Markdown fences take `direction:`, `spacing:`, `wrap:` and `pack:`.
 
 ### Fixed
 

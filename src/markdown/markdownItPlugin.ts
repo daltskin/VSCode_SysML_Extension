@@ -6,6 +6,7 @@ import { DiagramCache } from './diagramCache';
 import { escapeHtml, parseFence, resolveModelUri, type DiagramFence } from './fenceParser';
 import { markdownGraph, type MarkdownGraphOptions } from './markdownView';
 import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS } from '../diagram/views/graph';
+import { clampAspectRatio } from '../diagram/host/diagramHost';
 
 type MarkdownRenderer = InstanceType<typeof MarkdownIt>;
 
@@ -16,7 +17,7 @@ export const MAX_DIAGRAM_ELEMENTS = internalSafetyLimits.previewElements;
  * The diagram settings that shape a Markdown diagram (`sysml.diagrams.*`), with a
  * fence's own `direction` and `spacing` over them.
  */
-export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'spacing'> = {}): MarkdownGraphOptions {
+export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'spacing' | 'wrap' | 'pack'> = {}): MarkdownGraphOptions {
     const config = vscode.workspace.getConfiguration('sysml.diagrams');
     const pick = <T extends string>(value: string | undefined, allowed: readonly T[], fallback: T): T =>
         value !== undefined && (allowed as readonly string[]).includes(value) ? value as T : fallback;
@@ -25,6 +26,9 @@ export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'sp
         direction: pick(fence.direction ?? config.get<string>('layoutDirection', 'down'), LAYOUT_DIRECTIONS, 'down'),
         spacing: pick(fence.spacing ?? config.get<string>('spacing', 'normal'), LAYOUT_SPACINGS, 'normal'),
         maxRows: Math.max(0, Math.floor(config.get<number>('maxCompartmentRows', 0) || 0)),
+        wrap: fence.wrap !== undefined ? fence.wrap === 'true' : config.get<boolean>('wrapLongFlows', false) === true,
+        pack: fence.pack !== undefined ? fence.pack === 'true' : config.get<boolean>('packUnconnected', true) !== false,
+        aspectRatio: clampAspectRatio(config.get<number>('aspectRatio', 0.7)),
     };
 }
 

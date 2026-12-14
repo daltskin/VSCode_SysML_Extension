@@ -8,11 +8,17 @@ export interface DiagramFence {
     readonly direction?: string;
     /** `compact`, `normal` or `spacious`, over the `sysml.diagrams.spacing` setting. */
     readonly spacing?: string;
+    /** `true` or `false`, over `sysml.diagrams.wrapLongFlows`. */
+    readonly wrap?: string;
+    /** `true` or `false`, over `sysml.diagrams.packUnconnected`. */
+    readonly pack?: string;
 }
 
 const FENCE_VALUES: Readonly<Record<string, readonly string[] | undefined>> = {
     direction: ['auto', 'down', 'right'],
     spacing: ['compact', 'normal', 'spacious'],
+    wrap: ['true', 'false'],
+    pack: ['true', 'false'],
 };
 
 /** Parse a bounded YAML mapping, rejecting aliases and every non-contract key. */
@@ -23,7 +29,7 @@ export function parseFence(source: string): DiagramFence {
     if (!isMap(document.contents)) throw new Error('Expected model and view fields.');
     const fields: Record<string, string> = {};
     for (const item of document.contents.items) {
-        if (!isScalar(item.key) || !['model', 'view', 'direction', 'spacing'].includes(String(item.key.value))) {
+        if (!isScalar(item.key) || !['model', 'view', 'direction', 'spacing', 'wrap', 'pack'].includes(String(item.key.value))) {
             throw new Error('Unknown SysML fence field.');
         }
         if (!isScalar(item.value) || typeof item.value.value !== 'string'
@@ -41,6 +47,8 @@ export function parseFence(source: string): DiagramFence {
         model: fields.model, view: fields.view,
         ...(fields.direction ? { direction: fields.direction } : {}),
         ...(fields.spacing ? { spacing: fields.spacing } : {}),
+        ...(fields.wrap ? { wrap: fields.wrap } : {}),
+        ...(fields.pack ? { pack: fields.pack } : {}),
     };
 }
 

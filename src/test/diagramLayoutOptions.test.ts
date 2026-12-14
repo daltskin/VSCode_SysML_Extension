@@ -60,6 +60,35 @@ suite('Diagram layout options: direction and spacing', () => {
     });
 });
 
+suite('Diagram layout options: wrapping and packing', () => {
+    test('packing puts boxes that are not connected in rows', async () => {
+        const fixtures = ['t09-parts-compartment', 't25-general-view', 't05-attributes', 't06-enumerations', 't24-views'];
+        let packedAny = false;
+        for (const name of fixtures) {
+            const row = await renderFixture(name, { direction: 'down' });
+            const packed = await renderFixture(name, { direction: 'down', pack: true, aspectRatio: 0.7 });
+            assert.strictEqual(packed.scene.nodes.length, row.scene.nodes.length, `${name}: the same boxes`);
+            if (packed.scene.width < row.scene.width) packedAny = true;
+        }
+        assert.ok(packedAny, 'some diagram is narrower packed');
+    });
+
+    test('wrapping breaks a long flow so it comes closer to the page', async () => {
+        const name = 't15-accept-send-flow';
+        const long = await renderFixture(name, { direction: 'right' });
+        const wrapped = await renderFixture(name, { direction: 'right', wrap: true, aspectRatio: 0.7 });
+        assert.strictEqual(wrapped.scene.edges.length, long.scene.edges.length);
+        assert.ok(Math.abs(Math.log(aspect(wrapped) * 0.7)) <= Math.abs(Math.log(aspect(long) * 0.7)), 'closer to 0.7 wrapped');
+    });
+
+    test('wrapping and packing are hints of the graph, off unless asked', async () => {
+        const plain = await renderFixture('t04-subclassification');
+        assert.strictEqual(plain.graph.layoutHints, undefined);
+        const hinted = await renderFixture('t04-subclassification', { wrap: true, pack: true, aspectRatio: 1.4 });
+        assert.deepStrictEqual(hinted.graph.layoutHints, { wrap: true, pack: true, aspectRatio: 1.4 });
+    });
+});
+
 suite('Layout file: a view\'s direction', () => {
     test('is written and read back', () => {
         const file = withViewPositions(EMPTY_LAYOUT_FILE, 'v', { nodes: { a: { x: 1, y: 2 } }, direction: 'down' });
