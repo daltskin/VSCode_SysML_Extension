@@ -177,6 +177,13 @@ export class ModelIndex {
     private currentUri: string | undefined;
     private readonly metadataUsages = new Map<string, readonly MetadataUsage[]>();
     private readonly errorIds = new Set<string>();
+    /**
+     * Every declaration of every element, with its document. An element declared
+     * in more than one document (a package split over files, or the same file open
+     * from two places) is one element with several declarations; `element.uri` and
+     * `element.range` are only its first.
+     */
+    private readonly declarations: { readonly id: string; readonly uri: string; readonly range: RangeDTO }[] = [];
 
     /**
      * @param model one snapshot, or one per document (merged; namespaces declared
@@ -219,12 +226,21 @@ export class ModelIndex {
      * following the editor's cursor in a diagram.
      */
     elementAt(uri: string, position: { readonly line: number; readonly character: number }): ModelElement | undefined {
-        let best: ModelElement | undefined;
-        for (const element of this.elements.values()) {
-            if (element.uri !== uri || !element.range || !contains(element.range, position)) continue;
-            if (!best || (best.range && contains(best.range, element.range.start) && contains(best.range, element.range.end))) best = element;
+        let best: { readonly id: string; readonly range: RangeDTO } | undefined;
+        for (const declaration of this.declarations) {
+            if (declaration.uri !== uri || !contains(declaration.range, position)) continue;
+            if (!best || (contains(best.range, declaration.range.start) && contains(best.range, declaration.range.end))) best = declaration;
         }
-        return best;
+        return best && this.elements.get(best.id);
+    }
+
+    /** The element is declared in the document, possibly besides others (a namespace split over files). */
+    isDeclaredIn(id: string, uri: string): boolean {
+        return this.declarations.some(declaration => declaration.id === id && declaration.uri === uri);
+    }
+
+    private declare(id: string, range: RangeDTO | undefined): void {
+        if (this.currentUri !== undefined && range) this.declarations.push({ id, uri: this.currentUri, range });
     }
 
     /** Metadata usages declared in an element's body, with their feature values (metadataValues.ts). */
@@ -414,6 +430,7 @@ export class ModelIndex {
         const existing = this.elements.get(id) as Mutable<ModelElement> | undefined;
         if (existing) {
             // Same namespace declared again (e.g. a package split over files): merge children.
+            this.declare(existing.id, dto.range);
             for (const child of dto.children ?? []) this.add(child, existing, existing.isVariation, pending);
             return;
         }
@@ -476,6 +493,7 @@ export class ModelIndex {
             } : undefined,
         };
         this.elements.set(id, element);
+        this.declare(id, dto.range);
         if (usages.length > 0) this.metadataUsages.set(id, usages);
         if (dto.symbolId) this.bySymbol.set(dto.symbolId, id);
         if (owner) (owner.childIds as string[]).push(id);
