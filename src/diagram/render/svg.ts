@@ -4,7 +4,7 @@
  * come from the theme stylesheet, which `embedCss` can inline for export.
  */
 
-import type { Scene, SceneItem, SceneText } from '../notation/scene';
+import type { Scene, SceneItem, SceneText } from './scene';
 
 export interface SvgOptions {
     /** CSS to embed in a <style> element (for exported, self-contained SVG). */

@@ -10,7 +10,7 @@
 
 import type { ElkExtendedEdge, ElkLabel, ElkNode, ElkPort } from 'elkjs/lib/elk-api';
 import { type TextLine, type TextMeasurer } from '../notation/text';
-import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode, GraphPort, LayoutDirection, PortSide } from '../views/graph';
+import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode, GraphPort, LayoutDirection, PortSide } from '../core/graph';
 import { layoutLanes, type LaneLayout } from './laneLayout';
 import { findLineJumps, type LineJump } from './lineJumps';
 import { endLabel, routeOverlayEdge } from './overlayRouter';
@@ -18,14 +18,14 @@ import { endLabel, routeOverlayEdge } from './overlayRouter';
 /** Room an end marker takes on an edge before its first bend. */
 const MARKER_CLEARANCE = 16;
 import { blockHeight, blockWidth, measureLines, measureNode, symbolSize, type MeasuredLine, type NodeMeasure } from './measure';
+import type { Box, Point } from './geometry';
 import type { LayoutMetrics } from './metrics';
 
 export interface ElkLike {
     layout(graph: ElkNode): Promise<ElkNode>;
 }
 
-export interface Point { readonly x: number; readonly y: number }
-export interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+export type { Box, Point } from './geometry';
 
 export interface LaidOutPort {
     readonly port: GraphPort;

@@ -13,7 +13,7 @@ import { hasOwnDiagram, liveViewFor } from '../diagram/views/decomposition';
 import { NavigationHistory, newViewEdit, viewKindsFor } from '../diagram/views/viewAuthoring';
 import { viewCatalog, type CatalogNode } from '../diagram/views/viewCatalog';
 import { automaticView, availableViewKinds, parseViewId, setViewKindChoices, type ViewKind } from '../diagram/views/viewSpec';
-import type { GraphNode } from '../diagram/views/graph';
+import type { GraphNode } from '../diagram/core/graph';
 import type { RangeDTO, SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
 
 const range = (startLine: number, startCharacter: number, endLine: number, endCharacter: number): RangeDTO =>

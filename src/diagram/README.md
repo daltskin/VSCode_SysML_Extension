@@ -43,7 +43,7 @@ Open one from the **Diagrams** view of the SysML side bar, with the live diagram
 ## Pipeline
 
 ```
-sysml/model ─► model/ ─► views/ ─► layout/ ─► notation/scene ─► render/svg ─► CSS
+sysml/model ─► model/ ─► views/ ─► layout/ ─► render/scene ─► render/svg ─► CSS
              ModelIndex  DiagramGraph  ELK      Scene (shapes,   SVG with      themes +
              (qualified  (BNF          (ports,  markers, text)   semantic      user sheet
               names)      productions)  nesting)                  classes)
@@ -52,10 +52,11 @@ sysml/model ─► model/ ─► views/ ─► layout/ ─► notation/scene ─
 | Folder | Role |
 |---|---|
 | `model/` | `ModelIndex`: elements keyed by qualified name, typing, specialization, subsetting, redefinition, inherited features, connections and flows. |
-| `views/` | `ViewSpec` (declared `view` usages and the automatic views of Table 34) and the view builders that produce a `DiagramGraph`. Every node, compartment, port and edge carries its graphical BNF production name. |
-| `notation/` | `catalogue.ts` (production → shape, corners, dashing, markers), `labels.ts` (name compartments and compartment rows in textual notation), `scene.ts` (graph + layout → scene). Notation is decided here and only here. |
-| `layout/` | Text measurement, ELK layered layout with ports and nesting, orthogonal routing, line jumps (8.2.3.1); positions placed by hand (`positions.ts`, `pinned.ts`) and the router for edges around them (`orthogonalRouter.ts`). |
-| `render/` | Scene → SVG. Geometry, dashing, classes and `data-*` attributes only, no colours or fonts. |
+| `core/` | `graph.ts`: the `DiagramGraph` that view builders produce and layout and rendering read. |
+| `views/` | `ViewSpec` (declared `view` usages and the automatic views of Table 34) and the view builders that produce a `DiagramGraph`; `shortNames.ts` shortens names in a built graph. Every node, compartment, port and edge carries its graphical BNF production name. |
+| `notation/` | `catalogue.ts` (production → shape, corners, dashing, markers), `labels.ts` (name compartments and compartment rows in textual notation), `text.ts` (formatted text). Notation is decided here and only here; it imports nothing from the other folders except `model/`. |
+| `layout/` | Text measurement, ELK layered layout with ports and nesting, orthogonal routing, line jumps (8.2.3.1); positions placed by hand (`positions.ts`, `pinned.ts`) and the router for edges around them (`orthogonalRouter.ts`). `geometry.ts` holds `Box` and `Point`. |
+| `render/` | `scene.ts` (graph + layout → scene, using the notation catalogue), then scene → SVG. Geometry, dashing, classes and `data-*` attributes only, no colours or fonts. |
 | `host/` | VS Code side: one `DiagramPanel` per view, workspace model, settings, commands. |
 | `webview/` | Browser side, bundled by `esbuild.diagram.mjs` to `media/diagram-v2/renderer.js`: measures text with the fonts the CSS gives, lays out, renders, pan/zoom, export. |
 

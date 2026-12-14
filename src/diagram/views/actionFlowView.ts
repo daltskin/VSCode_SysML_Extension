@@ -24,7 +24,7 @@ import type { Production } from '../notation/catalogue';
 import { actionBodyRows, actionExpressionSegments, codeSegments, featureRow, type LabelContext } from '../notation/labels';
 import { line, type TextLine } from '../notation/text';
 import { connectionLabels, elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
-import type { DiagramGraph, EdgeLabel, GraphCompartment, GraphEdge, GraphNode, GraphPort, PortSide } from './graph';
+import type { DiagramGraph, EdgeLabel, GraphCompartment, GraphEdge, GraphNode, GraphPort, PortSide } from '../core/graph';
 import { passesFilters, type ViewSpec } from './viewSpec';
 
 /** Control node kinds as the language server names them, with their production. */

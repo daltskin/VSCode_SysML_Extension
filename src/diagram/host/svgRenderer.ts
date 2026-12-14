@@ -8,7 +8,7 @@
 import * as vscode from 'vscode';
 import type { ViewPositions } from '../layout/positions';
 import type { HostMessage, WebviewMessage } from '../protocol';
-import type { DiagramGraph } from '../views/graph';
+import type { DiagramGraph } from '../core/graph';
 import type { DiagramStyles } from './diagramHost';
 import { createNonce, webviewHtml } from './webviewHtml';
 

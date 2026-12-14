@@ -15,7 +15,7 @@ import { CATALOGUE } from '../diagram/notation/catalogue';
 import { FixedWidthMeasurer, lineText } from '../diagram/notation/text';
 import { buildDiagramGraph, renderDiagram } from '../diagram/pipeline';
 import { DEFAULT_NODE_OPTIONS } from '../diagram/views/common';
-import type { DiagramGraph } from '../diagram/views/graph';
+import type { DiagramGraph } from '../diagram/core/graph';
 import { declaredViews } from '../diagram/views/viewSpec';
 
 const ELK = require('elkjs/lib/elk.bundled.js');

@@ -9,10 +9,10 @@ import type { Box, LaidOutDiagram, LaidOutEdge, LaidOutNode, LaidOutPort, Point 
 import { routePath } from '../layout/lineJumps';
 import type { MeasuredLine } from '../layout/measure';
 import type { LayoutMetrics } from '../layout/metrics';
-import { slug } from '../views/graph';
-import { CATALOGUE, type Corner, type EdgeNotation, type MarkerKind, type NodeNotation, type Production } from './catalogue';
-import type { LineRole, TextLine, TextSegment } from './text';
-import { lineText } from './text';
+import { slug } from '../core/graph';
+import { CATALOGUE, type Corner, type EdgeNotation, type MarkerKind, type NodeNotation, type Production } from '../notation/catalogue';
+import type { LineRole, TextLine, TextSegment } from '../notation/text';
+import { lineText } from '../notation/text';
 
 export type SceneItem = SceneGroup | SceneRect | ScenePath | SceneCircle | SceneText;
 

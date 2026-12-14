@@ -11,7 +11,7 @@
 import type { ElkLike } from '../layout/layout';
 import { metricsFromProperties } from '../layout/metrics';
 import { renderDiagram } from '../pipeline';
-import type { DiagramGraph } from '../views/graph';
+import type { DiagramGraph } from '../core/graph';
 import { CanvasMeasurer } from './canvasMeasurer.browser';
 
 declare const ELK: new () => ElkLike;

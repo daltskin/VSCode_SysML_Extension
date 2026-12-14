@@ -15,7 +15,7 @@ import { FixedWidthMeasurer, lineText } from '../diagram/notation/text';
 import { buildDiagramGraph, renderDiagram } from '../diagram/pipeline';
 import { DEFAULT_NODE_OPTIONS } from '../diagram/views/common';
 import { breadcrumb, definitionOf, drillTargets, hasDecomposition, liveViewFor, usagesOf } from '../diagram/views/decomposition';
-import type { GraphNode } from '../diagram/views/graph';
+import type { GraphNode } from '../diagram/core/graph';
 import { automaticView, type ViewSpec } from '../diagram/views/viewSpec';
 
 const ELK = require('elkjs/lib/elk.bundled.js');

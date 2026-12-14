@@ -6,7 +6,7 @@
  */
 import * as assert from 'assert';
 import type { Box } from '../diagram/layout/layout';
-import type { SceneNodeInfo, ScenePortInfo } from '../diagram/notation/scene';
+import type { SceneNodeInfo, ScenePortInfo } from '../diagram/render/scene';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { ModelIndex } from '../diagram/model/modelIndex';

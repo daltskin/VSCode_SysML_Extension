@@ -18,7 +18,7 @@
  *   `right`), over the `sysml.diagrams.layoutDirection` setting.
  */
 
-import type { LayoutDirection, PortSide } from '../views/graph';
+import type { LayoutDirection, PortSide } from '../core/graph';
 import type { LaidOutDiagram, LaidOutNode, Point } from './layout';
 
 export interface NodePosition {

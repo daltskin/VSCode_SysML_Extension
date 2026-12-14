@@ -13,8 +13,8 @@
  * Feature chains (`a.b.c`) are not namespaces and are not touched.
  */
 
-import type { DiagramGraph, EdgeLabel, GraphCompartment, GraphNode, GraphPort, ViewFrame } from '../views/graph';
-import type { TextLine, TextSegment } from './text';
+import type { DiagramGraph, EdgeLabel, GraphCompartment, GraphNode, GraphPort, ViewFrame } from '../core/graph';
+import type { TextLine, TextSegment } from '../notation/text';
 
 export type QualifiedNames = 'full' | 'short';
 

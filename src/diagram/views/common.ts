@@ -10,8 +10,8 @@ import { compartmentOf, nodeProduction } from '../notation/classify';
 import type { Production } from '../notation/catalogue';
 import { connectionLabel, featureRow, nameCompartment, type LabelContext } from '../notation/labels';
 import { line, seg, type TextLine } from '../notation/text';
-import type { EdgeLabel, GraphCompartment, GraphNode, ViewFrame } from './graph';
-import { slug } from './graph';
+import type { EdgeLabel, GraphCompartment, GraphNode, ViewFrame } from '../core/graph';
+import { slug } from '../core/graph';
 import { passesFilters, VIEW_KIND_TITLES, type ViewSpec } from './viewSpec';
 
 export interface NodeOptions {

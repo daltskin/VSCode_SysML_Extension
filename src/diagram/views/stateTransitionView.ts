@@ -23,7 +23,7 @@ import type { Production } from '../notation/catalogue';
 import { actionExpressionSegments, type LabelContext } from '../notation/labels';
 import { line, seg, type TextLine, type TextSegment } from '../notation/text';
 import { elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
-import type { DiagramGraph, EdgeLabel, GraphCompartment, GraphEdge, GraphNode } from './graph';
+import type { DiagramGraph, EdgeLabel, GraphCompartment, GraphEdge, GraphNode } from '../core/graph';
 import { passesFilters, type ViewSpec } from './viewSpec';
 
 export interface StateTransitionOptions extends NodeOptions {

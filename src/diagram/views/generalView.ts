@@ -17,7 +17,7 @@ import type { Production } from '../notation/catalogue';
 import type { LabelContext } from '../notation/labels';
 import { line } from '../notation/text';
 import { connectionLabels, connectionProduction, DEFAULT_NODE_OPTIONS, definitionEnds, elementNode, exposedConnections, exposedElements, isDirectedDefinition, semanticClasses, viewFrame, type NodeOptions } from './common';
-import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode } from './graph';
+import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode } from '../core/graph';
 import { viewSpecOf, type ViewSpec } from './viewSpec';
 
 export type GeneralViewOptions = NodeOptions;

@@ -10,7 +10,7 @@ import type { ModelElement } from '../model/modelIndex';
 import { LayoutStore } from './layoutStore';
 import { WorkspaceModel } from './workspaceModel';
 import type { GraphOptions } from '../pipeline';
-import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS, type LayoutDirection, type LayoutSpacing } from '../views/graph';
+import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS, type LayoutDirection, type LayoutSpacing } from '../core/graph';
 
 function oneOf<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
     return (allowed as readonly string[]).includes(value) ? value as T : fallback;

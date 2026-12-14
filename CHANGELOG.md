@@ -6,6 +6,8 @@
 
 - Internal: logging goes through a small `src/log.ts` module, and the language client and Model Explorer no longer
   load `extension.ts` at run time. No change in behaviour.
+- Internal: no import cycles in `src/diagram`. `scene.ts` moved to `render/`, `shortNames.ts` to `views/`, `graph.ts` to
+  a new `core/`, and `Box`/`Point` to `layout/geometry.ts`. No change in behaviour.
 
 ## [0.67.0]
 

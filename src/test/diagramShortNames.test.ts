@@ -4,10 +4,10 @@
  */
 import * as assert from 'assert';
 import { ModelIndex } from '../diagram/model/modelIndex';
-import { shortenQualifiedNames } from '../diagram/notation/shortNames';
+import { shortenQualifiedNames } from '../diagram/views/shortNames';
 import { lineText, type TextLine } from '../diagram/notation/text';
 import { buildDiagramGraph } from '../diagram/pipeline';
-import type { DiagramGraph, GraphNode } from '../diagram/views/graph';
+import type { DiagramGraph, GraphNode } from '../diagram/core/graph';
 import { declaredViews } from '../diagram/views/viewSpec';
 import type { SysMLElementDTO } from '../providers/sysmlModelTypes';
 

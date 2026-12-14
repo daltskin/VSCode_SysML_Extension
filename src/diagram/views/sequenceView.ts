@@ -20,7 +20,7 @@ import type { ModelConnection, ModelElement, ModelIndex } from '../model/modelIn
 import { nameCompartment, type LabelContext } from '../notation/labels';
 import { line, seg, type TextLine } from '../notation/text';
 import { exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
-import type { DiagramGraph, GraphEdge, GraphNode, GraphPort } from './graph';
+import type { DiagramGraph, GraphEdge, GraphNode, GraphPort } from '../core/graph';
 import { passesFilters, type ViewSpec } from './viewSpec';
 
 /** Kinds drawn as lifelines: occurrences and the kinds of occurrence that have a life of their own. */

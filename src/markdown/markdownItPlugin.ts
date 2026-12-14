@@ -5,7 +5,7 @@ import { checkLimit, checkModelLimits, internalSafetyLimits, textBytes } from '.
 import { DiagramCache } from './diagramCache';
 import { escapeHtml, parseFence, resolveModelUri, type DiagramFence } from './fenceParser';
 import { markdownGraph, type MarkdownGraphOptions } from './markdownView';
-import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS } from '../diagram/views/graph';
+import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS } from '../diagram/core/graph';
 import { clampAspectRatio } from '../diagram/host/diagramHost';
 
 type MarkdownRenderer = InstanceType<typeof MarkdownIt>;

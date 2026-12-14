@@ -10,11 +10,11 @@ import { ModelIndex } from '../../diagram/model/modelIndex';
 import { DEFAULT_METRICS } from '../../diagram/layout/metrics';
 import type { ViewPositions } from '../../diagram/layout/positions';
 import { FixedWidthMeasurer, lineText, type TextLine } from '../../diagram/notation/text';
-import type { SceneEdgeInfo, SceneNodeInfo, ScenePortInfo } from '../../diagram/notation/scene';
+import type { SceneEdgeInfo, SceneNodeInfo, ScenePortInfo } from '../../diagram/render/scene';
 import { buildDiagramGraph, renderDiagram, type RenderResult } from '../../diagram/pipeline';
 import type { GraphOptions } from '../../diagram/pipeline';
 import { DEFAULT_NODE_OPTIONS } from '../../diagram/views/common';
-import type { DiagramGraph } from '../../diagram/views/graph';
+import type { DiagramGraph } from '../../diagram/core/graph';
 import { declaredViews, type ViewSpec } from '../../diagram/views/viewSpec';
 
 const ELK = require('elkjs/lib/elk.bundled.js');

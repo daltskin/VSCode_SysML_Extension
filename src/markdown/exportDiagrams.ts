@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import { checkCancelled, checkFileBudgets, internalSafetyLimits, withModelProgress } from '../resourceLimits';
 import { telemetry } from '../telemetry';
-import type { DiagramGraph } from '../diagram/views/graph';
+import type { DiagramGraph } from '../diagram/core/graph';
 import { parseFence, resolveModelUri } from './fenceParser';
 import { markdownGraphOptions } from './markdownItPlugin';
 import { markdownGraph } from './markdownView';

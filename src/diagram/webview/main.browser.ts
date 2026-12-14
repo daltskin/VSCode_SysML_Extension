@@ -10,7 +10,7 @@ import { hasPlacements, type ViewPositions } from '../layout/positions';
 import { metricsFromProperties } from '../layout/metrics';
 import { renderDiagram } from '../pipeline';
 import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
-import type { DiagramGraph, GraphNode, LayoutDirection, NodeNavigation } from '../views/graph';
+import type { DiagramGraph, GraphNode, LayoutDirection, NodeNavigation } from '../core/graph';
 import type { ViewKind } from '../views/viewSpec';
 import { CanvasMeasurer } from './canvasMeasurer.browser';
 import { DiagramEditor } from './editor.browser';

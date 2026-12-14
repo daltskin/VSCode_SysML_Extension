@@ -14,7 +14,7 @@ import type { Production } from '../diagram/notation/catalogue';
 import type { LabelContext } from '../diagram/notation/labels';
 import { line, seg } from '../diagram/notation/text';
 import { DEFAULT_NODE_OPTIONS, elementNode } from '../diagram/views/common';
-import type { DiagramGraph, GraphEdge, GraphNode } from '../diagram/views/graph';
+import type { DiagramGraph, GraphEdge, GraphNode } from '../diagram/core/graph';
 import type { ArchitectureAnswer, ArchitectureEdge, ArchitectureGraph, ArchitectureNode } from './architectureGraph';
 
 /** Nodes drawn at most; the rest of a large answer is listed, not drawn. */

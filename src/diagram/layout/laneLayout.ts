@@ -10,7 +10,7 @@
  * compound lanes in columns while their contents flow across them.
  */
 
-import type { Box, Point } from './layout';
+import type { Box, Point } from './geometry';
 
 export interface LaneInput {
     readonly id: string;

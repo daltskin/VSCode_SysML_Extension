@@ -11,7 +11,7 @@ import { routeCrossings, routeOrthogonal } from '../diagram/layout/orthogonalRou
 import {
     parseLayoutFile, serializeLayoutFile, snapshotPositions, withoutNode, withViewPositions, type ViewPositions,
 } from '../diagram/layout/positions';
-import type { SceneNodeInfo } from '../diagram/notation/scene';
+import type { SceneNodeInfo } from '../diagram/render/scene';
 import { fixtureNames, renderFixture, type Rendered } from './helpers/notationFixtures';
 import { allNodes, assertWellFormed, must, nodesCrossed, onBoundary, overlaps } from './helpers/layoutChecks';
 

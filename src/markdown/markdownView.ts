@@ -16,9 +16,9 @@
 
 import { ModelIndex, type ModelElement } from '../diagram/model/modelIndex';
 import { buildDiagramGraph } from '../diagram/pipeline';
-import type { QualifiedNames } from '../diagram/notation/shortNames';
+import type { QualifiedNames } from '../diagram/views/shortNames';
 import { hasOwnDecomposition } from '../diagram/views/decomposition';
-import type { DiagramGraph, LayoutDirection, LayoutSpacing } from '../diagram/views/graph';
+import type { DiagramGraph, LayoutDirection, LayoutSpacing } from '../diagram/core/graph';
 import { declaredViews, defaultViewKind, standardView, type ViewKind, type ViewSpec } from '../diagram/views/viewSpec';
 import type { SysMLModelResult } from '../providers/sysmlModelTypes';
 

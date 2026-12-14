@@ -18,7 +18,7 @@ import type { LayoutMetrics } from './metrics';
 import { blockHeight, blockWidth, measureLines, measureNode, type MeasuredLine } from './measure';
 import { frameAround, measureFrame, placed, type Box, type LaidOutDiagram, type LaidOutEdge, type LaidOutLabel, type LaidOutNode, type LaidOutPort, type Point } from './layout';
 import type { TextMeasurer } from '../notation/text';
-import type { DiagramGraph, GraphPort } from '../views/graph';
+import type { DiagramGraph, GraphPort } from '../core/graph';
 
 /** Space between lifelines beyond what their heads and labels need. */
 const LIFELINE_GAP = 40;

@@ -17,7 +17,7 @@ import type { Box, LaidOutDiagram, LaidOutEdge, LaidOutNode, LaidOutPort, Point 
 import type { LayoutEdit } from '../layout/layoutEdits';
 import { isMovable } from '../layout/positions';
 import type { ArrangeAction } from '../protocol';
-import type { PortSide } from '../views/graph';
+import type { PortSide } from '../core/graph';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Pointer travel, in screen pixels, before a press becomes a drag. */

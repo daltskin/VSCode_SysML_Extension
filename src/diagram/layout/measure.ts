@@ -6,7 +6,7 @@
 
 import { CATALOGUE, type NodeShape } from '../notation/catalogue';
 import { lineWidth, type TextLine, type TextMeasurer } from '../notation/text';
-import type { GraphCompartment, GraphNode } from '../views/graph';
+import type { GraphCompartment, GraphNode } from '../core/graph';
 import type { LayoutMetrics } from './metrics';
 
 export interface MeasuredLine {

@@ -6,7 +6,7 @@
  * route attached when its ends move, aligning and distributing nodes.
  */
 
-import type { EdgeLabel, PortSide } from '../views/graph';
+import type { EdgeLabel, PortSide } from '../core/graph';
 import type { Box, LaidOutNode, Point } from './layout';
 import { symbolSize } from './measure';
 

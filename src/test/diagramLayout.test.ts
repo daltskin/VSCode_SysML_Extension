@@ -12,7 +12,7 @@ import { metricsFromProperties, DEFAULT_METRICS } from '../diagram/layout/metric
 import type { Box, Point } from '../diagram/layout/layout';
 import { ModelIndex } from '../diagram/model/modelIndex';
 import { semanticClasses } from '../diagram/views/common';
-import { LAYOUT_DIRECTIONS } from '../diagram/views/graph';
+import { LAYOUT_DIRECTIONS } from '../diagram/core/graph';
 import { fixtureNames, loadFixture, renderFixture } from './helpers/notationFixtures';
 
 const RANGE = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };

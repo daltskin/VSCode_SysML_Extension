@@ -5,7 +5,7 @@
  * from a few candidate shapes, preferring one that crosses no node.
  */
 
-import type { Box, Point } from './layout';
+import type { Box, Point } from './geometry';
 
 export interface OverlayRouteOptions {
     /** Boxes the route should avoid (every node except the two ends and their ancestors). */

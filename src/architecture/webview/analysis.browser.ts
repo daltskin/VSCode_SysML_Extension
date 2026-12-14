@@ -9,7 +9,7 @@
 import type { ElkLike } from '../../diagram/layout/layout';
 import { metricsFromProperties } from '../../diagram/layout/metrics';
 import { renderDiagram } from '../../diagram/pipeline';
-import type { DiagramGraph } from '../../diagram/views/graph';
+import type { DiagramGraph } from '../../diagram/core/graph';
 import { CanvasMeasurer } from '../../diagram/webview/canvasMeasurer.browser';
 import type { ArchitectureAnswer, ArchitectureEdge, ArchitectureFinding, ArchitectureGraph, ArchitectureNode } from '../architectureGraph';
 

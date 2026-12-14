@@ -6,7 +6,7 @@
  * hand follow their ends when nodes or ports move (editing.ts `followEnds`).
  */
 
-import type { PortSide } from '../views/graph';
+import type { PortSide } from '../core/graph';
 import { edgeLabelAnchor, followEnds, minimumSize } from './editing';
 import type { Box, LaidOutDiagram, LaidOutEdge, LaidOutNode, LaidOutPort, Point } from './layout';
 import {

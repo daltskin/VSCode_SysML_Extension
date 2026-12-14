@@ -24,7 +24,7 @@ import type { Production } from '../notation/catalogue';
 import { connectionLabel, featureRow, type LabelContext } from '../notation/labels';
 import { line, type TextLine } from '../notation/text';
 import { connectionLabels, connectionProduction, elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
-import type { DiagramGraph, GraphEdge, GraphNode, GraphPort, PortSide } from './graph';
+import type { DiagramGraph, GraphEdge, GraphNode, GraphPort, PortSide } from '../core/graph';
 import { passesFilters, type ViewSpec } from './viewSpec';
 
 export interface InterconnectionOptions extends NodeOptions {

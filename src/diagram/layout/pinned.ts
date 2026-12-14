@@ -15,7 +15,7 @@
  * - A moved label keeps its offset from its anchor (editing.ts).
  */
 
-import type { GraphEdge, PortSide } from '../views/graph';
+import type { GraphEdge, PortSide } from '../core/graph';
 import { attaches, edgeLabelAnchor, isOrthogonal, minimumSize, portBox } from './editing';
 import { portLabelBox, type Box, type LaidOutDiagram, type LaidOutEdge, type LaidOutFrame, type LaidOutLabel, type LaidOutNode, type LaidOutPort, type Point } from './layout';
 import { findLineJumps } from './lineJumps';

@@ -11,7 +11,7 @@ import { ModelIndex } from '../diagram/model/modelIndex';
 import { lineText } from '../diagram/notation/text';
 import { buildDiagramGraph } from '../diagram/pipeline';
 import { DEFAULT_NODE_OPTIONS } from '../diagram/views/common';
-import type { DiagramGraph, GraphNode } from '../diagram/views/graph';
+import type { DiagramGraph, GraphNode } from '../diagram/core/graph';
 import { automaticView, declaredViews } from '../diagram/views/viewSpec';
 
 const FIXTURE = join(__dirname, '..', '..', 'src', 'test', 'fixtures', 'views', 'bindings.sysml.lsp.json');

@@ -10,8 +10,8 @@
  * forbidden, so there is always a route.
  */
 
-import type { PortSide } from '../views/graph';
-import type { Box, Point } from './layout';
+import type { PortSide } from '../core/graph';
+import type { Box, Point } from './geometry';
 
 /** Direction of travel: right, down, left, up. */
 type Dir = 0 | 1 | 2 | 3;

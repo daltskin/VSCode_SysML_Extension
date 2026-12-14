@@ -1,7 +1,7 @@
 /** Messages between the diagram panel (extension host) and its webview. */
 
 import type { ViewPositions } from './layout/positions';
-import type { DiagramGraph, LayoutDirection } from './views/graph';
+import type { DiagramGraph, LayoutDirection } from './core/graph';
 import type { ViewKind } from './views/viewSpec';
 
 export interface DiagramSettings {
