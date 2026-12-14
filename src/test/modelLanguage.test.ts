@@ -58,16 +58,19 @@ suite('Installed LSP model language compatibility', function () {
     let child: ChildProcess;
     let connection: MessageConnection;
     let provider: LspModelProvider;
+    let projectId = '01234567-89ab-4cde-8f01-23456789abcd';
 
     suiteSetup(async () => {
         child = fork(require('sysml-v2-lsp').serverPath, ['--node-ipc'], { silent: true });
         connection = createMessageConnection(new IPCMessageReader(child), new IPCMessageWriter(child));
         connection.onRequest('client/registerCapability', () => null);
-        connection.onRequest('workspace/configuration', (params: { items: unknown[] }) =>
-            params.items.map(() => ({})));
+        connection.onRequest('workspace/configuration', (params: { items: { section?: string }[] }) =>
+            params.items.map(item => item.section === 'sysml.project' ? { projectId } : {}));
         connection.listen();
         await connection.sendRequest('initialize', {
-            processId: process.pid, rootUri: null, capabilities: {}, workspaceFolders: [],
+            processId: process.pid, rootUri: null,
+            capabilities: { workspace: { configuration: true } },
+            workspaceFolders: [{ uri: 'file:///grammar-compatibility', name: 'Compatibility' }],
         });
         await connection.sendNotification('initialized', {});
         provider = new LspModelProvider({
@@ -231,6 +234,87 @@ suite('Installed LSP model language compatibility', function () {
         assert.ok(elements.find(e => e.name === 'V')?.children.some(e =>
             e.type === 'rendering' && e.declaredName === null));
         checkConsumers(model.elements ?? [], uri);
+    });
+
+    test('assert/satisfy usages and nested portions retain metadata, ownership and resolved targets', async () => {
+        const uri = 'file:///grammar-compatibility/members.sysml';
+        await open(uri, 'sysml', `package P {
+            constraint def CoD;
+            requirement def RD {
+                assume constraint assumed : CoD;
+                require constraint required : CoD;
+            }
+            part vehicle {
+                requirement r : RD;
+                assert satisfy r by vehicle;
+                assert constraint checked : CoD;
+                satisfy requirement named : RD by vehicle;
+                timeslice phase { snapshot instant; }
+            }
+        }`);
+        const model = await provider.getModel(uri, ['elements', 'relationships', 'diagnostics']);
+        const elements = flatten(model.elements ?? []);
+        const named = (name: string) => {
+            const found = elements.find(element => element.name === name);
+            assert.ok(found, `Missing ${name}`);
+            return found;
+        };
+        assert.strictEqual(named('checked').type, 'assert constraint');
+        assert.strictEqual(named('assumed').type, 'requirement constraint');
+        assert.strictEqual(named('assumed').attributes.requirementKind, 'assumption');
+        assert.strictEqual(named('required').attributes.requirementKind, 'requirement');
+        assert.strictEqual(named('named').type, 'satisfy requirement');
+        assert.strictEqual(named('phase').type, 'occurrence');
+        assert.strictEqual(named('phase').attributes.modifier, 'timeslice');
+        assert.strictEqual(named('instant').attributes.modifier, 'snapshot');
+        assert.ok(named('phase').children.some(element => element.symbolId === named('instant').symbolId));
+        assert.ok(model.relationships?.some(edge =>
+            edge.type === 'satisfy' && edge.targetId === named('r').symbolId));
+        checkConsumers(model.elements ?? [], uri);
+
+        await connection.sendNotification('textDocument/didChange', {
+            textDocument: { uri, version: 2 },
+            contentChanges: [{ text: 'package P { part vehicle { snapshot replacement; } }' }],
+        });
+        provider.invalidateCache(uri);
+        const changed = await provider.getModel(uri, ['elements', 'relationships']);
+        assert.strictEqual(changed.version, 2);
+        assert.ok(!flatten(changed.elements ?? []).some(element => element.name === 'checked'));
+        assert.strictEqual(flatten(changed.elements ?? []).find(element =>
+            element.name === 'replacement')?.attributes.modifier, 'snapshot');
+        assert.ok(!changed.relationships?.some(edge => edge.type === 'satisfy'));
+    });
+
+    test('project-ID changes refresh satisfy identities without changing document text or satisfaction', async () => {
+        const uri = 'file:///grammar-compatibility/project.sysml';
+        await open(uri, 'sysml', 'package P { requirement r; part p { satisfy r by p; } }');
+        const scopes = ['elements', 'relationships', 'diagnostics'] as const;
+        const before = await provider.getModel(uri, [...scopes]);
+        const oldRequirement = flatten(before.elements ?? []).find(element => element.name === 'r');
+        assert.ok(oldRequirement?.symbolId);
+        assert.ok(before.relationships?.some(edge => edge.type === 'satisfy'
+            && edge.targetId === oldRequirement.symbolId));
+        projectId = 'fedcba98-7654-4cde-8f01-23456789abcd';
+        await connection.sendNotification('workspace/didChangeConfiguration', { settings: {} });
+        const deadline = Date.now() + 15000;
+        do {
+            const current = await connection.sendRequest<SysMLModelResult>('sysml/model', {
+                textDocument: { uri }, scope: [...scopes],
+            });
+            if (flatten(current.elements ?? []).find(element => element.name === 'r')
+                ?.symbolId !== oldRequirement.symbolId) break;
+            await new Promise(resolve => setTimeout(resolve, 50));
+        } while (Date.now() < deadline);
+        provider.invalidateCache(uri);
+        const current = await provider.getModel(uri, [...scopes]);
+        const requirement = flatten(current.elements ?? []).find(element => element.name === 'r');
+        assert.ok(requirement?.symbolId);
+        assert.notStrictEqual(requirement.symbolId, oldRequirement.symbolId);
+        assert.strictEqual(current.version, before.version);
+        assert.ok(current.relationships?.some(edge => edge.type === 'satisfy'
+            && edge.targetId === requirement.symbolId));
+        assert.ok(!current.diagnostics?.some(diagnostic =>
+            /'r'.*not satisfied by any element/.test(diagnostic.message)));
     });
 });
 

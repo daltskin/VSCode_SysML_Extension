@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Recognize assert-constraint, requirement-constraint and satisfy-requirement
+  usages in exact-metaclass visualization filters.
+
 ## [0.64.0]
 
 ### Changed
