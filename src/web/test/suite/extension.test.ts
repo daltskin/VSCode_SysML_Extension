@@ -98,6 +98,33 @@ suite('SysML Web Extension', () => {
             'expected the browser LSP worker to return a hover');
     });
 
+    test('browser worker exposes assert/satisfy and nested time portions', async () => {
+        const doc = await vscode.workspace.openTextDocument({ language: 'sysml', content: `package P {
+            constraint def C;
+            requirement def R { require constraint required : C; }
+            part p {
+                assert constraint checked : C;
+                satisfy requirement met : R by p;
+                timeslice phase { snapshot instant; }
+            }
+        }` });
+        await vscode.window.showTextDocument(doc);
+        const flatten = (items: vscode.DocumentSymbol[]): vscode.DocumentSymbol[] =>
+            items.flatMap(item => [item, ...flatten(item.children ?? [])]);
+        const symbols = await waitFor(async () => {
+            const result = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
+                'vscode.executeDocumentSymbolProvider', doc.uri);
+            return result && flatten(result).some(symbol => symbol.name === 'instant') ? result : undefined;
+        });
+        assert.ok(symbols);
+        const all = flatten(symbols);
+        for (const name of ['required', 'checked', 'met', 'phase', 'instant']) {
+            assert.ok(all.some(symbol => symbol.name === name), `Missing browser symbol ${name}`);
+        }
+        assert.ok(all.find(symbol => symbol.name === 'phase')
+            ?.children.some(symbol => symbol.name === 'instant'), 'snapshot must belong to timeslice');
+    });
+
     test('KerML association, edits and explicit mode overrides reach the browser worker', async () => {
         let doc = await vscode.workspace.openTextDocument(
             vscode.Uri.parse('untitled:/browser-routing.kerml'));

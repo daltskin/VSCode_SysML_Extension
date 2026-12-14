@@ -364,6 +364,23 @@ suite('View Filter Contract Test Suite', () => {
     // ── filterElementsByMetaclass ─────────────────────────────
 
     suite('filterElementsByMetaclass', () => {
+        test('assert and satisfy membership kinds match their exact metaclasses', () => {
+            const input: ViewElement[] = [
+                { name: 'assertion', type: 'assert constraint' },
+                { name: 'required', type: 'requirement constraint' },
+                { name: 'satisfaction', type: 'satisfy requirement' },
+                { name: 'ordinary', type: 'constraint' },
+            ];
+            for (const [filter, name] of [
+                ['@SysML::AssertConstraintUsage', 'assertion'],
+                ['@SysML::RequirementConstraintUsage', 'required'],
+                ['@SysML::SatisfyRequirementUsage', 'satisfaction'],
+                ['@SysML::ConstraintUsage', 'ordinary'],
+            ]) {
+                assert.deepStrictEqual(Array.from(filterElementsByMetaclass(input, [filter]),
+                    element => element.name), [name]);
+            }
+        });
         test('released KerML and SysML kinds filter without conflating the two flow languages', () => {
             const input: ViewElement[] = [
                 { name: 'kernelFlow', type: 'flow', language: 'kerml' },
