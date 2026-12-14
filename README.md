@@ -178,6 +178,7 @@ up changes, and exported SVGs embed the stylesheet. The variables are listed in
 | `sysml.diagrams.snapGrid`              | `10`    | Grid in pixels that dragged nodes snap to; `0` for none. Hold **Alt** to place freely |
 | `sysml.diagrams.actionBodies`          | `graphical` | How a loop's body is drawn in the Action Flow View: as a flow inside the loop, or `textual` |
 | `sysml.diagrams.showInheritedFeatures` | `true`  | List inherited features, prefixed with `^`, in compartments                         |
+| `sysml.diagrams.qualifiedNames`        | `short` | `short`: names without their namespaces (`A::B::Engine` → `Engine`); `full`: qualified as in Table 4 |
 
 ## Diagrams in Markdown
 

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- `sysml.diagrams.qualifiedNames` (default `short`): diagrams draw names without their namespaces, so
+  `Library::Powertrain::Engine` is drawn as `Engine` in name compartments, typings, specializations,
+  compartment rows, port and edge labels. Diagrams of deeply nested packages stay compact. `full` brings back
+  the qualified names of Table 4. Applies to diagram panels, SVG/PNG export and Markdown previews; a view
+  frame's expose clauses stay qualified.
+
 ## [0.65.2]
 
 ### Changed

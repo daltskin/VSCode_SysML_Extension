@@ -11,6 +11,11 @@ type MarkdownRenderer = InstanceType<typeof MarkdownIt>;
 export const MAX_MODEL_BYTES = internalSafetyLimits.previewBytes;
 export const MAX_DIAGRAM_ELEMENTS = internalSafetyLimits.previewElements;
 
+/** `sysml.diagrams.qualifiedNames`: `short` draws names without their namespaces. */
+export function configuredQualifiedNames(): 'full' | 'short' {
+    return vscode.workspace.getConfiguration('sysml.diagrams').get<string>('qualifiedNames', 'short') === 'full' ? 'full' : 'short';
+}
+
 /**
  * Install the synchronous fence renderer without taking over other Markdown
  * fences. A fence becomes a figure holding its diagram graph; the preview
@@ -40,7 +45,7 @@ export function installMarkdownPlugin(
             if (entry.state === 'error') throw new Error(entry.error);
             if (!entry.value) return '<div class="sysml-md sysml-md-loading" role="status">Loading SysML diagram...</div>';
             checkModelLimits(entry.value, { maxElements: MAX_DIAGRAM_ELEMENTS });
-            const { graph, title } = markdownGraph(entry.value, uri.toString(), fence.view);
+            const { graph, title } = markdownGraph(entry.value, uri.toString(), fence.view, { qualifiedNames: configuredQualifiedNames() });
             const payload = JSON.stringify(graph);
             checkLimit(textBytes(payload), MAX_MODEL_BYTES, 'previewBytes');
             return `<div class="sysml-md" role="figure" aria-label="${escapeHtml(title)}" data-graph="${escapeHtml(payload)}"></div>`;

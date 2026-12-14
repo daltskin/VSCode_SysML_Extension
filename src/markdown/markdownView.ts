@@ -16,6 +16,7 @@
 
 import { ModelIndex, type ModelElement } from '../diagram/model/modelIndex';
 import { buildDiagramGraph } from '../diagram/pipeline';
+import type { QualifiedNames } from '../diagram/notation/shortNames';
 import { hasOwnDecomposition } from '../diagram/views/decomposition';
 import type { DiagramGraph } from '../diagram/views/graph';
 import { declaredViews, defaultViewKind, standardView, type ViewKind, type ViewSpec } from '../diagram/views/viewSpec';
@@ -52,11 +53,13 @@ export function markdownView(index: ModelIndex, view: string | undefined, fileNa
 }
 
 /** The diagram graph for a fence, ready for the preview script to lay out and draw. */
-export function markdownGraph(model: SysMLModelResult, uri: string, view: string | undefined): { graph: DiagramGraph; title: string } {
+export function markdownGraph(
+    model: SysMLModelResult, uri: string, view: string | undefined, options: { qualifiedNames?: QualifiedNames } = {},
+): { graph: DiagramGraph; title: string } {
     const index = new ModelIndex(model, [uri]);
     const fileName = decodeURIComponent(uri.split('/').pop() ?? 'model');
     const spec = markdownView(index, view, fileName);
-    return { graph: buildDiagramGraph(index, spec, { showInherited: true, maxRows: 0 }), title: spec.name };
+    return { graph: buildDiagramGraph(index, spec, { showInherited: true, maxRows: 0, qualifiedNames: options.qualifiedNames }), title: spec.name };
 }
 
 function unique<T>(matches: readonly T[], name: string, what: string): T | undefined {

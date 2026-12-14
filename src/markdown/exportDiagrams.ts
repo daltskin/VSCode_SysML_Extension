@@ -5,6 +5,7 @@ import { checkCancelled, checkFileBudgets, internalSafetyLimits, withModelProgre
 import { telemetry } from '../telemetry';
 import type { DiagramGraph } from '../diagram/views/graph';
 import { parseFence, resolveModelUri } from './fenceParser';
+import { configuredQualifiedNames } from './markdownItPlugin';
 import { markdownGraph } from './markdownView';
 import { assertSafeOutputPath, openPreviewModel } from './modelAccess';
 import { SvgRenderer } from '../diagram/host/svgRenderer';
@@ -94,7 +95,7 @@ export function registerMarkdownExport(
                         model = await getProvider().getModel(uri.toString(), undefined, cancellation);
                         models.set(uri.toString(), model);
                     }
-                    graphs.push(markdownGraph(model, uri.toString(), fence.view).graph);
+                    graphs.push(markdownGraph(model, uri.toString(), fence.view, { qualifiedNames: configuredQualifiedNames() }).graph);
                 }
                 const imageFolderName = `${(target.path.split('/').pop() ?? 'model').replace(/\.md$/i, '')}.diagrams`;
                 const folder = vscode.Uri.joinPath(target, '..', imageFolderName);

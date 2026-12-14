@@ -1060,6 +1060,16 @@
           ],
           "default": "graphical",
           "description": "How the Action Flow View draws the body of a while, until or for loop (SysML v2 Table 15)."
+        },
+        "sysml.diagrams.qualifiedNames": {
+          "type": "string",
+          "enum": ["short", "full"],
+          "enumDescriptions": [
+            "Names only: `Vehicles::Powertrain::Engine` is drawn as `Engine`, in names, types, specializations and compartment rows.",
+            "Names outside the view's namespace are qualified, as in SysML v2 Table 4."
+          ],
+          "default": "short",
+          "markdownDescription": "Whether diagrams show qualified names with their namespaces. `short` keeps diagrams of deeply nested packages compact; the expose clauses of a view frame stay qualified."
         }
       }
     },
