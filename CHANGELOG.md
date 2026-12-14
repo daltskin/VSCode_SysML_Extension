@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.66.0]
+
 ### Added
 
 - `sysml.diagrams.qualifiedNames` (default `short`): diagrams draw names without their namespaces, so

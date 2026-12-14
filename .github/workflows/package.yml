@@ -1,0 +1,48 @@
+name: Package VSIX
+
+# Builds the .vsix for a branch and uploads it as a workflow artifact.
+# Nothing is published: no release, no Marketplace, no Open VSX.
+
+on:
+  push:
+    branches: [ 'feature/**' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      # npm ci follows package-lock.json, so the vendored language server
+      # (vendor/sysml-v2-lsp-*.tgz) is bundled, as in a local build.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package VSIX
+        run: npm run package
+
+      - name: Version
+        id: version
+        run: echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sysml-v2-support-${{ steps.version.outputs.VERSION }}
+          path: '*.vsix'
+          if-no-files-found: error
+          retention-days: 30
