@@ -77,6 +77,10 @@ suite('Document diagrams: workflow (integration)', () => {
         const document = vscode.workspace.textDocuments.find(d => d.uri.fsPath.endsWith('camera-ibd.sysml'));
         assert.ok(document);
         const editor = await vscode.window.showTextDocument(document, vscode.ViewColumn.One);
+        // Earlier suites can leave the keyboard focus in a view (the model explorer, a panel):
+        // put it in the editor, so the assertion below tests the live diagram, not them.
+        await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+        await pollForResult(async () => vscode.window.activeTextEditor?.document, active => active === document, 5000);
         const lineOf = (text: string): number => document.getText().split(/\r?\n/).findIndex(line => line.includes(text));
         const moveTo = (line: number): void => {
             const position = new vscode.Position(line, document.lineAt(line).firstNonWhitespaceCharacterIndex + 1);
