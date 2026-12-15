@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.65.0]
+
 ### Changed
 
 - Update `sysml-v2-lsp` to 0.51.0, using the published grammar v2026.10.0
