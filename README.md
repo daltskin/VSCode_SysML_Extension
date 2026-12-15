@@ -9,7 +9,7 @@ A Visual Studio Code extension for SysML v2.0 with syntax highlighting, formatti
 
 ## Demo
 
-![Demo](assets/visualiser.webp)
+![SysML v2: interactive diagrams, model navigation, validation and Copilot](assets/visualiser.webp)
 
 Open a SysML file, click **Show Model Visualizer** in the editor toolbar, then choose a diagram from the visualizer's view menu.
 
