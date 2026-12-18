@@ -4385,6 +4385,7 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
             'Feature': ['feature'],
             'Connector': ['connector'],
             'BindingConnector': ['binding'],
+            'BindingConnectorAsUsage': ['binding'],
             'Succession': ['succession'],
             'Flow': ['flow'],
             'SuccessionFlow': ['succession flow'],
@@ -4440,6 +4441,10 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
                 if (el.language && ['Flow', 'SuccessionFlow'].includes(metaclass)
                     && el.language !== 'kerml') return false;
                 if (el.language && ['FlowUsage', 'SuccessionFlowUsage'].includes(metaclass)
+                    && el.language !== 'sysml') return false;
+                if (el.language && cleaned === 'KerML::BindingConnector'
+                    && el.language !== 'kerml') return false;
+                if (el.language && cleaned === 'SysML::BindingConnectorAsUsage'
                     && el.language !== 'sysml') return false;
                 return metaclassTypes.includes(typeLower);
             }
