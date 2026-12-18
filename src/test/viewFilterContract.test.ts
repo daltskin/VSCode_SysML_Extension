@@ -364,6 +364,31 @@ suite('View Filter Contract Test Suite', () => {
     // ── filterElementsByMetaclass ─────────────────────────────
 
     suite('filterElementsByMetaclass', () => {
+        test('distinguishes qualified SysML and KerML binding metaclasses', () => {
+            const input: ViewElement[] = [
+                ...Array.from({ length: 6 }, (_, index) => ({
+                    name: `sysmlBinding${index}`, type: 'binding', language: 'sysml' as const,
+                })),
+                { name: 'kernelBinding', type: 'binding', language: 'kerml' },
+                { name: 'legacyBinding', type: 'binding' },
+                { name: 'other', type: 'part', language: 'sysml' },
+            ];
+            const names = (filter: string) => Array.from(
+                filterElementsByMetaclass(input, [filter]), element => element.name,
+            );
+            assert.deepStrictEqual(names('@SysML::BindingConnectorAsUsage'), [
+                'sysmlBinding0', 'sysmlBinding1', 'sysmlBinding2', 'sysmlBinding3',
+                'sysmlBinding4', 'sysmlBinding5', 'legacyBinding',
+            ]);
+            assert.deepStrictEqual(names('@KerML::BindingConnector'), [
+                'kernelBinding', 'legacyBinding',
+            ]);
+            assert.deepStrictEqual(names('@BindingConnector'), [
+                'sysmlBinding0', 'sysmlBinding1', 'sysmlBinding2', 'sysmlBinding3',
+                'sysmlBinding4', 'sysmlBinding5', 'kernelBinding', 'legacyBinding',
+            ]);
+        });
+
         test('assert and satisfy membership kinds match their exact metaclasses', () => {
             const input: ViewElement[] = [
                 { name: 'assertion', type: 'assert constraint' },
