@@ -643,7 +643,7 @@
     "@types/markdown-it": "^14.2.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.12",
-    "@types/papaparse": "^5.5.2",
+    "@types/papaparse": "^5.5.3",
     "@types/vscode": "1.125.0",
     "@typescript-eslint/eslint-plugin": "^8.75.0",
     "@typescript-eslint/parser": "^8.72.2",
@@ -668,8 +668,8 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "markdown-it": "^15.0.3",
-    "papaparse": "^5.7.1",
+    "markdown-it": "^15.1.0",
+    "papaparse": "^5.7.2",
     "sysml-v2-lsp": "0.51.0",
     "vscode-languageclient": "^12.0.0",
     "yaml": "^2.9.1"
