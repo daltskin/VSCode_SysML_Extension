@@ -103,6 +103,8 @@ export interface SysMLElementDTO {
     language?: 'kerml' | 'sysml';
     /** Empty for an anonymous element (sysml-v2-lsp 0.33+); show `displayName` instead. */
     name: string;
+    /** Canonical escaped name, or null when anonymous or not distinguishable. */
+    qualifiedName?: string | null;
     /** Declared short name, without angle brackets (KerML 7.2.2.2). */
     shortName?: string;
     /** Own declaration names; null when the effective name comes from a naming feature. */
@@ -136,6 +138,17 @@ export interface RelationshipDTO {
     /** Resolved specialization target identity; absent for unresolved or library targets. */
     targetId?: string;
     name?: string;
+    sourcePath?: ReferencePathHopDTO[];
+    targetPath?: ReferencePathHopDTO[];
+    isConjugatedPort?: boolean;
+    portDefinitionId?: string;
+}
+
+export interface ReferencePathHopDTO {
+    text: string;
+    range: RangeDTO;
+    status: 'resolved' | 'unresolved' | 'ambiguous';
+    targetId?: string;
 }
 
 // ---------------------------------------------------------------------------

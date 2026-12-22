@@ -109,12 +109,19 @@ export function buildArchitectureGraph(documents: readonly ArchitectureDocument[
         location?: { uri: string; range: RangeDTO }): void => {
         const evidence = relationship.symbolId
             ? unique(bySymbol.get(relationship.symbolId) ?? []) : owner;
-        const source = relationship.sourceId
-            ? unique(bySymbol.get(relationship.sourceId) ?? [])
-            : resolve(relationship.source ?? '', owner ?? evidence);
-        const target = relationship.targetId
-            ? unique(bySymbol.get(relationship.targetId) ?? [])
-            : resolve(relationship.target, owner ?? evidence ?? source);
+        const endpoint = (path: RelationshipDTO['sourcePath'], id: string | undefined,
+            text: string, context?: ArchitectureNode): ArchitectureNode | undefined => {
+            if (path?.length) {
+                const terminal = path[path.length - 1];
+                return terminal.status === 'resolved' && terminal.targetId
+                    ? unique(bySymbol.get(terminal.targetId) ?? []) : undefined;
+            }
+            return id ? unique(bySymbol.get(id) ?? []) : resolve(text, context);
+        };
+        const source = endpoint(relationship.sourcePath, relationship.sourceId,
+            relationship.source ?? '', owner ?? evidence);
+        const target = endpoint(relationship.targetPath, relationship.targetId,
+            relationship.target, owner ?? evidence ?? source);
         if (!source || !target) { unresolved++; return; }
         const kind = relationship.type.toLowerCase();
         const signature = `${kind}|${source.id}|${target.id}|${evidence?.id ?? source.id}`;

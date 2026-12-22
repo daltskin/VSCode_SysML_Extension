@@ -3033,6 +3033,7 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
                             color: PILLAR_COLOR_MAP[pillarId],
                             sysmlType: element.type,
                             elementName: element.name,
+                            symbolId: element.element?.symbolId,
                             metadata: metadata
                         }
                     });
@@ -3079,9 +3080,28 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
             });
 
             const relationshipEdgeIds = new Set();
+            const nodesBySymbol = new Map();
+            cyElements.filter(element => element.group === 'nodes' && element.data.symbolId)
+                .forEach(element => {
+                    const ids = nodesBySymbol.get(element.data.symbolId) || [];
+                    ids.push(element.data.id);
+                    nodesBySymbol.set(element.data.symbolId, ids);
+                });
+            const endpointId = (path, symbolId, name) => {
+                if (path?.length) {
+                    const terminal = path[path.length - 1];
+                    if (terminal.status !== 'resolved' || !terminal.targetId) return null;
+                    symbolId = terminal.targetId;
+                }
+                if (symbolId) {
+                    const ids = nodesBySymbol.get(symbolId) || [];
+                    return ids.length === 1 ? ids[0] : null;
+                }
+                return resolveElementIdByName(name);
+            };
             (relationships || []).forEach(rel => {
-                const sourceId = resolveElementIdByName(rel.source);
-                const targetId = resolveElementIdByName(rel.target);
+                const sourceId = endpointId(rel.sourcePath, rel.sourceId, rel.source);
+                const targetId = endpointId(rel.targetPath, rel.targetId, rel.target);
 
                 // Validate that both nodes exist and are different
                 if (!sourceId || !targetId || sourceId === targetId ||
@@ -3089,7 +3109,7 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
                     return;
                 }
 
-                const edgeId = 'rel-' + slugify(rel.type || 'rel') + '-' + slugify(rel.source) + '-' + slugify(rel.target);
+                const edgeId = 'rel-' + slugify(rel.type || 'rel') + '-' + sourceId + '-' + targetId;
                 if (relationshipEdgeIds.has(edgeId)) {
                     return;
                 }
@@ -4365,8 +4385,9 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
             'CaseDefinition': ['case def'],
             'AnalysisCaseUsage': ['analysis case'],
             'AnalysisCaseDefinition': ['analysis case def'],
-            'VerificationCaseUsage': ['verification case'],
-            'VerificationCaseDefinition': ['verification case def'],
+            'VerificationCaseUsage': ['verification', 'verification case'],
+            'VerificationCaseDefinition': ['verification def', 'verification case def'],
+            'ConjugatedPortDefinition': ['conjugated'],
             'RenderingUsage': ['rendering'],
             'RenderingDefinition': ['rendering def'],
             'FlowUsage': ['flow'],
@@ -4385,6 +4406,7 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
             'Feature': ['feature'],
             'Connector': ['connector'],
             'BindingConnector': ['binding'],
+            'BindingConnectorAsUsage': ['binding'],
             'Succession': ['succession'],
             'Flow': ['flow'],
             'SuccessionFlow': ['succession flow'],
@@ -4440,6 +4462,10 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
                 if (el.language && ['Flow', 'SuccessionFlow'].includes(metaclass)
                     && el.language !== 'kerml') return false;
                 if (el.language && ['FlowUsage', 'SuccessionFlowUsage'].includes(metaclass)
+                    && el.language !== 'sysml') return false;
+                if (el.language && cleaned === 'KerML::BindingConnector'
+                    && el.language !== 'kerml') return false;
+                if (el.language && cleaned === 'SysML::BindingConnectorAsUsage'
                     && el.language !== 'sysml') return false;
                 return metaclassTypes.includes(typeLower);
             }
@@ -7117,6 +7143,7 @@ globalThis.SysMLDiagramRuntime = { mount(window, document, d3, acquireVsCodeApi,
                     color: PILLAR_COLOR_MAP[pillarId],
                     sysmlType: el.type,
                     elementName: el.name,
+                    symbolId: el.symbolId,
                     metadata: metadata
                 };
 

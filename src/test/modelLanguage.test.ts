@@ -14,6 +14,8 @@ import { FeatureInspectorPanel } from '../panels/featureInspectorPanel';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import type { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
 import { convertModelElements } from '../visualization/core/modelSnapshot';
+import { FeatureExplorerProvider } from '../explorer/featureExplorerProvider';
+import { buildArchitectureGraph } from '../architecture/architectureGraph';
 
 const kermlText = 'package K { class T; feature x[0..*] : T; }';
 const sysmlText = 'package P { part def T; part def Owner { alias Local for P::T; '
@@ -155,11 +157,13 @@ suite('Installed LSP model language compatibility', function () {
             assert.strictEqual(explorer[index].type, dto.type);
             assert.strictEqual(explorer[index].language, dto.language);
             assert.strictEqual(explorer[index].declaredName, dto.declaredName);
+            assert.strictEqual(explorer[index].qualifiedName, dto.qualifiedName);
             assert.deepStrictEqual(Object.fromEntries(explorer[index].attributes), dto.attributes);
             assert.ok(new ModelTreeItem(explorer[index], vscode.Uri.parse(uri)).label);
             assert.strictEqual(renderer[index].type, dto.type);
             assert.strictEqual(renderer[index].language, dto.language);
             assert.strictEqual(renderer[index].declaredName, dto.declaredName);
+            assert.strictEqual(renderer[index].qualifiedName, dto.qualifiedName);
             assert.deepStrictEqual(renderer[index].attributes, dto.attributes);
             assert.strictEqual(renderer[index].relationships.length, dto.relationships.length);
             for (let edge = 0; edge < dto.relationships.length; edge++) {
@@ -170,6 +174,90 @@ suite('Installed LSP model language compatibility', function () {
             }
         }
     }
+
+    test('conjugated ports retain typed feature labels and populate shared details', async () => {
+        const uri = 'file:///compatibility053-ports.sysml';
+        await open(uri, 'sysml', `package Ports053 {
+            item def Fuel;
+            port def P { in item incoming : Fuel [2..4]; out item outgoing : Fuel; }
+            part def H { port p : ~P; }
+        }`);
+        const model = await provider.getModel(uri, ['elements', 'relationships', 'resolvedTypes']);
+        checkConsumers(model.elements ?? [], uri);
+        const all = dtosToSysMLElements(model.elements ?? []);
+        const conjugate = flatten(all).find(element => element.type === 'conjugated');
+        assert.ok(conjugate);
+        const incoming = conjugate.children.find(element => element.name === 'incoming');
+        assert.ok(incoming);
+        assert.equal(new ModelTreeItem(incoming, vscode.Uri.parse(uri)).label,
+            'incoming : Fuel [2..4]');
+        const details = new FeatureExplorerProvider(provider);
+        await details.selectElement(conjugate, vscode.Uri.parse(uri), all);
+        const roots = details.getChildren();
+        assert.ok(roots.some(item => item.contextValue === 'featureExplorer.header'));
+        const leaves = roots.flatMap(item => details.getChildren(item));
+        assert.ok(leaves.some(item => item.label === 'incoming : Fuel [2..4]'
+            && item.description === 'out'));
+    });
+
+    test('packaged standard library resolves qualified scalar types', async () => {
+        const uri = 'file:///compatibility053-library.sysml';
+        const text = `package Library053 {
+            attribute length : ScalarValues::Real;
+            attribute enabled : ScalarValues::Boolean;
+        }`;
+        await open(uri, 'sysml', text);
+        const model = await provider.getModel(uri, ['elements', 'relationships', 'diagnostics']);
+        assert.ok(!model.diagnostics?.some(diagnostic =>
+            diagnostic.code === 'unresolved-type'
+            && /ScalarValues|Real|Boolean/.test(diagnostic.message)));
+        const offset = text.indexOf('Real') + 1;
+        const lines = text.slice(0, offset).split('\n');
+        const hover = await connection.sendRequest('textDocument/hover', {
+            textDocument: { uri },
+            position: { line: lines.length - 1, character: lines[lines.length - 1].length },
+        });
+        assert.ok(hover, 'library hover must resolve from the installed package');
+    });
+
+    test('published binding, verification and alias endpoint changes reach consumers', async () => {
+        const uri = 'file:///compatibility053-members.sysml';
+        await open(uri, 'sysml', `package Members053 {
+            requirement def R; requirement r : R;
+            alias rr for r;
+            verification def V;
+            verification v : V { objective { verify rr; } }
+            part a; part 'b-1';
+            alias aa for a;
+            binding named bind aa = 'b-1';
+            connection c connect aa to 'b-1';
+            allocation al allocate a to 'b-1';
+        }`);
+        const model = await provider.getModel(uri, ['elements', 'relationships', 'resolvedTypes']);
+        const elements = flatten(model.elements ?? []);
+        assert.equal(elements.find(element => element.name === 'V')?.type, 'verification def');
+        assert.equal(elements.find(element => element.name === 'v')?.type, 'verification');
+        assert.equal(elements.find(element => element.name === 'named')?.type, 'binding');
+        const requirement = elements.find(element => element.name === 'r');
+        assert.ok(requirement?.symbolId);
+        assert.ok(model.relationships?.some(edge =>
+            edge.type === 'verify' && edge.targetId === requirement.symbolId));
+        for (const kind of ['binding', 'connection', 'allocation']) {
+            assert.ok(model.relationships?.some(edge => edge.type === kind), kind);
+        }
+        const connection = model.relationships?.find(edge => edge.type === 'connection');
+        assert.equal(connection?.sourcePath?.at(-1)?.targetId,
+            elements.find(element => element.name === 'a')?.symbolId);
+        assert.equal(connection?.targetPath?.at(-1)?.targetId,
+            elements.find(element => element.name === 'b-1')?.symbolId);
+        const graph = buildArchitectureGraph([{ uri, label: 'Members', version: model.version,
+            elements: model.elements ?? [], relationships: model.relationships ?? [] }]);
+        const edge = graph.edges.find(edge => edge.kind === 'connection');
+        assert.ok(edge);
+        assert.equal(graph.nodes.find(node => node.id === edge.source)?.name, 'a');
+        assert.equal(graph.nodes.find(node => node.id === edge.target)?.name, 'b-1');
+        checkConsumers(model.elements ?? [], uri);
+    });
 
     test('released KerML prefixes, end/flow data and identities reach both consumers intact', async () => {
         const uri = 'file:///released-features.kerml';

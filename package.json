@@ -665,12 +665,13 @@
     "playwright": "^1.66.1",
     "pngjs": "^7.0.0",
     "rimraf": "^6.1.5",
-    "typescript": "^6.0.3"
+    "@typescript/native": "npm:typescript@7.1.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.3"
   },
   "dependencies": {
     "markdown-it": "^15.1.0",
     "papaparse": "^5.7.2",
-    "sysml-v2-lsp": "0.51.0",
+    "sysml-v2-lsp": "0.53.0",
     "vscode-languageclient": "^12.0.0",
     "yaml": "^2.9.1"
   },

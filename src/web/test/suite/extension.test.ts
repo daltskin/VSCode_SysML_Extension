@@ -98,6 +98,29 @@ suite('SysML Web Extension', () => {
             'expected the browser LSP worker to return a hover');
     });
 
+    test('published server exposes verification, binding and conjugated port usages in the browser', async () => {
+        const doc = await vscode.workspace.openTextDocument({ language: 'sysml', content: `package Web053 {
+            port def P { in item value; }
+            part h { port reversed : ~P; }
+            verification def V;
+            verification v : V;
+            part a; part b;
+            binding bound bind a = b;
+            allocation allocated allocate a to b;
+        }` });
+        await vscode.window.showTextDocument(doc);
+        const flatten = (items: vscode.DocumentSymbol[]): vscode.DocumentSymbol[] =>
+            items.flatMap(item => [item, ...flatten(item.children ?? [])]);
+        const expected = ['reversed', 'V', 'v', 'bound', 'allocated'];
+        const symbols = await waitFor(async () => {
+            const result = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
+                'vscode.executeDocumentSymbolProvider', doc.uri);
+            return result && expected.every(name =>
+                flatten(result).some(symbol => symbol.name === name)) ? result : undefined;
+        });
+        assert.ok(symbols, 'published-model declarations must reach the real browser worker');
+    });
+
     test('browser worker exposes assert/satisfy and nested time portions', async () => {
         const doc = await vscode.workspace.openTextDocument({ language: 'sysml', content: `package P {
             constraint def C;

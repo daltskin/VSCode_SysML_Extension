@@ -345,6 +345,11 @@ Codes are case-sensitive. Changes apply to open documents immediately; `[]` rest
 
 ## Development
 
+Use Node.js 24.5 or newer for the extension-host test runner. Builds use the
+TypeScript 7.1.2 compiler (`@typescript/native`); the `typescript` alias retains
+the TypeScript 6 API required by ESLint and compiler-API contract tests, following
+[Microsoft's side-by-side guidance](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0).
+
 ```bash
 npm install && npm run compile && npm test
 ```

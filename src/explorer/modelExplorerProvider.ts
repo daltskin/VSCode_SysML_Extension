@@ -31,6 +31,7 @@ export function dtosToSysMLElements(dtos: readonly SysMLElementDTO[]): SysMLElem
             type: dto.type,
             language: dto.language,
             name: displayNameOf(dto),
+            qualifiedName: dto.qualifiedName,
             declaredName: dto.declaredName,
             declaredShortName: dto.declaredShortName,
             symbolId: dto.symbolId,
@@ -768,7 +769,8 @@ export class ModelTreeItem extends vscode.TreeItem {
         // ── Extract attributes for inline decorations ──
         const partType = element.attributes.get('partType') as string | undefined;
         const portType = element.attributes.get('portType') as string | undefined;
-        const typeName = partType || portType;
+        const typeName = partType || portType ||
+            element.relationships.find(relationship => relationship.type === 'typing')?.target;
         const multiplicity = element.attributes.get('multiplicity') as string | undefined;
         const modifier = element.attributes.get('modifier') as string | undefined;
         const direction = element.attributes.get('direction') as string | undefined;
