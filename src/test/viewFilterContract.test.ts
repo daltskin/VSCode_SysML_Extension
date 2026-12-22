@@ -364,6 +364,24 @@ suite('View Filter Contract Test Suite', () => {
     // ── filterElementsByMetaclass ─────────────────────────────
 
     suite('filterElementsByMetaclass', () => {
+        test('released verification and conjugated port kinds match exact metaclasses', () => {
+            const input: ViewElement[] = [
+                { name: 'Check', type: 'verification def', language: 'sysml' },
+                { name: 'check', type: 'verification', language: 'sysml' },
+                { name: 'legacy', type: 'verification case', language: 'sysml' },
+                { name: '~P', type: 'conjugated', language: 'sysml' },
+                { name: 'P', type: 'port def', language: 'sysml' },
+            ];
+            for (const [metaclass, expected] of [
+                ['VerificationCaseDefinition', ['Check']],
+                ['VerificationCaseUsage', ['check', 'legacy']],
+                ['ConjugatedPortDefinition', ['~P']],
+                ['PortDefinition', ['P']],
+            ] as const) {
+                assert.deepStrictEqual(Array.from(filterElementsByMetaclass(
+                    input, [`@SysML::${metaclass}`]), element => element.name), expected);
+            }
+        });
         test('distinguishes qualified SysML and KerML binding metaclasses', () => {
             const input: ViewElement[] = [
                 ...Array.from({ length: 6 }, (_, index) => ({

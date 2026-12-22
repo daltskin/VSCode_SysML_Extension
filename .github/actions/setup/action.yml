@@ -4,7 +4,7 @@ description: Install Node.js, ensure npm LSP dependency, install deps
 inputs:
   node-version:
     description: Node.js version
-    default: '22'
+    default: '24'
 
 runs:
   using: composite

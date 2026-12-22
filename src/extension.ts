@@ -277,6 +277,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                     'event occurrence', 'occurrence', 'occurrence def',
                     'case', 'case def', 'analysis case', 'analysis case def',
                     'verification case', 'verification case def', 'rendering', 'rendering def',
+                    'verification', 'verification def', 'conjugated',
                 ]);
                 if (defTypes.has(el.type)) {
                     // Collect all known elements for where-used lookup

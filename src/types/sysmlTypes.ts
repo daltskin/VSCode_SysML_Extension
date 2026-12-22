@@ -13,6 +13,7 @@ export interface SysMLElement {
     type: string;
     language?: 'kerml' | 'sysml';
     name: string;
+    qualifiedName?: string | null;
     declaredName?: string | null;
     declaredShortName?: string | null;
     /** Unique identifier from sysml-v2-lsp 0.33+, used to tell anonymous elements apart. */

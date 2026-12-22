@@ -103,6 +103,34 @@ suite('FeatureExplorerProvider', () => {
     // ── selectElement (master-detail invocation) ────────────────
 
     suite('selectElement', () => {
+        test('uses the selected qualified name when definitions share a simple name', async () => {
+            const first = makeResolvedType({ simpleName: 'P', qualifiedName: 'First::P',
+                features: [makeFeature({ name: 'wrong' })] });
+            const second = makeResolvedType({ simpleName: 'P', qualifiedName: 'Second::P',
+                features: [makeFeature({ name: 'right' })] });
+            const provider = new FeatureExplorerProvider(createMockLspProvider({
+                'First::P': first, 'Second::P': second,
+            }));
+            const element = { ...makeSysMLElement({ name: 'P' }), qualifiedName: 'Second::P' };
+            await provider.selectElement(element, testUri);
+            const features = provider.getChildren().flatMap(item => provider.getChildren(item));
+            assert.ok(features.some(item => String(item.label).startsWith('right')));
+            assert.ok(!features.some(item => String(item.label).startsWith('wrong')));
+        });
+
+        test('conjugate fallback shows the resolved conjugate specialization, not original text', async () => {
+            const base = { ...makeSysMLElement({ name: '~Base', type: 'conjugated' }),
+                symbolId: 'conjugate-base', qualifiedName: "Pkg::Base::'~Base'" };
+            const derived = makeSysMLElement({
+                name: '~Derived', type: 'conjugated',
+                relationships: [{ type: 'specializes', source: '~Derived',
+                    target: 'Base', targetId: 'conjugate-base' }],
+            });
+            const provider = new FeatureExplorerProvider(createMockLspProvider());
+            await provider.selectElement(derived, testUri, [base, derived]);
+            const items = provider.getChildren().flatMap(item => provider.getChildren(item));
+            assert.ok(items.some(item => item.tooltip === "Pkg::Base::'~Base'"));
+        });
 
         test('populates tree from cached resolved types', async () => {
             const resolved = makeResolvedType({

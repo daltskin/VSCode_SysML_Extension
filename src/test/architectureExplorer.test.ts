@@ -439,7 +439,8 @@ suite('Shared resource controls', () => {
             } },
         });
         const supported = ['class', 'classifier', 'feature', 'part def', 'event occurrence',
-            'occurrence', 'occurrence def', 'case', 'case def', 'rendering'];
+            'occurrence', 'occurrence def', 'case', 'case def', 'rendering',
+            'verification', 'verification def', 'conjugated'];
         for (const type of [...supported, 'comment']) {
             await select({ selection: [{ itemType: 'sysml-element', element: { type } }] });
         }
@@ -639,6 +640,84 @@ function findNode(graph: ArchitectureGraph, name: string) {
 }
 
 suite('Architecture Explorer evidence queries', () => {
+    test('shipped diagram graph uses resolved identities and paths in flat and nested modes', () => {
+        const source = fs.readFileSync(path.resolve(
+            __dirname, '../../media/diagram-runtime/runtime.js'), 'utf8');
+        const ast = ts.createSourceFile('runtime.js', source, ts.ScriptTarget.Latest, true);
+        const names = new Set(['buildSysMLGraph', 'propagatePillarAssignments',
+            'getPillarForElement', 'slugify', 'resolveElementIdByName', 'flattenElements',
+            'isMetadataElement', 'normalizeAttributes', 'extractDocumentation',
+            'buildEnhancedElementLabel', 'buildElementDisplayLabel', 'normalizeTypeForDisplay',
+            'formatStereotype', 'createLinksFromHierarchy', 'buildHierarchicalNodes']);
+        const declarations: string[] = [];
+        const visit = (node: ts.Node): void => {
+            if (ts.isFunctionDeclaration(node) && node.name && names.has(node.name.text)) {
+                declarations.push(node.getText(ast));
+            }
+            if (ts.isVariableDeclaration(node) && node.name.getText() === 'DANGEROUS_KEYS') {
+                declarations.push(`const ${node.getText(ast)};`);
+            }
+            ts.forEachChild(node, visit);
+        };
+        visit(ast);
+        interface DiagramNode {
+            group: string;
+            data: { id: string; source?: string; target?: string; symbolId?: string; relType?: string };
+        }
+        const build = vm.runInNewContext(`${declarations.join('\n')}\nbuildSysMLGraph`, {
+            sysmlElementLookup: new Map(),
+            SYSML_PILLARS: [{ id: 'structure', label: 'Structure', keywords: ['part'] }],
+            PILLAR_COLOR_MAP: { structure: '#888888' },
+        }) as (elements: SysMLElementDTO[], relationships: object[], nested: boolean) =>
+            { elements: DiagramNode[] };
+        const sourceElement = element('consumer');
+        const original = { ...element('P', 'port def'), symbolId: 'original' };
+        const conjugate = { ...element('~P', 'conjugated'), symbolId: 'conjugate' };
+        const relationship = {
+            type: 'typing', source: 'consumer', sourceId: 'consumer',
+            target: 'P', targetId: 'conjugate',
+        };
+        for (const nested of [false, true]) {
+            const graph = build([sourceElement, original, conjugate], [relationship], nested);
+            const edge = graph.elements.find(node => node.data.relType === 'typing');
+            assert.ok(edge);
+            assert.equal(graph.elements.find(node => node.data.id === edge.data.target)
+                ?.data.symbolId, 'conjugate');
+            const range = original.range;
+            const unresolved = build([sourceElement, original], [{
+                ...relationship, targetId: 'original',
+                targetPath: [{ text: 'P', range, status: 'ambiguous' }],
+            }], nested);
+            assert.ok(!unresolved.elements.some(node => node.data.relType === 'typing'));
+            const resolved = build([sourceElement, original], [{
+                ...relationship, target: 'alias',
+                targetPath: [{ text: 'alias', range, status: 'resolved', targetId: 'original' }],
+            }], nested);
+            assert.ok(resolved.elements.some(node => node.data.relType === 'typing'));
+        }
+    });
+    test('endpoint paths resolve aliases by terminal identity without guessing unresolved hops', () => {
+        const document = fixture();
+        const range = document.elements[0].range;
+        const relationship = {
+            type: 'connection', source: 'aliasSensor', target: 'aliasController',
+            sourcePath: [{ text: 'aliasSensor', range, status: 'resolved' as const,
+                targetId: 'sensor' }],
+            targetPath: [{ text: 'aliasController', range, status: 'resolved' as const,
+                targetId: 'controller' }],
+        };
+        const graph = buildArchitectureGraph([{ ...document, relationships: [relationship] }]);
+        const edge = graph.edges.find(edge => edge.kind === 'connection');
+        assert.ok(edge);
+        assert.equal(edge.source, findNode(graph, 'sensor').id);
+        assert.equal(edge.target, findNode(graph, 'controller').id);
+        const unresolved = buildArchitectureGraph([{ ...document, relationships: [{
+            ...relationship, target: 'System::controller',
+            targetPath: [{ text: 'controller', range, status: 'ambiguous' }],
+        }] }]);
+        assert.ok(!unresolved.edges.some(edge => edge.kind === 'connection'));
+        assert.equal(unresolved.unresolved, 1);
+    });
     test('impact follows dependents and satisfaction, not package siblings', () => {
         const graph = buildArchitectureGraph([fixture()]);
         const sensor = findNode(graph, 'sensor');

@@ -213,7 +213,8 @@ export class FeatureExplorerProvider implements vscode.TreeDataProvider<FeatureT
      */
     async selectElement(element: SysMLElement, uri: vscode.Uri, allElements?: SysMLElement[]): Promise<void> {
         const typeName = element.name;
-        const resolved = await this.getResolvedType(typeName, uri);
+        const resolved = await this.getResolvedType(element.qualifiedName ?? typeName, uri)
+            ?? (element.type === 'conjugated' ? this.conjugatedType(element, allElements) : undefined);
 
         if (resolved) {
             this.resolvedType = resolved;
@@ -227,6 +228,47 @@ export class FeatureExplorerProvider implements vscode.TreeDataProvider<FeatureT
         }
 
         this._onDidChangeTreeData.fire();
+    }
+
+    private conjugatedType(element: SysMLElement, allElements: SysMLElement[] = []): ResolvedTypeDTO {
+        const findById = (id: string, elements: SysMLElement[]): SysMLElement | undefined => {
+            for (const candidate of elements) {
+                if (candidate.symbolId === id) return candidate;
+                const nested = findById(id, candidate.children);
+                if (nested) return nested;
+            }
+            return undefined;
+        };
+        return {
+            qualifiedName: element.qualifiedName ?? element.name,
+            simpleName: element.name,
+            kind: element.type,
+            isLibraryType: false,
+            specializationChain: [],
+            specializes: element.relationships
+                .filter(relationship => ['specializes', 'specialization'].includes(relationship.type))
+                .map(relationship => {
+                    const target = relationship.targetId
+                        ? findById(relationship.targetId, allElements) : undefined;
+                    return target?.qualifiedName ?? target?.name ?? relationship.target;
+                }),
+            features: element.children.map(child => {
+                const direction = child.attributes.get('direction');
+                const visibility = child.attributes.get('visibility');
+                return {
+                    name: child.name,
+                    kind: child.type,
+                    type: child.relationships.find(relationship => relationship.type === 'typing')?.target,
+                    multiplicity: String(child.attributes.get('multiplicity') ?? '') || undefined,
+                    direction: direction === 'in' || direction === 'out' || direction === 'inout'
+                        ? direction : undefined,
+                    visibility: visibility === 'public' || visibility === 'private' || visibility === 'protected'
+                        ? visibility : undefined,
+                    isDerived: child.attributes.get('isDerived') === true,
+                    isReadonly: child.attributes.get('isReadonly') === true,
+                };
+            }),
+        };
     }
 
     /** Clear the view (e.g. when no element selected). */

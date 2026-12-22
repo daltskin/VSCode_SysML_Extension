@@ -22,6 +22,7 @@ export function convertModelElements(
             : relationships.filter(value => value.type === 'typing').map(value => value.target);
         return {
             name,
+            qualifiedName: element.qualifiedName,
             declaredName: element.declaredName === undefined ? element.name : element.declaredName,
             declaredShortName: element.declaredShortName,
             shortName: element.shortName,

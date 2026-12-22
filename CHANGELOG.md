@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Update the language server to the published `sysml-v2-lsp` 0.53.0 package,
+  including its corrected 2026-04 standard-library manifest.
+- Build with TypeScript 7.1.2, retaining the TypeScript 6 compatibility API for
+  ESLint and compiler-API tests.
+
+### Fixed
+
+- Distinguish SysML binding usages from KerML binding connectors in view filters.
+- Include verification cases and implicit conjugated ports in shared inspection
+  and exact-metaclass filters; retain copied feature types and multiplicities.
+- Use resolved relationship identities and connector endpoint paths in model
+  graphs, including alias and conjugated-port targets, without guessing ambiguous ends.
+
+### Security
+
+- Update locked Koa and parse5 dependencies to address reported host-header
+  validation and denial-of-service advisories in development tools.
+
 ## [0.65.0]
 
 ### Changed
