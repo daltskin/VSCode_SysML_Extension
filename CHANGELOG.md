@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Update the language server to the published `sysml-v2-lsp` 0.54.0 package,
+  including standard-library identities, alias resolution, effective names,
+  metadata annotations and succession improvements.
+
+### Security
+
+- Update glob and minimatch, including transitive glob matching dependencies, to
+  address reported ignore-pattern and resource-exhaustion advisories in development tools.
+
 ## [0.66.0]
 
 ### Changed

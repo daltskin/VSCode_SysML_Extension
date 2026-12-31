@@ -121,6 +121,36 @@ suite('SysML Web Extension', () => {
         assert.ok(symbols, 'published-model declarations must reach the real browser worker');
     });
 
+    test('published effective names and library navigation survive browser edits', async () => {
+        const text = 'package NamingWeb054 { action def Test :> Actions::Action { '
+            + 'perform action :>> start; } }';
+        const document = await vscode.workspace.openTextDocument({ language: 'sysml', content: text });
+        await vscode.window.showTextDocument(document);
+        const flatten = (items: vscode.DocumentSymbol[]): vscode.DocumentSymbol[] =>
+            items.flatMap(item => [item, ...flatten(item.children ?? [])]);
+        const hasStart = async (): Promise<boolean> => {
+            const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
+                'vscode.executeDocumentSymbolProvider', document.uri);
+            return !!symbols && flatten(symbols).some(symbol => symbol.name === 'start');
+        };
+        assert.ok(await waitFor(hasStart), 'effective start name must reach the browser outline');
+        const definitions = await waitFor(async () => {
+            const result = await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
+                'vscode.executeDefinitionProvider', document.uri, document.positionAt(text.indexOf('start') + 1));
+            return result?.length ? result : undefined;
+        });
+        assert.ok(definitions?.length, 'library redefinition must navigate');
+        const target = definitions[0];
+        const library = await vscode.workspace.openTextDocument('uri' in target ? target.uri : target.targetUri);
+        assert.ok(library.getText().includes('start'), 'library target must open in the browser');
+        const edit = new vscode.WorkspaceEdit();
+        edit.insert(document.uri, document.positionAt(text.length), '\n// unrelated edit');
+        assert.ok(await vscode.workspace.applyEdit(edit));
+        assert.ok(await waitFor(hasStart), 'effective name must survive the edit');
+        assert.ok(!vscode.languages.getDiagnostics(document.uri).some(diagnostic =>
+            diagnostic.code === 'unresolved-redefinition'), 'valid library member must not be unresolved');
+    });
+
     test('browser worker exposes assert/satisfy and nested time portions', async () => {
         const doc = await vscode.workspace.openTextDocument({ language: 'sysml', content: `package P {
             constraint def C;

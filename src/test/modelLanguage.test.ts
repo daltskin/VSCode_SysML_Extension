@@ -220,6 +220,102 @@ suite('Installed LSP model language compatibility', function () {
         assert.ok(hover, 'library hover must resolve from the installed package');
     });
 
+    test('published library and alias-derived names retain own IDs over edits', async () => {
+        for (const fixture of [
+            {
+                language: 'sysml', name: 'start',
+                text: 'package Library054 { action def Test :> Actions::Action { '
+                    + 'perform action :>> start; } }',
+            },
+            {
+                language: 'sysml', name: 'original',
+                text: 'package Alias054 { part def Base { part original; alias Alias for original; } '
+                    + 'part def Test :> Base { part :>> Alias; } }',
+            },
+            {
+                language: 'kerml', name: 'original',
+                text: 'package Ker054 { classifier Base { feature original; alias Alias for original; } '
+                    + 'classifier Test specializes Base { feature redefines Alias; } }',
+            },
+        ]) {
+            const uri = `file:///naming054-${fixture.language}-${fixture.name}.${fixture.language}`;
+            await open(uri, fixture.language, fixture.text);
+            const model = await provider.getModel(uri, ['elements', 'relationships', 'diagnostics']);
+            const elements = flatten(model.elements ?? []);
+            const own = elements.find(element =>
+                element.name === fixture.name && element.declaredName === null);
+            assert.ok(own?.symbolId);
+            const edge = model.relationships?.find(relationship =>
+                relationship.type === 'redefinition' && relationship.sourceId === own.symbolId);
+            assert.ok(edge?.targetId);
+            assert.notStrictEqual(edge.targetId, own.symbolId);
+            if (fixture.name === 'original') {
+                assert.strictEqual(edge.targetId, elements.find(element =>
+                    element.name === 'original' && element.declaredName === 'original')?.symbolId);
+            } else {
+                const library: { elements: { id: string; name: string; file: number }[]; files: string[] } =
+                    JSON.parse(fs.readFileSync(path.join(path.dirname(require.resolve('sysml-v2-lsp')),
+                        'sysml.library', '.sysml-library-model.json'), 'utf8'));
+                const target = library.elements.find(element => element.id === edge.targetId);
+                assert.strictEqual(target?.name, 'start');
+                assert.strictEqual(target && library.files[target.file], 'Systems Library/Actions.sysml');
+            }
+            assert.ok(!model.diagnostics?.some(diagnostic =>
+                diagnostic.code === 'unresolved-redefinition'
+                || (diagnostic.code === 'unresolved-type' && diagnostic.message.includes('Alias'))));
+            checkConsumers(model.elements ?? [], uri);
+            await connection.sendNotification('textDocument/didChange', {
+                textDocument: { uri, version: 2 },
+                contentChanges: [{ text: `${fixture.text}\n// unrelated edit` }],
+            });
+            provider.invalidateCache(uri);
+            const changed = await provider.getModel(uri, ['elements']);
+            assert.ok(flatten(changed.elements ?? []).some(element =>
+                element.symbolId === own.symbolId && element.name === own.name
+                && element.declaredName === null));
+        }
+        const uri = 'file:///naming054-missing.sysml';
+        await open(uri, 'sysml', 'package Missing054 { action def Test :> Actions::Action { '
+            + 'perform action :>> trulyMissing; } part invalid : TrulyMissingType; }');
+        const model = await provider.getModel(uri, ['diagnostics']);
+        assert.ok(model.diagnostics?.some(diagnostic => diagnostic.code === 'unresolved-redefinition'
+            && diagnostic.message.includes('trulyMissing')));
+        assert.ok(model.diagnostics?.some(diagnostic => diagnostic.code === 'unresolved-type'
+            && diagnostic.message.includes('TrulyMissingType')));
+    });
+
+    test('published alias IDs, metadata edges and outside-action successions reach consumers', async () => {
+        const uri = 'file:///combined054.sysml';
+        await open(uri, 'sysml', `package Combined054 {
+            metadata def Note;
+            part def Actual { part member; }
+            alias A for Actual;
+            part typed : A;
+            part markedFirst; part markedSecond;
+            metadata mark : Note about markedFirst, markedSecond;
+            part def Steps { part a; then part b; then part c; }
+            action def Work { first start; then action alpha; then action beta; then done; }
+        }`);
+        const model = await provider.getModel(uri, ['elements', 'relationships', 'activityDiagrams']);
+        const elements = flatten(model.elements ?? []);
+        const actual = elements.find(element => element.name === 'Actual');
+        const typed = elements.find(element => element.name === 'typed');
+        assert.ok(actual?.symbolId && typed?.symbolId);
+        assert.ok(model.relationships?.some(edge => edge.type === 'alias'
+            && edge.targetId === actual.symbolId));
+        assert.ok(model.relationships?.some(edge => edge.type === 'typing'
+            && edge.sourceId === typed.symbolId && edge.targetId === actual.symbolId));
+        assert.strictEqual(model.relationships?.filter(edge => edge.type === 'annotation').length, 2);
+        for (const [source, target] of [['a', 'b'], ['b', 'c']]) {
+            assert.ok(model.relationships?.some(edge => edge.type === 'succession'
+                && edge.source === source && edge.target === target && edge.sourceId && edge.targetId));
+        }
+        assert.deepStrictEqual(model.activityDiagrams?.find(diagram => diagram.name === 'Work')
+            ?.flows.map(flow => `${flow.from}->${flow.to}`),
+        ['start->alpha', 'alpha->beta', 'beta->done']);
+        checkConsumers(model.elements ?? [], uri);
+    });
+
     test('published binding, verification and alias endpoint changes reach consumers', async () => {
         const uri = 'file:///compatibility053-members.sysml';
         await open(uri, 'sysml', `package Members053 {
