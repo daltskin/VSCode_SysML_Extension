@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.67.0]
+
 ### Changed
 
 - Update the language server to the published `sysml-v2-lsp` 0.54.0 package,
